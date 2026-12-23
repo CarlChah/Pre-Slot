@@ -1,0 +1,57 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const E = require('../src/engine.js'), W = require('../src/worker.js'), SAMPLE = require('../src/sample.js');
+const small = { ...E.BUILDING, aisles: { pallet: 2, flow: 2, shelf: 1 }, bays: 6, hazmatBays: 1 };
+const rules = o => ({ ...E.RULES, ...o });
+
+function tiny(seed, over = {}, nItems = 60, nOrders = 90) {   // a small random warehouse
+  const r = E.random(seed), slots = E.slotsFromSettings(small), B = E.building(slots, small.depot);
+  const items = Array.from({ length: nItems }, (_, i) => ({ id: 'I' + i, name: 'Item ' + i, family: 'F' + i % 3, l: 8 + r() * 6, w: 6 + r() * 5, h: 5 + r() * 6, wt: 3 + r() * 45, perPallet: 40, zone: '', fragile: r() < .2, alike: i % 10 < 2 ? 'G' + (i / 10 | 0) : '', slot: '' }));
+  const orders = Array.from({ length: nOrders }, (_, i) => ({ id: 'O' + i, day: 'day ' + i % 3, lines: [...new Set(Array.from({ length: 1 + r() * 6 | 0 }, () => r() * r() * nItems | 0))].map(s => [s, 1 + (r() * 4 | 0)]) }));
+  const P = E.problem(B, items, orders, rules(over)); return { P, B, slots, items, orders };
+}
+const valid = (P, at) => { const seen = new Set(); at.forEach((l, s) => { if (l < 0) return; assert.ok(!seen.has(l), 'two items in one slot'); seen.add(l); assert.ok(E.fits(P, s, l), 'a limit is broken'); }); };
+
+test('the route a picker walks is as long as the length the optimizer uses', () => {
+  for (const routing of ['short', 's', 'return']) { const { P } = tiny(3, { routing }), at = E.fill(P, 'abc'), feet = E.router(P);
+    for (const t of P.trips) { const pts = E.route(P, t, at); let d = 0; for (let i = 1; i < pts.length; i++) d += Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y); assert.ok(Math.abs(d - feet(t, at)) < .05, `${routing}: ${d} and ${feet(t, at)}`); assert.equal(pts.filter(p => p.pick).length, t.items.length); } }
+});
+test('the shortest-way rule is never longer than the simple rules', () => {
+  const a = ['short', 's', 'return'].map(routing => { const { P } = tiny(5, { routing }), at = E.fill(P, 'abc'), feet = E.router(P); return P.trips.map(t => feet(t, at)); });
+  a[0].forEach((v, i) => { assert.ok(v <= a[1][i] + .01); assert.ok(v <= a[2][i] + .01); });
+});
+test('moves can be done in order, keep every limit, and save what they say', () => {
+  const { P } = tiny(8, { horizonDays: 400 }), start = E.fill(P, 'abc'), r = E.improve(P, start, { ms: 4000 }); assert.ok(r.steps.length > 3); valid(P, start); valid(P, r.at);
+  let at = start, before = E.judge(P, at);
+  for (const m of r.steps) { assert.equal(at[m.item], m.from); assert.equal(at.indexOf(m.to), m.swap); at = E.after(at, [m], 1); valid(P, at); const now = E.judge(P, at); assert.ok(Math.abs(before.total - now.total - m.gain) < .05, `said ${m.gain}, saved ${before.total - now.total}`); before = now; }
+  assert.deepEqual([...at], [...r.at]);
+});
+test('no listed move takes longer to pay back than allowed', () => {
+  const { P } = tiny(9, { horizonDays: 60 }), start = E.fill(P, 'abc'), r = E.improve(P, start, { ms: 4000 }); for (const m of r.steps) assert.ok(m.score > 0);
+});
+test('locked items stay put', () => {
+  const { P } = tiny(8, { horizonDays: 400 }), start = E.fill(P, 'abc'), free = E.improve(P, start, { ms: 4000 }), locked = new Set(free.steps.slice(0, 4).flatMap(m => [m.item, m.swap]).filter(s => s >= 0)), r = E.improve(P, start, { ms: 4000, locked }); for (const s of locked) assert.equal(r.at[s], start[s]);
+});
+test('the optimizer gets within 2% of the best of every possible plan', () => {
+  // 7 items in 7 slots spread over the building: 5,040 plans, all tried
+  const { B, slots, items, orders } = tiny(12, {}, 7, 40), some = [0, 9, 23, 30, 60, 85, 118].filter(l => slots[l]), keep = E.building(some.map(l => slots[l]), .5), P = E.problem(keep, items.map(i => ({ ...i, wt: 5 })), orders, rules({ heavyFirst: false, separateAlikes: false })); void B;
+  let best = Infinity; const go = (at, left) => { if (!left.length) { best = Math.min(best, E.judge(P, Int32Array.from(at)).total); return; } left.forEach((l, i) => { if (E.fits(P, at.length, l)) go([...at, l], left.filter((_, j) => j !== i)); }); }; go([], some.map((_, i) => i));
+  const got = E.judge(P, E.improve(P, E.fill(P, 'smart'), { free: true, ms: 3000, floor: .001 }).at).total; assert.ok(got <= best * 1.02, `${got} against ${best}`);
+});
+test('the simulated day picks every line and never puts two pickers in one bay', () => {
+  const { P, B } = tiny(4, { pickers: 6, trucks: 1 }, 60, 300), at = E.fill(P, 'smart'), r = E.simulate(P, at, 'day 1'); const want = P.trips.filter(t => t.day === 'day 1').reduce((a, t) => a + t.lines, 0); assert.equal(r.lines, want);
+  const busy = []; for (const p of r.paths) for (let i = 0; i + 4 < p.length; i += 4) { assert.ok(p[i + 4] >= p[i] - .01); if (p[i + 3] === 1) { const a = B.aisles.findIndex(q => Math.abs(q.x - p[i + 1]) < .01); busy.push([a * B.bays + Math.floor(p[i + 2] / 8), p[i], p[i + 4]]); } }
+  busy.sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (let i = 1; i < busy.length; i++) if (busy[i][0] === busy[i - 1][0]) assert.ok(busy[i][1] >= busy[i - 1][2] - .02, 'two pickers in one bay');
+  assert.ok(Math.abs(r.walk + r.pick + r.wait + r.setup - r.work) < .01);
+});
+test('capacity respects size, weight and the one-high flow lanes', () => {
+  const item = { l: 12, w: 10, h: 8, wt: 20, perPallet: 0 }; assert.equal(E.capacity(item, { type: 'flow', w: 46, d: 96, h: 19, maxW: 450 }), 22); assert.equal(E.capacity({ ...item, wt: 1 }, { type: 'flow', w: 46, d: 96, h: 19, maxW: 450 }), 32); assert.equal(E.capacity({ ...item, h: 25 }, { type: 'shelf', w: 46, d: 34, h: 16, maxW: 300 }), 0); assert.equal(E.capacity({ ...item, perPallet: 60 }, { type: 'pallet', w: 46, d: 48, h: 60, maxW: 2200 }), 60);
+});
+test('the sample plan beats today on days it has not seen, in both starting points', () => {
+  const data = SAMPLE.build(), base = { data, building: E.BUILDING, rules: E.RULES, ms: 12000 };
+  const p = W.plan({ ...base, start: 'today' }), l = W.look({ n: p.steps.length, manual: [], day: null }); assert.ok(p.unseen); assert.equal(p.notes.length, 0); assert.ok(l.plan.total < l.today.total * .97, `${l.plan.total} against ${l.today.total}`); valid({ ...E.problem(E.building(p.slots), data.items, data.orders, E.RULES) }, l.at);
+  assert.ok(Math.abs(l.simPlan.rate / l.plan.rate - 1) < .06, 'the simulation and the estimate agree');
+  const e = W.plan({ ...base, start: 'empty' }), k = W.look({ n: 0, manual: [], day: null }); assert.equal(e.unplaced.length, 0); assert.ok(k.plan.total < k.today.total * .97);
+});
+test('demand outlook changes the lines of that family only', () => {
+  const { items, orders } = tiny(2, {}, 60, 600), count = list => list.reduce((m, o) => { o.lines.forEach(l => { m[items[l[0]].family]++; }); return m; }, { F0: 0, F1: 0, F2: 0 }), a = count(orders), b = count(W.outlook(orders, items, { F0: 100, F1: -50 })); assert.equal(b.F0, 2 * a.F0); assert.ok(Math.abs(b.F1 / a.F1 - .5) < .1); assert.equal(b.F2, a.F2);
+});

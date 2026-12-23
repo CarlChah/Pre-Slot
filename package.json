@@ -1,0 +1,7 @@
+{
+  "name": "pre-slot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Decide where every item goes in a warehouse, and get the moves worth making, best first.",
+  "scripts": { "build": "node build.js", "test": "node --test test/*.test.js" }
+}

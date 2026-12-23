@@ -1,0 +1,390 @@
+/* The slotting engine. No page code in here, so it also runs in a worker and in Node tests.
+
+   A building is a row of pick aisles between a front and a back cross-aisle. Every slot has a size, a weight limit, a
+   pick height and a zone. A plan says which slot each item sits in. Plans are judged on the pick trips that the real
+   orders create, in seconds of work a day:
+     walk     the length of every trip under the chosen routing rule
+     reach    extra time for picks below or above the comfortable height, doubled for heavy items
+     refill   trips to restock the slot, from its true capacity for that item
+     wait     time pickers lose behind each other in the same bay
+   Fit, weight, zone and lift-height limits are never broken. Lengths are feet unless a name says inches. */
+const PRESLOT = (() => {
+  const CROSS = 7, SPEED = 230 / 60;   // half-width of a cross-aisle; walking feet a second
+
+  const TYPES = {
+    pallet: { name: 'Pallet position', short: 'Pallet', aisle: 10, depth: 4, base: 4, rise: 64, slotH: 60, slotD: 48, maxW: 2200, stack: 99, pickIn: 28 },
+    flow: { name: 'Carton flow lane', short: 'Carton flow', aisle: 6, depth: 8, base: 16, rise: 22, slotH: 19, slotD: 96, maxW: 450, stack: 1, pickIn: 7 },
+    shelf: { name: 'Shelf slot', short: 'Shelf', aisle: 5, depth: 3, base: 8, rise: 18, slotH: 16, slotD: 34, maxW: 300, stack: 99, pickIn: 7 },
+  };
+
+  const BUILDING = {
+    aisles: { pallet: 6, flow: 3, shelf: 2 }, bays: 16,
+    levels: { pallet: 1, flow: 3, shelf: 4 }, perLevel: { pallet: 2, flow: 2, shelf: 2 },
+    order: ['pallet', 'flow', 'shelf'], depot: 0.5, hazmatBays: 3,
+  };
+  const RULES = {
+    routing: 'short', ordersPerTrip: 4, pickers: 7, shiftHours: 8,
+    goldenLow: 28, goldenHigh: 62, heavyLb: 35, heavyMaxIn: 62, keepHeavyLow: true, separateAlikes: true, heavyFirst: true,
+    pickSec: 9, unitSec: 1.6, reachSec: 3, farReachSec: 6, tripSec: 90, refillMin: { pallet: 3, flow: 1.6, shelf: 1.2 },
+    wage: 27, daysYear: 255, trucks: 3, moveMin: { pallet: 9, flow: 7, shelf: 5 }, horizonDays: 90,
+    weights: { walk: 1, reach: 1, refill: 1, wait: 1 },
+  };
+  const GOALS = {
+    balanced: { name: 'Lowest labor', note: 'Every second of work counts the same.', weights: { walk: 1, reach: 1, refill: 1, wait: 1 } },
+    walk: { name: 'Least walking', note: 'Walking counts three times as much as the rest.', weights: { walk: 3, reach: 1, refill: 1, wait: 1 } },
+    people: { name: 'Easiest on people', note: 'Bending, stretching and heavy lifts count five times as much.', weights: { walk: 1, reach: 5, refill: 1, wait: 1 } },
+    refill: { name: 'Fewest refills', note: 'Restocking counts four times as much.', weights: { walk: 1, reach: 1, refill: 4, wait: 1 } },
+    traffic: { name: 'Least congestion', note: 'Waiting counts six times as much, so fast movers spread out.', weights: { walk: 1, reach: 1, refill: 1, wait: 6 } },
+  };
+
+  function random(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const pad = n => String(n).padStart(2, '0');
+  const letter = i => String.fromCharCode(65 + i);
+
+  /* ---------- the building ---------- */
+  // Slots from the building settings. Bay 1 is at the front, next to packing.
+  function slotsFromSettings(b) {
+    const slots = []; let aisle = 0;
+    for (const type of b.order) {
+      const T = TYPES[type];
+      for (let k = 0; k < b.aisles[type]; k++) {
+        aisle++;
+        for (let bay = 1; bay <= b.bays; bay++) for (let side = 0; side < 2; side++)
+          for (let level = 0; level < b.levels[type]; level++) for (let p = 0; p < b.perLevel[type]; p++) {
+            const hazmat = type === 'shelf' && k === b.aisles.shelf - 1 && bay > b.bays - b.hazmatBays;
+            slots.push({ id: `${pad(aisle)}-${pad(bay * 2 - 1 + side)}-${letter(level)}${p + 1}`, type, aisle: String(aisle), bay, side, level, pos: p, posCount: b.perLevel[type],
+              w: Math.floor(96 / b.perLevel[type]) - 2, d: T.slotD, h: T.slotH, z: T.base + level * T.rise + T.pickIn, base: T.base + level * T.rise, maxW: T.maxW, zone: hazmat ? 'Hazmat' : '' });
+          }
+      }
+    }
+    return slots;
+  }
+  // Aisle positions, side by side, and the numbers the optimizer needs for every slot.
+  function building(slots, depotShare = 0.5) {
+    const names = [...new Set(slots.map(s => s.aisle))], bays = slots.reduce((m, s) => Math.max(m, s.bay), 1), length = bays * 8;
+    const aisles = []; let x = 0;
+    for (const name of names) {
+      const type = slots.find(s => s.aisle === name).type, T = TYPES[type];
+      aisles.push({ name, type, x: x + T.depth + T.aisle / 2, x0: x, x1: x + 2 * T.depth + T.aisle, width: T.aisle, depth: T.depth });
+      x += 2 * T.depth + T.aisle + 0.5;
+    }
+    const n = slots.length, B = {
+      slots, aisles, bays, length, width: x - 0.5, top: 2 * CROSS + length, nBays: names.length * bays,
+      depot: { x: Math.max(4, Math.min(x - 4.5, (x - 0.5) * depotShare)), y: -CROSS - 4 },
+      aisle: new Uint16Array(n), y: new Float32Array(n), z: new Float32Array(n), bayKey: new Uint32Array(n), shape: new Uint16Array(n), kind: new Uint16Array(n),
+    };
+    const index = new Map(names.map((a, i) => [a, i])), shapes = new Map(), kinds = new Map(); B.shapes = []; B.kinds = [];
+    slots.forEach((s, i) => {
+      B.aisle[i] = index.get(s.aisle); B.y[i] = (s.bay - 1) * 8 + (s.pos + 0.5) * 8 / s.posCount; B.z[i] = s.z;
+      B.bayKey[i] = B.aisle[i] * bays + s.bay - 1;
+      const key = [s.type, s.w, s.d, s.h, s.maxW].join();
+      if (!shapes.has(key)) { shapes.set(key, B.shapes.length); B.shapes.push({ type: s.type, w: s.w, d: s.d, h: s.h, maxW: s.maxW }); }
+      B.shape[i] = shapes.get(key);
+      const kind = [key, s.z, s.base, s.zone, s.level > 0].join();   // slots of one kind are equal for every item, apart from where they are
+      if (!kinds.has(kind)) { kinds.set(kind, B.kinds.length); B.kinds.push(i); }
+      B.kind[i] = kinds.get(kind);
+    });
+    return B;
+  }
+
+  /* ---------- items ---------- */
+  // How many selling units of an item one slot holds. 0 means it does not fit.
+  function capacity(item, shape) {
+    const T = TYPES[shape.type], byWeight = Math.floor(shape.maxW / Math.max(0.01, item.wt));
+    let n;
+    if (shape.type === 'pallet') n = item.perPallet || Math.max(1, Math.floor(40 * 48 * 48 * 0.85 / (item.l * item.w * item.h)));
+    else {
+      const high = Math.min(T.stack, Math.floor((shape.h - 1) / item.h));
+      n = high < 1 ? 0 : high * Math.max(Math.floor(shape.w / item.w) * Math.floor(shape.d / item.l), Math.floor(shape.w / item.l) * Math.floor(shape.d / item.w));
+    }
+    return Math.min(n, byWeight);
+  }
+
+  /* ---------- the problem: building, items, orders and rules put together ---------- */
+  // orders: [{ day, lines: [[item index, quantity], ...] }]
+  function problem(B, items, orders, rules, maxTrips = Infinity) {
+    const nI = items.length, nS = B.slots.length, days = [...new Set(orders.map(o => o.day))];
+    const P = { B, items, rules, nI, nS, days: Math.max(1, days.length), trips: [], tripsOf: Array.from({ length: nI }, () => []), lines: new Float64Array(nI), units: new Float64Array(nI) };
+    // trips: orders of a day in the order they came in, a few at a time on one cart
+    for (const day of days) {
+      const list = orders.filter(o => o.day === day);
+      for (let i = 0; i < list.length; i += rules.ordersPerTrip) {
+        const seen = new Map(); let lines = 0;
+        for (const o of list.slice(i, i + rules.ordersPerTrip)) for (const [s, q] of o.lines) { const e = seen.get(s) || [0, 0]; e[0]++; e[1] += q; seen.set(s, e); lines++; }
+        const t = P.trips.length, trip = { day, items: Uint32Array.from(seen.keys()), picks: [...seen.values()], lines };
+        P.trips.push(trip);
+        for (const [s, [l, q]] of seen) { P.tripsOf[s].push(t); P.lines[s] += l / P.days; P.units[s] += q / P.days; }
+      }
+    }
+    P.totalLines = P.lines.reduce((a, b) => a + b, 0);
+    P.cap = items.map(it => B.shapes.map(sh => capacity(it, sh)));
+    P.groups = items.map(it => it.alike || '');
+    P.heavy = Uint8Array.from(items, it => it.wt >= rules.heavyLb ? 1 : 0);
+    P.reach = Float32Array.from(B.z, z => z >= rules.goldenLow && z <= rules.goldenHigh ? 0 : z < rules.goldenLow - 14 || z > rules.goldenHigh + 14 ? rules.farReachSec : rules.reachSec);
+    P.along = Float32Array.from({ length: nS }, (_, i) => (B.aisle[i] + 0.5) / B.aisles.length);   // share of the way along a trip
+    P.waitK = 0.5 * (rules.pickSec + 2 * rules.unitSec);   // average wait when the bay is taken
+    // Long histories: judge walking on an even sample of the trips, and everything else on all of them.
+    P.walkDays = P.days;
+    if (P.trips.length > maxTrips) {
+      const every = P.trips.length / maxTrips, kept = []; for (let i = 0; i < maxTrips; i++) kept.push(P.trips[Math.floor(i * every)]);
+      P.walkDays = P.days * maxTrips / P.trips.length; P.allTrips = P.trips.length; P.trips = kept; P.tripsOf = items.map(() => []); kept.forEach((t, i) => t.items.forEach(s => P.tripsOf[s].push(i)));
+    } else P.allTrips = P.trips.length;
+    // Costs and limits by item and kind of slot, looked up millions of times by the optimizer.
+    const nK = P.nK = B.kinds.length; P.ok = new Uint8Array(nI * nK); P.tReach = new Float32Array(nI * nK); P.tRefill = new Float32Array(nI * nK); P.nRefill = new Float32Array(nI * nK);
+    for (let s = 0; s < nI; s++) B.kinds.forEach((l, k) => {
+      const i = s * nK + k, cap = P.cap[s][B.shape[l]], slot = B.slots[l];
+      P.ok[i] = cap > 0 && (items[s].zone || '') === slot.zone && !(rules.keepHeavyLow && P.heavy[s] && (slot.type === 'pallet' ? slot.level > 0 : slot.z > rules.heavyMaxIn)) ? 1 : 0;
+      P.tReach[i] = P.lines[s] * P.reach[l] * (P.heavy[s] ? 2 : 1);
+      P.nRefill[i] = P.units[s] / Math.max(1, cap * (slot.type === 'pallet' ? 1 : 0.75));   // a pallet is replaced when empty, a lane or shelf topped up at a quarter full
+      P.tRefill[i] = P.nRefill[i] * rules.refillMin[slot.type] * 60;
+    });
+    return P;
+  }
+  // Whether an item may go in a slot, and the seconds a day that depend only on that pair.
+  const fits = (P, s, l) => P.ok[s * P.nK + P.B.kind[l]] === 1;
+  const reachSec = (P, s, l) => P.tReach[s * P.nK + P.B.kind[l]];
+  const refills = (P, s, l) => P.nRefill[s * P.nK + P.B.kind[l]];
+  const refillSec = (P, s, l) => P.tRefill[s * P.nK + P.B.kind[l]];
+  // Heavy items late in the trip end up on top of light ones: a small nudge, not counted as time.
+  const packNudge = (P, s, l) => P.rules.heavyFirst ? P.lines[s] * (P.heavy[s] ? 2 * P.along[l] : P.items[s].fragile ? 2 * (1 - P.along[l]) : 0) : 0;
+  function own(P, s, l) { const w = P.rules.weights; return w.reach * reachSec(P, s, l) + w.refill * refillSec(P, s, l) + packNudge(P, s, l); }
+
+  /* ---------- routing ---------- */
+  // Length in feet of one trip. An aisle can be walked through, or entered and left at the same end.
+  function router(P) {
+    const { B, rules } = P, nA = B.aisles.length, lo = new Float32Array(nA), hi = new Float32Array(nA), L = B.length, X = B.aisles.map(a => a.x), dx = B.depot.x, out = -B.depot.y - CROSS;
+    const through = L + 2 * CROSS;
+    return function tripFeet(trip, at) {
+      const list = trip.items; let first = nA, last = -1;
+      for (let i = 0; i < nA; i++) hi[i] = -1;
+      for (let k = 0; k < list.length; k++) {
+        const l = at[list[k]]; if (l < 0) continue; const a = B.aisle[l], y = B.y[l];
+        if (hi[a] < 0) { lo[a] = hi[a] = y; if (a < first) first = a; if (a > last) last = a; } else if (y > hi[a]) hi[a] = y; else if (y < lo[a]) lo[a] = y;
+      }
+      if (last < 0) return 0;
+      let front = 0, back = Infinity;
+      if (rules.routing === 'return') { for (let a = first; a <= last; a++) if (hi[a] >= 0) front += 2 * (hi[a] + CROSS); }
+      else if (rules.routing === 's') {
+        let atBack = false, feet = 0;
+        for (let a = first; a <= last; a++) if (hi[a] >= 0) { if (a === last && !atBack) feet += 2 * (hi[a] + CROSS); else { feet += through; atBack = !atBack; } }
+        front = feet;
+      } else for (let a = first; a <= last; a++) if (hi[a] >= 0) {
+        const f = Math.min(front + 2 * (hi[a] + CROSS), back + through), b = Math.min(back + 2 * (L - lo[a] + CROSS), front + through);
+        front = f; back = b;
+      }
+      return front + 2 * out + Math.abs(X[first] - dx) + (X[last] - X[first]) + Math.abs(X[last] - dx);
+    };
+  }
+  // The same trip as stops in walking order, for the live view. Feet match tripFeet.
+  function route(P, trip, at) {
+    const { B, rules } = P, byAisle = new Map(), L = B.length, frontY = -CROSS, backY = L + CROSS;
+    trip.items.forEach((s, k) => { const l = at[s]; if (l < 0) return; const a = B.aisle[l]; if (!byAisle.has(a)) byAisle.set(a, []); byAisle.get(a).push({ s, l, y: B.y[l], lines: trip.picks[k][0], qty: trip.picks[k][1] }); });
+    const seq = [...byAisle.keys()].sort((a, b) => a - b), pts = [{ x: B.depot.x, y: B.depot.y }, { x: B.depot.x, y: frontY }];
+    if (!seq.length) return pts;
+    const how = [];   // t: walk through, r: in and out
+    if (rules.routing === 'return') seq.forEach(() => how.push('r'));
+    else if (rules.routing === 's') { let atBack = false; seq.forEach((a, i) => { if (i === seq.length - 1 && !atBack) how.push('r'); else { how.push('t'); atBack = !atBack; } }); }
+    else {
+      const trace = []; let front = 0, back = Infinity;
+      for (const a of seq) {
+        const ys = byAisle.get(a).map(p => p.y), hi = Math.max(...ys), lo = Math.min(...ys), t = L + 2 * CROSS, fr = front + 2 * (hi + CROSS), ft = back + t, br = back + 2 * (L - lo + CROSS), bt = front + t;
+        trace.push([fr <= ft ? 'r' : 't', br < bt ? 'r' : 't']); front = Math.min(fr, ft); back = Math.min(br, bt);
+      }
+      let state = 0; for (let i = seq.length - 1; i >= 0; i--) { const h = trace[i][state]; how[i] = h; if (h === 't') state = 1 - state; }
+    }
+    let atBack = false;
+    seq.forEach((a, i) => {
+      const x = B.aisles[a].x, stops = byAisle.get(a), up = !atBack; pts.push({ x, y: atBack ? backY : frontY });
+      stops.sort((p, q) => up ? p.y - q.y : q.y - p.y).forEach(p => pts.push({ x, y: p.y, pick: p }));
+      if (how[i] === 't') atBack = !atBack;
+      pts.push({ x, y: atBack ? backY : frontY });
+    });
+    pts.push({ x: B.depot.x, y: frontY }, { x: B.depot.x, y: B.depot.y });
+    return pts;
+  }
+
+  /* ---------- judging a plan ---------- */
+  function baySharesOf(P, at) { const v = new Float64Array(P.B.nBays); for (let s = 0; s < P.nI; s++) if (at[s] >= 0) v[P.B.bayKey[at[s]]] += P.lines[s]; return v; }
+  const waitFactor = P => (P.rules.pickers - 1) * P.waitK * 0.45 / Math.max(1, P.totalLines);   // a picker stands at a bay for a little under half the time
+  function judge(P, at) {
+    const feet = router(P), r0 = P.rules; let walk = 0, reach = 0, refill = 0, nRefill = 0, golden = 0, heavyBad = 0, placed = 0;
+    for (const t of P.trips) walk += feet(t, at);
+    const bays = baySharesOf(P, at); let wait = 0; for (const v of bays) wait += v * v;
+    const refillType = { pallet: 0, flow: 0, shelf: 0 }, linesType = { pallet: 0, flow: 0, shelf: 0 }, often = [], aisleLines = new Float64Array(P.B.aisles.length), bands = { good: 0, stretch: 0, far: 0 };
+    for (let s = 0; s < P.nI; s++) {
+      const l = at[s]; if (l < 0) continue; placed++;
+      reach += reachSec(P, s, l); refill += refillSec(P, s, l); const r = refills(P, s, l); nRefill += r; const ty = P.B.slots[l].type; refillType[ty] += r; linesType[ty] += P.lines[s]; if (r > 1) often.push(s);
+      aisleLines[P.B.aisle[l]] += P.lines[s];
+      if (P.reach[l] === 0) golden += P.lines[s]; else if (P.heavy[s]) heavyBad += P.lines[s];
+      bands[P.reach[l] === 0 ? 'good' : P.reach[l] === r0.farReachSec ? 'far' : 'stretch'] += P.lines[s];
+    }
+    const units = P.units.reduce((a, b) => a + b, 0), r = P.rules;
+    const base = P.totalLines * r.pickSec + units * r.unitSec + P.allTrips / P.days * r.tripSec, walkFeet = walk / P.walkDays;
+    const sec = { base, walk: walkFeet / SPEED, reach, refill, wait: wait * waitFactor(P) };
+    const pickSec = sec.base + sec.walk + sec.reach + sec.wait;
+    return { sec, total: pickSec + refill, pickSec, walkFeet, lines: P.totalLines, trips: P.allTrips / P.days, refills: nRefill, refillType, linesType, often: often.length, oftenItems: often, aisleLines: [...aisleLines], bands, golden: golden / Math.max(1e-9, P.totalLines), heavyBad, placed, alikes: alikePairs(P, at),
+      cost: (pickSec + refill) / 3600 * r.wage, rate: P.totalLines / (pickSec / 3600) };
+  }
+  function alikePairs(P, at) {
+    const seen = new Map(); let n = 0;
+    for (let s = 0; s < P.nI; s++) if (P.groups[s] && at[s] >= 0) { const k = P.groups[s] + '|' + P.B.bayKey[at[s]]; n += seen.get(k) || 0; seen.set(k, (seen.get(k) || 0) + 1); }
+    return n;
+  }
+
+  /* ---------- starting plans ---------- */
+  function access(P) { const { B } = P; return Float64Array.from({ length: P.nS }, (_, l) => (Math.abs(B.aisles[B.aisle[l]].x - B.depot.x) * 0.7 + B.y[l]) / SPEED); }
+  // Fill an empty building one item at a time. rule 'abc' is the spreadsheet way: fast movers nearest packing, wherever they fit.
+  // rule 'smart' also weighs reach and refills, as the starting point for the optimizer.
+  function fill(P, rule, lines = P.lines) {
+    const at = new Int32Array(P.nI).fill(-1), used = new Uint8Array(P.nS), near = access(P);
+    const room = P.items.map((_, s) => { const shapes = P.cap[s]; let n = 0; for (let l = 0; l < P.nS; l++) if (shapes[P.B.shape[l]] > 0 && fits(P, s, l)) n++; return n; });
+    // items with few places to go choose first, then by velocity
+    const order = P.items.map((_, s) => s).sort((a, b) => (room[a] < P.nS * 0.35 ? 0 : 1) - (room[b] < P.nS * 0.35 ? 0 : 1) || lines[b] - lines[a] || a - b);
+    for (const s of order) {
+      let best = -1, bc = Infinity;
+      for (let l = 0; l < P.nS; l++) if (!used[l] && fits(P, s, l)) {
+        const c = rule === 'abc' ? near[l] + P.B.slots[l].level * 0.01 : lines[s] * near[l] * 0.25 + own(P, s, l) * lines[s] / Math.max(1e-6, P.lines[s]);
+        if (c < bc) { bc = c; best = l; }
+      }
+      if (best >= 0) { at[s] = best; used[best] = 1; }
+    }
+    return at;
+  }
+
+  /* ---------- the optimizer ---------- */
+  // Works through single moves and swaps, always taking the one that saves the most work after paying for itself.
+  // Every step is judged on the real trips it changes, so items ordered together drift together without a separate rule.
+  // Returns the steps in order: doing the first N of them, in order, is always possible and always the best N found.
+  function improve(P, start, opts = {}) {
+    const { B, rules } = P, w = rules.weights, at = Int32Array.from(start), who = new Int32Array(P.nS).fill(-1), feet = router(P), rnd = random(opts.seed || 7), clock = opts.now || (() => Date.now()), t0 = clock(), limit = opts.ms || 6000;
+    for (let s = 0; s < P.nI; s++) if (at[s] >= 0) who[at[s]] = s;
+    const tripFeet = Float64Array.from(P.trips, t => feet(t, at)), bays = baySharesOf(P, at), wf = waitFactor(P), perFoot = 1 / SPEED / P.walkDays;
+    const locked = opts.locked || new Set(), free = !!opts.free, near = access(P);
+    const moveSec = (s, l) => free ? 0 : Math.max(rules.moveMin[B.slots[at[s]].type], rules.moveMin[B.slots[l].type]) * 60 / rules.horizonDays;
+    const mark = new Uint32Array(P.trips.length); let stamp = 0;
+    const alikeAt = new Map(); const ak = (s, l) => P.groups[s] + '|' + B.bayKey[l];
+    if (rules.separateAlikes) for (let s = 0; s < P.nI; s++) if (P.groups[s] && at[s] >= 0) alikeAt.set(ak(s, at[s]), (alikeAt.get(ak(s, at[s])) || 0) + 1);
+    const D = { walk: 0, reach: 0, refill: 0, wait: 0, nudge: 0, moves: 0 };
+    const possible = (s, l) => { const t = who[l]; return l !== at[s] && fits(P, s, l) && (t < 0 || (!locked.has(t) && fits(P, t, at[s]))); };
+    // change in seconds a day if item s goes to slot l and whoever is there takes its place
+    function change(s, l) {
+      const from = at[s], t = who[l];
+      D.reach = reachSec(P, s, l) - reachSec(P, s, from); D.refill = refillSec(P, s, l) - refillSec(P, s, from); D.nudge = packNudge(P, s, l) - packNudge(P, s, from); D.moves = moveSec(s, l);
+      if (t >= 0) { D.reach += reachSec(P, t, from) - reachSec(P, t, l); D.refill += refillSec(P, t, from) - refillSec(P, t, l); D.nudge += packNudge(P, t, from) - packNudge(P, t, l); D.moves *= 2; }
+      if (rules.separateAlikes) for (const [i, a, b] of t >= 0 ? [[s, from, l], [t, l, from]] : [[s, from, l]]) if (P.groups[i] && B.bayKey[a] !== B.bayKey[b]) D.nudge += 0.5 * ((alikeAt.get(ak(i, b)) || 0) - (alikeAt.get(ak(i, a)) || 0) + 1);
+      const k0 = B.bayKey[from], k1 = B.bayKey[l], dl = P.lines[s] - (t >= 0 ? P.lines[t] : 0);
+      D.wait = k0 === k1 ? 0 : wf * ((bays[k1] + dl) ** 2 - bays[k1] ** 2 + (bays[k0] - dl) ** 2 - bays[k0] ** 2);
+      let d = 0; at[s] = l; if (t >= 0) at[t] = from; stamp++;
+      if (B.aisle[from] !== B.aisle[l] || B.y[from] !== B.y[l]) {
+        if (t >= 0) for (const i of P.tripsOf[t]) mark[i] = stamp;
+        for (const i of P.tripsOf[s]) if (mark[i] === stamp) mark[i] = 0; else d += feet(P.trips[i], at) - tripFeet[i];   // both in the trip: nothing changes
+        if (t >= 0) for (const i of P.tripsOf[t]) if (mark[i] === stamp) d += feet(P.trips[i], at) - tripFeet[i];
+      }
+      at[s] = from; if (t >= 0) at[t] = l;
+      D.walk = d * perFoot;
+      return w.walk * D.walk + w.reach * D.reach + w.refill * D.refill + w.wait * D.wait + D.nudge + D.moves;
+    }
+    function apply(s, l) {
+      const from = at[s], t = who[l], k0 = B.bayKey[from], k1 = B.bayKey[l];
+      for (const [i, a, b] of t >= 0 ? [[s, from, l], [t, l, from]] : [[s, from, l]]) {
+        if (rules.separateAlikes && P.groups[i]) { alikeAt.set(ak(i, a), alikeAt.get(ak(i, a)) - 1); alikeAt.set(ak(i, b), (alikeAt.get(ak(i, b)) || 0) + 1); }
+        at[i] = b; who[b] = i;
+      }
+      if (t < 0) who[from] = -1;
+      const dl = P.lines[s] - (t >= 0 ? P.lines[t] : 0); bays[k0] -= dl; bays[k1] += dl;
+      for (const i of P.tripsOf[s]) tripFeet[i] = feet(P.trips[i], at);
+      if (t >= 0) for (const i of P.tripsOf[t]) tripFeet[i] = feet(P.trips[i], at);
+    }
+    // For each item, a short list of slots that look better on paper, plus a few at random.
+    const paper = (s, l) => own(P, s, l) + w.walk * P.lines[s] * near[l] * 0.25;
+    const movable = []; for (let s = 0; s < P.nI; s++) if (at[s] >= 0 && !locked.has(s) && P.lines[s] > 0) movable.push(s);
+    const okSlots = movable.length ? new Map() : null;
+    const placesFor = s => { let v = okSlots.get(s); if (!v) { v = []; for (let l = 0; l < P.nS; l++) if (fits(P, s, l)) v.push(l); okSlots.set(s, v); } return v; };
+    function bestFor(s, tries) {
+      const list = placesFor(s); let best = 0, bl = -1; if (list.length < 2) return [0, -1];
+      const n = Math.min(list.length, tries * 4), step = list.length / n, pool = []; let o = rnd() * step;
+      for (let k = 0; k < n; k++, o += step) { const l = list[Math.floor(o) % list.length]; if (!possible(s, l)) continue; const t = who[l]; pool.push([paper(s, l) - paper(s, at[s]) + (t >= 0 ? paper(t, at[s]) - paper(t, l) : 0), l]); }
+      pool.sort((a, b) => a[0] - b[0]);
+      const keep = Math.ceil(tries * 0.6), cand = pool.slice(0, keep); for (let k = 0; k < tries - keep && pool.length > keep; k++) cand.push(pool[keep + Math.floor(rnd() * (pool.length - keep))]);
+      for (const [, l] of cand) { const c = change(s, l); if (c < best) { best = c; bl = l; } }
+      return [best, bl];
+    }
+    const steps = [], best = new Map(), tries = opts.tries || 28, take = (s, l) => {
+      const c = change(s, l), t = who[l]; steps.push({ item: s, from: at[s], to: l, swap: t, gain: -(D.walk + D.reach + D.refill + D.wait), walk: -D.walk, reach: -D.reach, refill: -D.refill, wait: -D.wait, score: -c, workMin: (t >= 0 ? 2 : 1) * Math.max(rules.moveMin[B.slots[at[s]].type], rules.moveMin[B.slots[l].type]) });
+      apply(s, l);
+    };
+    for (const s of movable) best.set(s, bestFor(s, tries));
+    const floor = opts.floor || 0.4, moved = new Set(), maxSteps = opts.maxSteps || Infinity; let dry = 0, evals = 0;
+    // Best first. A stored gain can be out of date, so the front runner is checked again before it is taken.
+    while (steps.length < maxSteps && clock() - t0 < limit) {
+      let top = -1, tv = -floor; for (const [s, [v]] of best) if (v < tv) { tv = v; top = s; }
+      if (top < 0) {
+        if (++dry > (opts.rounds || 1)) break;
+        for (const s of movable) if (free || !moved.has(s)) { if (clock() - t0 > limit) break; best.set(s, bestFor(s, tries * 2)); }
+        continue;
+      }
+      const l = best.get(top)[1], v = possible(top, l) ? change(top, l) : 0; evals++;
+      if (v > tv * 0.98) { best.set(top, v < -floor && evals % 3 ? [v, l] : bestFor(top, tries)); continue; }
+      const t = who[l]; take(top, l); moved.add(top);
+      if (free) best.set(top, bestFor(top, tries)); else best.delete(top);   // one planned trip per item; it can still be swapped out of the way
+      if (t >= 0 && best.has(t)) best.set(t, bestFor(t, tries));
+      if (opts.progress && steps.length % 25 === 0) opts.progress(steps.length);
+    }
+    return { at, steps, ms: clock() - t0, finished: clock() - t0 < limit };
+  }
+  // Where everything sits after the first n steps.
+  function after(start, steps, n) { const at = Int32Array.from(start); for (let i = 0; i < Math.min(n, steps.length); i++) { const m = steps[i]; at[m.item] = m.to; if (m.swap >= 0) at[m.swap] = m.from; } return at; }
+
+  /* ---------- the day, minute by minute ---------- */
+  // Pickers take the next trip, walk the route and pick. Two pickers cannot pick in the same bay at once: the second waits.
+  // Slots run down as they are picked, and trucks refill them from the back of the building. A pick from a slot that has
+  // run dry is counted as a short pick. Returns each path as [t, x, y, state] points (0 walk, 1 pick, 2 wait, 3 at packing;
+  // for trucks 0 drive, 1 refill, 3 parked), the pick log, and totals.
+  function simulate(P, at, day) {
+    const { B, rules } = P, queue = P.trips.filter(t => day == null || t.day === day), nTrips = queue.length, taken = new Float64Array(B.nBays), log = [], dx = B.depot.x, dy = B.depot.y;
+    let next = 0;
+    const people = Array.from({ length: rules.pickers }, (_, i) => ({ i, t: i * 25, path: [], pts: null, k: 0, walk: 0, pick: 0, wait: 0, set: 0, lines: 0, end: 0 }));
+    const trucks = Array.from({ length: rules.trucks }, (_, i) => { const x = B.width * (i + 1) / (rules.trucks + 1), y = B.length + CROSS + 5; return { t: 0, x, y, busy: 0, n: 0, path: [0, x, y, 3] }; });
+    const full = Int32Array.from({ length: P.nI }, (_, s) => at[s] >= 0 ? P.cap[s][B.shape[at[s]]] : 0), left = Float64Array.from(full, (c, s) => Math.ceil(c * (.45 + .55 * ((s * 2654435761 >>> 0) / 4294967296)))), backAt = new Float64Array(P.nI).fill(-1);
+    let shorts = 0;
+    const put = (p, t, x, y, state) => p.path.push(t, x, y, state), parkX = p => dx + (p.i - (rules.pickers - 1) / 2) * 3;
+    const begin = p => {
+      if (next >= nTrips) { p.pts = null; p.end = p.t; put(p, p.t, parkX(p), dy - 3, 3); return; }
+      put(p, p.t, dx, dy, 3); p.t += rules.tripSec; p.set += rules.tripSec; p.pts = route(P, queue[next++], at); p.k = 0; put(p, p.t, dx, dy, 0);
+    };
+    const refill = (s, now) => {
+      if (!trucks.length) { left[s] = full[s]; return; }
+      const v = trucks.reduce((a, b) => b.t < a.t ? b : a), l = at[s], x = B.aisles[B.aisle[l]].x, y = B.y[l], back = B.length + CROSS, t0 = Math.max(now, v.t), DRIVE = 7;
+      let t = t0; if (t0 > v.t) v.path.push(t0, v.x, v.y, 3);
+      const go = (nx, ny) => { t += (Math.abs(nx - v.x) + Math.abs(ny - v.y)) / DRIVE; v.x = nx; v.y = ny; v.path.push(t, nx, ny, 0); };
+      v.path.push(t, v.x, v.y, 0); if (v.x !== x) { go(v.x, back); go(x, back); } go(x, y);
+      const end = Math.max(t + 25, t0 + rules.refillMin[B.slots[l].type] * 60); v.path.push(t, x, y, 1, end, x, y, 3); v.busy += end - t0; v.t = end; v.n++; backAt[s] = end;
+    };
+    people.forEach(p => { put(p, 0, parkX(p), dy - 3, 3); begin(p); });
+    for (;;) {
+      let p = null; for (const q of people) if (q.pts && (!p || q.t < p.t)) p = q;   // whoever reaches the next stop first goes next
+      if (!p) break;
+      const a = p.pts[p.k], b = p.pts[p.k + 1];
+      if (a.pick) {
+        const { s, l, lines, qty } = a.pick, k = B.bayKey[l], late = taken[k] - p.t;
+        if (late > 0.01) { put(p, p.t, a.x, a.y, 2); p.wait += late; p.t += late; }
+        const dur = lines * (rules.pickSec + P.reach[l] * (P.heavy[s] ? 2 : 1)) + qty * rules.unitSec;
+        put(p, p.t, a.x, a.y, 1);
+        if (backAt[s] >= 0 && backAt[s] <= p.t) { left[s] = full[s]; backAt[s] = -1; }
+        if (left[s] <= 0) shorts++;
+        left[s] = Math.max(0, left[s] - qty); if (left[s] <= full[s] * (B.slots[l].type === 'pallet' ? .1 : .25) && backAt[s] < 0) refill(s, p.t);
+        p.t += dur; p.pick += dur; p.lines += lines; taken[k] = p.t; log.push([p.t, l, lines, s]); put(p, p.t, a.x, a.y, 0);
+      }
+      if (!b) { begin(p); continue; }
+      const dt = (Math.abs(b.x - a.x) + Math.abs(b.y - a.y)) / SPEED; p.t += dt; p.walk += dt; p.k++;
+      if (dt > 0) put(p, p.t, b.x, b.y, 0);
+    }
+    const sum = k => people.reduce((a, p) => a + p[k], 0), work = sum('walk') + sum('pick') + sum('wait') + sum('set'), end = Math.max(...people.map(p => p.end));
+    log.sort((a, b) => a[0] - b[0]);
+    return { end, paths: people.map(p => Float32Array.from(p.path)), trucks: trucks.map(v => Float32Array.from(v.path)), picks: Float32Array.from(log.flat()), walk: sum('walk'), pick: sum('pick'), wait: sum('wait'), setup: sum('set'),
+      lines: sum('lines'), work, rate: sum('lines') / (work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
+  }
+
+  return { TYPES, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, building, capacity, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, improve, after, simulate, access };
+})();
+if (typeof module !== 'undefined') module.exports = PRESLOT;
