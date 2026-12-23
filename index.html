@@ -44,6 +44,7 @@ input[type=range] { accent-color: var(--plan); } input[type=checkbox] { accent-c
 .pop.broad { width: 720px; } .pop .acts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .grid4 { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 6px 8px; margin-top: 8px; align-items: center; font-size: 12.5px; color: var(--ink-2); } .grid4 input { width: 100%; }
 
+body.full header, body.full #setup, body.full .panel, body.full .foot { display: none; } body.full main { height: 100dvh; padding: 12px 14px; } body.full .live { flex: 1; min-height: 0; display: flex; flex-direction: column; } body.full .stage { flex: 1; height: auto; max-height: none; min-height: 0; }
 main { padding: 12px 18px 28px; display: flex; flex-direction: column; gap: 12px; }
 .live { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .bar.play { flex-wrap: nowrap; margin-top: 9px; } .bar.play input { flex: 1; min-width: 60px; } .clock { font: 500 14px var(--mono); min-width: 74px; }
@@ -85,7 +86,7 @@ dialog table { margin-top: 6px; } dialog td { white-space: normal; vertical-alig
 @media (max-width: 700px) {
   .needs { grid-template-columns: 1fr; } .match { grid-template-columns: 1fr 1fr; } .ready { display: block; } .ready .btn { margin-top: 10px; } .drop.slim { flex-wrap: wrap; } dialog { padding: 16px 14px; }
   .top { padding: 11px 12px; flex-wrap: wrap; } .brand { flex-basis: 100%; flex-direction: column; gap: 3px; } .top .btn { flex: 1; padding: 10px; } .setup { margin: 0 12px; grid-template-columns: repeat(2, 1fr); } .setup button { border-top: 1px solid var(--line); border-left: 0; } .setup button:nth-child(-n+2) { border-top: 0; } .setup button:nth-child(even) { border-left: 1px solid var(--line); }
-  main { padding: 10px 12px 24px; } .stage { height: 92vw; min-height: 0; max-height: 560px; } .stage.pair { height: 165vw; max-height: 760px; } .tiles { grid-template-columns: repeat(2, 1fr); } .amount { grid-template-columns: 1fr; } .legend { margin-left: 0; } .bar.play { flex-wrap: wrap; } .bar.play input { flex-basis: 50%; } .seg button { padding: 9px 11px; } select, input[type=number], input[type=search], input[type=text] { font-size: 16px; } .card, .card.left { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 70%; } .tools input[type=search] { width: 100%; }
+  main { padding: 10px 12px 24px; } body.full .tiles, body.full .amount { display: none; } .stage { height: 92vw; min-height: 0; max-height: 560px; } .stage.pair { height: 165vw; max-height: 760px; } .tiles { grid-template-columns: repeat(2, 1fr); } .amount { grid-template-columns: 1fr; } .legend { margin-left: 0; } .bar.play { flex-wrap: wrap; } .bar.play input { flex-basis: 50%; } .seg button { padding: 9px 11px; } select, input[type=number], input[type=search], input[type=text] { font-size: 16px; } .card, .card.left { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 70%; } .tools input[type=search] { width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) { .setup button, .choice, .btn { transition: background .12s, border-color .12s; } }
 
@@ -138,6 +139,7 @@ body.touring main { padding-bottom: 300px; }
       <input type="range" id="time" min="0" max="1000" value="0" aria-label="Time of day">
       <label class="field">Speed <select id="speed"><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option><option value="180">180×</option><option value="600">600×</option></select></label>
       <label class="field">Orders of <select id="day"></select></label>
+      <button class="btn round" id="full" aria-pressed="false" aria-label="Full view" title="Full view"><svg viewBox="0 0 14 14"><path d="M1 1h4.500v1.600H2.600v2.900H1zM8.500 1H13v4.500h-1.600V2.600H8.500zM1 8.500h1.600v2.900h2.900V13H1zM11.400 8.500H13V13H8.500v-1.600h2.900z"/></svg></button>
     </div>
   </section>
 
@@ -5828,6 +5830,48 @@ const DATA = (() => {
   return { SHEETS, WORD, match, build, check, withNew, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
 })();
 
+/* Saved work: one file with the data and everything set on the page, to continue later or to hand to a colleague.
+   A file may be old, cut off or edited, so every value is checked on the way in and replaced by the normal one if it is odd. */
+const WORK = (() => {
+  const E = typeof PRESLOT !== 'undefined' ? PRESLOT : require('./engine.js');
+  const LIMITS = { pickers: [1, 60], trucks: [1, 30], ordersPerTrip: [1, 12], shiftHours: [1, 24], daysYear: [1, 366], horizonDays: [1, 5000], wage: [0, 1000], bays: [1, 80], depot: [0, 1], hazmatBays: [0, 80], volume: [10, 1000] };
+  const ENUMS = { method: ['cart', 'zones'], routing: ['short', 's', 'return'] };
+  const num = (v, normal, [lo, hi] = [0, 1e6]) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : normal, str = (v, most = 200) => typeof v === 'string' ? v.slice(0, most) : typeof v === 'number' ? String(v) : '';
+  // Takes from v what has the shape of the normal values, and the normal values for the rest.
+  function like(normal, v, key) {
+    if (typeof normal === 'number') return num(v, normal, LIMITS[key]); if (typeof normal === 'boolean') return typeof v === 'boolean' ? v : normal;
+    if (typeof normal === 'string') return ENUMS[key] ? ENUMS[key].includes(v) ? v : normal : typeof v === 'string' ? str(v) : normal;
+    const o = v && typeof v === 'object' ? v : {}; return Object.fromEntries(Object.keys(normal).map(k => [k, like(normal[k], o[k], k)]));
+  }
+  function building(v) {
+    const { racks, levels, perLevel, ...rest } = E.BUILDING, o = v || {}, list = Array.isArray(o.racks) ? o.racks.filter(t => E.KINDS.includes(t)).slice(0, 200) : []; const b = { racks: list.length ? list : [...racks], levels: like(levels, o.levels), perLevel: like(perLevel, o.perLevel), ...like(rest, o) };
+    for (const t of E.KINDS) { b.levels[t] = Math.max(1, Math.min(12, Math.round(b.levels[t]))); b.perLevel[t] = Math.max(1, Math.min(16, Math.round(b.perLevel[t]))); } b.bays = Math.round(b.bays); b.hazmatBays = Math.round(b.hazmatBays); return b;
+  }
+  function setup(v, nItems) {
+    const o = v || {}, item = s => Number.isInteger(s) && s >= 0 && s < nItems, { weights, ...rules } = E.RULES, growth = {}, racks = {};
+    for (const [f, g] of Object.entries(o.growth || {})) if (num(g)) growth[f] = num(g, 0, [-100, 500]); for (const [a, t] of Object.entries(o.racks || {})) if (E.KINDS.includes(t)) racks[a] = t;
+    return { start: o.start === 'empty' ? 'empty' : 'today', goal: E.GOALS[o.goal] ? o.goal : 'balanced', building: building(o.building), racks, rules: { ...like(rules, o.rules), weights: { ...weights } }, growth, volume: num(o.volume, 100, LIMITS.volume), locked: (Array.isArray(o.locked) ? o.locked : []).filter(item), manual: (Array.isArray(o.manual) ? o.manual : []).filter(m => Array.isArray(m) && item(m[0]) && Number.isInteger(m[1]) && m[1] >= 0).map(m => [m[0], m[1]]), n: Number.isInteger(o.n) && o.n >= 0 ? o.n : null, added: num(o.added, 0) };
+  }
+  function dataOf(v) {
+    if (!v || !Array.isArray(v.items) || !v.items.length || !Array.isArray(v.orders)) throw new Error('This file has no items or orders in it.');
+    const items = v.items.map((it, i) => { const o = it || {}, size = k => { const x = num(o[k], 0, [0, 1000]); if (!x) throw new Error(`Item ${i + 1} in this file has no size or weight.`); return x; }; return { id: str(o.id) || 'Item ' + (i + 1), name: str(o.name) || str(o.id) || 'Item ' + (i + 1), family: str(o.family) || 'All items', l: size('l'), w: size('w'), h: size('h'), wt: size('wt'), perPallet: Math.floor(num(o.perPallet, 0)), zone: str(o.zone), fragile: !!o.fragile, alike: str(o.alike), slot: str(o.slot), slot2: str(o.slot2) }; });
+    const orders = v.orders.map((o, i) => ({ id: str(o && o.id) || String(i + 1), day: str(o && o.day, 40), lines: (o && Array.isArray(o.lines) ? o.lines : []).filter(l => Array.isArray(l) && Number.isInteger(l[0]) && l[0] >= 0 && l[0] < items.length && num(l[1], 0) > 0).map(l => [l[0], num(l[1], 1)]) })).filter(o => o.lines.length); if (!orders.length) throw new Error('This file has no orders in it.');
+    const slots = Array.isArray(v.slots) && v.slots.length ? v.slots.map(s => { const T = E.TYPES[s && s.type]; if (!T) throw new Error('A slot in this file has an unknown kind of rack.'); const whole = (k, lo) => Math.max(lo, Math.floor(num(s[k], lo, [0, 5000]))); return { id: str(s.id), type: s.type, aisle: str(s.aisle) || '1', bay: whole('bay', 1), side: s.side ? 1 : 0, level: whole('level', 0), pos: whole('pos', 0), posCount: whole('posCount', 1), w: num(s.w, 20) || 20, d: num(s.d, T.slotD) || T.slotD, h: num(s.h, T.slotH) || T.slotH, base: num(s.base, T.base), z: num(s.z, T.base + T.pickIn), maxW: num(s.maxW, T.maxW) || T.maxW, zone: str(s.zone) }; }) : null;
+    return { name: str(v.name) || 'Saved work', items, orders, slots };
+  }
+  function pack({ base, sample, added, setup, saved, crew }) {
+    const { name, items, orders, slots } = base; return JSON.stringify({ app: 'pre-slot', version: 1, saved: new Date().toISOString().slice(0, 10), sample, data: { name, items, orders, slots }, added, setup, plans: saved, crew }, (k, v) => v === Infinity ? 'never' : v);
+  }
+  const is = text => /^\s*\{\s*"app"\s*:\s*"pre-slot"/.test(text.slice(0, 200));
+  function open(text) {
+    let f; try { f = JSON.parse(text); } catch (e) { throw new Error('This saved work is cut off or damaged.'); } if (!f || f.app !== 'pre-slot') throw new Error('This is not work saved from this page.'); if (f.version > 1) throw new Error('This work was saved with a newer version of the page. Load the page again and retry.');
+    const base = dataOf(f.data), n = base.items.length, list = v => Array.isArray(v) ? v : [], added = list(f.added).filter(a => a && a.item && Number.isInteger(a.like) && a.like >= 0 && a.like < n && num(a.pct, 0) > 0).slice(0, 200).map(a => { const item = { id: str(a.item.id) || 'NEW', name: str(a.item.name) || 'New item', zone: str(a.item.zone) }; for (const k of ['l', 'w', 'h', 'wt']) if (num(a.item[k], 0)) item[k] = num(a.item[k], 1, [.01, 1000]); if (a.item.perPallet === 0) item.perPallet = 0; return { item, like: a.like, pct: num(a.pct, 100, [1, 1000]) }; });
+    const plans = list(f.plans).filter(c => c && c.m && c.set).slice(0, 12).map(c => ({ name: str(c.name), note: str(c.note, 400), goal: str(c.goal), tried: !!c.tried, set: setup(c.set, n + added.length), m: Object.fromEntries(Object.entries(c.m).map(([k, v]) => [k, v === 'never' ? Infinity : num(v, 0, [-1e12, 1e12])])) }));
+    const crew = f.crew || {}; return { base, sample: !!f.sample, added, setup: setup(f.setup, n + added.length), plans, crew: { n: num(crew.n, 2, [1, 50]), h: num(crew.h, 2, [.5, 12]) }, day: str(f.saved, 10) };
+  }
+  return { pack, open, is };
+})();
+
 /* Small drawings of racks: an icon for every kind, and the front of one bay with one slot marked. */
 const RACKS = (() => {
   const E = PRESLOT, STEEL = '#5b84bd', BEAM = '#d9702a', BOX = '#c49a66', WOOD = '#8a6238';
@@ -5964,9 +6008,10 @@ const VIEW3D = (() => {
   function create(canvas) {
     const T = THREE, gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.outputColorSpace = T.SRGBColorSpace; gl.setScissorTest(true);
     const cam = new T.PerspectiveCamera(36, 1, .5, 1500), ride = new T.PerspectiveCamera(58, 1, .5, 900), orbit = new T.OrbitControls(cam, canvas); orbit.enableDamping = true; orbit.dampingFactor = .12; orbit.maxPolarAngle = 1.45; orbit.minDistance = 25; orbit.maxDistance = 600;
-    let pair = null, B = null, W = 0, H = 0, worlds = [], lastKey = '', mode = 'corner', lastDraw = 0, lone = false; const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), C = new T.Color(), ray = new T.Raycaster(), UP = new T.Vector3(0, 1, 0);
+    let pair = null, B = null, W = 0, H = 0, worlds = [], lastKey = '', mode = 'corner', lastDraw = 0, lone = false, moved = false; const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), C = new T.Color(), ray = new T.Raycaster(), UP = new T.Vector3(0, 1, 0);
     const lambert = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), box = new T.BoxGeometry(1, 1, 1), ball = new T.SphereGeometry(1, 14, 10), drum = new T.CylinderGeometry(1, 1, 1, 14), disc = new T.CircleGeometry(1, 20), shared = new Set([box, ball, drum, disc]);
-    function resize() { const r = canvas.getBoundingClientRect(); W = r.width; H = r.height; gl.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); gl.setSize(W, H, false); }
+    orbit.addEventListener('start', () => { moved = true; });
+    function resize() { const r = canvas.getBoundingClientRect(), was = W / H; W = r.width; H = r.height; gl.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); gl.setSize(W, H, false); if (B && H && !moved && Math.abs(W / H - was) > .02 && (mode === 'corner' || mode === 'top')) view(mode); }   // frames the building again unless someone turned the camera
     function sign(text, w = 128, h = 128, size = 84) {   // painted text, for aisle signs and floor names
       const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#1d3f73'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#fff'; g.font = `600 ${size}px "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 5); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
     }
@@ -6030,7 +6075,7 @@ const VIEW3D = (() => {
     function clear() { worlds.filter(Boolean).forEach(w => w.s.traverse(o => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } })); worlds = []; lastKey = ''; }
     const alike = (a, b) => a.slots.length === b.slots.length && a.width === b.width && a.length === b.length && a.depot.x === b.depot.x && a.aisles.every((q, i) => q.type === b.aisles[i].type);
     function setBuilding(b) { const same = pair && b.every((x, i) => alike(x, pair[i])); pair = b; B = b[0].width > b[1].width ? b[0] : b[1]; if (same) { lastKey = ''; return; } clear(); view(mode); }
-    function view(name) {
+    function view(name) { moved = false;
       mode = name; orbit.minDistance = 25; orbit.enabled = name !== 'ride'; worlds.forEach(w => { if (w) w.eye = null; }); if (name === 'ride') return; const w = W < 700 || lone ? W : W / 2, h = W < 700 && !lone ? H / 2 : H, ax = B.aisles[Math.floor(B.aisles.length / 2)].x - B.width / 2, X = B.width / 2 + 4, Z = B.length / 2; cam.aspect = w / h; cam.updateProjectionMatrix();
       if (name === 'aisle') { cam.position.set(ax, 15, Z + 56); orbit.target.set(ax, 5, 0); orbit.update(); return; }
       // Step back from the middle until the whole floor is in view, and keep it centered.
@@ -6236,7 +6281,7 @@ const pickOne = (path, list) => list.map(([v, n, note]) => `<button class="choic
 const get = path => path.split('.').reduce((o, k) => o[k], S), put = (path, v) => { const ks = path.split('.'), k = ks.pop(); ks.reduce((o, x) => o[x], S)[k] = v; };
 const SHOW = {}; const reg = (path, f) => { SHOW[path] = f; return f; };
 const POPS = {
-  data: () => { const d = S.data, days = new Set(d.orders.map(o => o.day)).size; return `<h3>${esc(d.name)}</h3><p>${plural(d.items.length, 'item')}, ${plural(d.orders.length, 'order')} over ${plural(days, 'day')}${d.slots ? `, ${plural(d.slots.length, 'slot')} from your file` : ''}.</p>${S.sample ? '<p style="margin-top:8px">This is a made-up distributor. Its slots were set by the sales of six months ago, so they have drifted.</p>' : ''}<div class="acts" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn primary" data-do="upload">Use my data</button>${S.sample ? '' : '<button class="btn" data-do="sample">Back to the sample</button>'}</div>`; },
+  data: () => { const d = S.data, days = new Set(d.orders.map(o => o.day)).size; return `<h3>${esc(d.name)}</h3><p>${plural(d.items.length, 'item')}, ${plural(d.orders.length, 'order')} over ${plural(days, 'day')}${d.slots ? `, ${plural(d.slots.length, 'slot')} from your file` : ''}.</p>${S.sample ? '<p style="margin-top:8px">This is a made-up distributor. Its slots were set by the sales of six months ago, so they have drifted.</p>' : ''}<div class="acts" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn primary" data-do="upload">Use my data</button>${S.sample ? '' : '<button class="btn" data-do="sample">Back to the sample</button>'}</div><h3>Your work</h3><p>Keep the data, the setup, your own changes and the plans you compare in one file. Open it again later, or send it to a colleague.</p><div class="acts"><button class="btn" data-do="keep">Save my work</button><button class="btn" data-do="reopen">Open saved work</button></div>`; },
   start: () => pickOne('start', [['today', "Today's slots", 'Keep what works and move only what pays back. Gives a ranked move list.'], ['empty', 'Empty building', 'A new site or a full reset. Places every item from scratch and compares with a simple ABC plan: fast movers nearest packing.']]),
   building: () => S.data.slots ? '<h3>Slots from your file</h3><p>The building comes from the slots you uploaded. Try other racks under Rack types.</p>' + slide('building.depot', 'Packing area', 0, 1, .05, reg('building.depot', where)) :
     `<p>The aisles, and how each kind of rack is divided.${S.start === 'today' ? ' Items keep today\'s slot where it still exists. The rest get the best free one.' : ''}</p><div class="grid4"><span></span><span>Aisles</span><span>Levels</span><span>Per bay</span>${E.KINDS.map(t => `<span>${E.TYPES[t].name}</span><input type="number" data-count="${t}" min="0" max="20" value="${S.building.racks.filter(x => x === t).length}" aria-label="${E.TYPES[t].name}: aisles">${divide(t)}`).join('')}</div>`
@@ -6282,10 +6327,10 @@ $('#pop').addEventListener('click', e => {
   const redraw = q => { const y = $('#pop').scrollTop; drawPop(); $('#pop').scrollTop = y; const b = $('#pop ' + q); if (b) b.focus({ preventScroll: true }); }, ai = e.target.closest('[data-aisle]'), ra = e.target.closest('[data-rack]');
   if (ai) { const n = ai.dataset.aisle; if (S.aisles.has(n)) S.aisles.delete(n); else S.aisles.add(n); return redraw(`[data-aisle="${CSS.escape(n)}"]`); }
   if (ra) { const was = kindsNow(), names = aislesOf().map(a => a[0]); for (const n of S.aisles) { if (was[names.indexOf(n)] === ra.dataset.rack) delete S.racks[n]; else S.racks[n] = ra.dataset.rack; } S.manual = []; S.item = null; redraw(`[data-rack=${ra.dataset.rack}]`); return replan(true); }
-  const d = e.target.closest('[data-do]'); if (!d) return; if (d.dataset.do === 'sameRacks') { S.racks = {}; S.manual = []; redraw('[data-aisle]'); return replan(true); } if (d.dataset.do === 'bestRacks') { closePop(); setTab('compare'); $('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return tryRacks(); } if (d.dataset.do === 'upload') { closePop(); openUpload(); } if (d.dataset.do === 'sample') { closePop(); useData(SAMPLE.build(), true); } if (d.dataset.do === 'defaults') { S.rules = copy(E.RULES); drawPop(); replan(true); }
+  const d = e.target.closest('[data-do]'); if (!d) return; if (d.dataset.do === 'sameRacks') { S.racks = {}; S.manual = []; redraw('[data-aisle]'); return replan(true); } if (d.dataset.do === 'bestRacks') { closePop(); setTab('compare'); $('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return tryRacks(); } if (d.dataset.do === 'upload' || d.dataset.do === 'reopen') { closePop(); openUpload(d.dataset.do === 'reopen'); } if (d.dataset.do === 'keep') saveWork().then(ok => { if (ok) closePop(); }); if (d.dataset.do === 'sample') { closePop(); useData(SAMPLE.build(), true); } if (d.dataset.do === 'defaults') { S.rules = copy(E.RULES); drawPop(); replan(true); }
 });
 document.addEventListener('pointerdown', e => { if (open && !e.target.closest('#pop, #setup')) closePop(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#upload').open) { if (open) closePop(); else if (stopNo >= 0) endTour(); else if (S.placing) { S.placing = null; drawCard(); } else if (S.item != null) { S.item = null; drawCard(); } } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#upload').open) { if (open) closePop(); else if (stopNo >= 0) endTour(); else if (document.body.classList.contains('full') && S.item == null && !S.placing) setFull(false); else if (S.placing) { S.placing = null; drawCard(); } else if (S.item != null) { S.item = null; drawCard(); } } });
 addEventListener('resize', () => { if (open) drawPop(); });
 
 /* ---------- results ---------- */
@@ -6520,18 +6565,19 @@ function useData(d, sample) { S.data = S.base = d; S.added = []; S.next = null; 
 /* The "Use my data" dialog: what is needed, reading the files, and a place to check and correct how they were understood. */
 let up = null;   // { files: [{ name, maps }], opt, result, wide } while the dialog is open
 const NEED = { Orders: ['Needed', 'An order history, two weeks or more. One row per order line.', 'Order ID, Item ID', 'Date, Quantity'], Items: ['Recommended', 'Your item list. Without it, sizes are only a guess.', 'Item ID', 'Length, Width, Height, Weight, and Current slot to compare with today'], Slots: ['Optional', 'Your pick slots. Without them you get a building sized for your items, and can change it.', 'Slot ID', 'Type, Aisle, Bay, Level, or IDs like 04-12-B2 that say where they are'] };
-function openUpload() {
+function openUpload(work) {
   up = { files: [], opt: {}, result: null };
   if ($('#upload').contains($('#tour'))) document.body.append(ring, $('#tour'));
   const more = k => `<h3 class="how">${k}</h3><table><tr><th>Column</th><th>Needed</th><th>What to put there</th></tr>${DATA.SHEETS[k].cols.map(c => `<tr><td>${c[1]}</td><td>${DATA.WORD[c[2]]}</td><td>${c[4]}</td></tr>`).join('')}</table>`;
   $('#upload').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>Use my data</h2><p class="lead">Drop the files your system exports, as Excel or CSV. Column names, units and date order are recognized, and you can correct them before anything is used. Your files are read in this browser and are not sent anywhere.</p>
     <div id="needs"><div class="needs">${Object.entries(NEED).map(([k, [w, about, must, good]]) => `<div><h3>${k}<em class="${w === 'Needed' ? 'must' : ''}">${w}</em></h3><p>${about}</p><dl><dt>Must have</dt><dd>${must}</dd><dt>Better with</dt><dd>${good}</dd></dl></div>`).join('')}</div><details><summary>Every column you can use</summary>${Object.keys(NEED).map(more).join('')}</details></div>
-    <div class="drop" id="drop"><p>Drop your files here, one or several</p><div class="acts"><input type="file" class="file" id="file" accept=".xlsx,.xls,.csv,.txt,.tsv" multiple><label class="btn primary" for="file">Choose files</label><button class="btn" data-a="template">Get the template, filled with the sample</button></div></div><div id="report" role="status"></div>`; if (!$('#upload').open) $('#upload').showModal(); $('#upload').scrollTop = 0;
+    <div class="drop" id="drop"><p>Drop your files here, one or several</p><div class="acts"><input type="file" class="file" id="file" accept=".xlsx,.xls,.csv,.txt,.tsv,.json" multiple><label class="btn primary" for="file">Choose files</label><button class="btn" data-a="template">Get the template, filled with the sample</button></div></div><div id="report" role="status"></div>`; if (!$('#upload').open) $('#upload').showModal(); $('#upload').scrollTop = 0;
+  if (work === true) { $('#needs').hidden = true; $('#upload h2').textContent = 'Open saved work'; $('#upload .lead').textContent = 'Drop the file you saved from this page. It replaces what is on the page now.'; $('#drop p').textContent = 'Drop your saved work here'; $('#drop label').textContent = 'Choose the file'; $('#drop [data-a=template]').hidden = true; }
 }
 const later = () => new Promise(r => setTimeout(r, 30)), sheetsOf = () => up.files.flatMap(f => f.maps);
 async function take(list) {
   if (!up) return; const el = $('#report'), bad = [], mine = up; el.innerHTML = '<p>Reading…</p>'; await later();
-  for (const f of [...list]) { try { const sheets = await FILES.read([f]); if (!sheets.length) throw new Error('No tables were found in this file.'); up.files = [...up.files.filter(x => x.name !== f.name), { name: f.name, maps: DATA.match(sheets) }]; up.opt = {}; } catch (e) { bad.push({ bad: true, sheet: f.name, text: e.message || 'The file could not be read.', rows: [] }); } }
+  for (const f of [...list]) { try { if (/\.json$/i.test(f.name) || WORK.is(await f.slice(0, 200).text())) { const text = await f.text(); if (up !== mine) return; openWork(text); return $('#upload').close(); } const sheets = await FILES.read([f]); if (!sheets.length) throw new Error('No tables were found in this file.'); up.files = [...up.files.filter(x => x.name !== f.name), { name: f.name, maps: DATA.match(sheets) }]; up.opt = {}; } catch (e) { bad.push({ bad: true, sheet: f.name, text: e.message || 'The file could not be read.', rows: [] }); } }
   if (up !== mine) return; up.failed = bad; await judge(true);
 }
 async function judge(first) {   // works everything out again, after new files or a correction
@@ -6584,13 +6630,19 @@ $('#openUpload').addEventListener('click', openUpload);
 // A file dropped anywhere on the page is meant for this dialog.
 addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); }); addEventListener('drop', e => { if (!e.dataTransfer.files.length || $('#upload').contains(e.target)) return; e.preventDefault(); if (!up) openUpload(); take([...e.dataTransfer.files]); });
 
-async function save(name, sheets) {
-  const bytes = await XLSX_MIN.write(sheets);
+const save = async (name, sheets) => hand(name, await XLSX_MIN.write(sheets), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+async function hand(name, bytes, type) {   // true when the file is on its way
   if (window.claude && window.claude.use) {   // opened inside Claude, where a page hands files over through this
-    const dl = await window.claude.use('downloads'); if (!dl) return toast('Downloads are not available in this view.');
-    try { await dl.save({ filename: name, data: new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) }); } catch (e) { toast('The download was not saved.'); } return;
+    const dl = await window.claude.use('downloads'); if (!dl) { toast('Downloads are not available in this view.'); return false; }
+    try { await dl.save({ filename: name, data: new Blob([bytes], { type }) }); return true; } catch (e) { toast('The download was not saved.'); return false; }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true;
+}
+// Everything on the page in one file, and back.
+function saveWork() { const { n } = S; return hand(`pre-slot-work-${new Date().toISOString().slice(0, 10)}.json`, WORK.pack({ base: S.base, sample: S.sample, added: S.added, setup: { ...keep(S), n }, saved: S.saved, crew: { n: S.crewN, h: S.crewH } }), 'application/json'); }
+function openWork(text) {
+  const w = WORK.open(text), { n, added, ...set } = w.setup; useData(w.base, w.sample); S.added = w.added; S.data = DATA.withNew(w.base, w.added);
+  Object.assign(S, set, { locked: new Set(set.locked), saved: w.plans, wantN: n, crewN: w.crew.n, crewH: w.crew.h }); if (!S.base.items.some(i => i.slot)) S.start = 'empty'; closePop(); drawSetup(); drawTabs(); toast(`Your work${w.day ? ` of ${written(w.day)}` : ''} is open again.`);
 }
 function savePlan() {
   const { plan: p, look: k } = S, v = savings(), nights = schedule(p.steps.slice(0, S.n)), I = S.data.items, id = l => l < 0 ? '' : p.slots[l].id, was = s => isNew(s) ? 'new item' : slotAt(0, s) ? slotAt(0, s).id : '', r2 = x => Math.round(x * 100) / 100, both = (n, a, b) => [n, r2(a), r2(b)];
@@ -6625,12 +6677,12 @@ const STOPS = [
     task: () => `${wide() ? 'Click' : 'Tap'} one or two aisles, then a kind of rack.`, did: () => JSON.stringify(S.racks) !== mark.racks },
   { at: '#setup', go() { mark.set = JSON.stringify([S.goal, S.rules, S.building, S.start, S.growth, S.volume]); }, text: () => ['Make it your operation', 'Building, goal, crew, demand, rules and costs are all here. After every change the plan is worked out again, in a few seconds.'],
     task: () => 'Open Goal and pick another one, or change the crew.', did: () => JSON.stringify([S.goal, S.rules, S.building, S.start, S.growth, S.volume]) !== mark.set },
-  { at: '#stage', mid: true, go() { setColor('speed'); setSpeed(60); setDim('3d'); setCam('ride'); play(5400); }, text: () => ['Walk the aisles', `You are behind ${S.show === 'both' ? 'one picker on each plan' : 'one picker'}. They walk, reach, and wait for each other while trucks refill the slots.`],
+  { at: '#stage', mid: true, go() { setColor('speed'); setSpeed(60); setDim('3d'); setCam('ride'); play(5400); }, text: () => ['Walk the aisles', `You are behind ${S.show === 'both' ? 'one picker on each plan' : 'one picker'}. They walk, reach, and wait for each other while trucks refill the slots. For a meeting, the button at the end of the time bar fills the screen.`],
     task: () => 'Try the Aisle, Corner and Above cameras.', did: () => S.cam !== 'ride' || S.dim !== '3d' },
   { at: '.panel', go() { unride(); setDim('2d'); setColor('speed'); setSpeed(60); setTab('busy'); }, text: () => ['Test it on a busy day', 'This runs busier and busier days on both plans. It finds the most orders the crew can finish in a shift, and the people a peak needs. The other tabs show labor, reach, refills and traffic.'] },
   { at: '#openUpload', inside: '#needs:not([hidden]) .needs', then: '#drop', go() { openUpload(); }, text: () => ['Use your own data', 'An order history is enough to start. An item list with sizes and current slots makes it exact. Drop the files as your system exports them, check how the columns were read, and press Use this data. Nothing leaves your browser.'],
     task: () => 'Add a file, or get the template to see an example.', did: () => !!up && up.files.length > 0 || !S.sample },
-  { at: '#savePlan', go() { if ($('#upload').open) $('#upload').close(); setTab('store'); scrollTo({ top: 0, behavior: 'smooth' }); }, text: () => ['Take it to the floor', 'Download the plan gives you an Excel file with where to store every item, the moves night by night, and the racks that change. Compare plans, the last tab, keeps several setups side by side.'] },
+  { at: '#savePlan', go() { if ($('#upload').open) $('#upload').close(); setTab('store'); scrollTo({ top: 0, behavior: 'smooth' }); }, text: () => ['Take it to the floor', 'Download the plan gives you an Excel file with where to store every item, the moves night by night, and the racks that change. Compare plans, the last tab, keeps several setups side by side, and Save my work, under Your data, keeps everything for next time.'] },
 ];
 // The card and the ring have to be inside the upload window while it is open, or they would be under it.
 function settle() {
@@ -6648,7 +6700,7 @@ function drawTour() {
 }
 function goTo(i) {
   const s = STOPS[i]; if (!s) return endTour(); if (!S.look || busy) { queued = i; return drawTour(); }   // carries on when the plan is ready
-  if ($('#upload').open && !s.inside) $('#upload').close(); closePop(); S.placing = null; if (stopNo >= 0 || S.item != null) { S.item = null; drawCard(); } stopNo = i; s.go(); if (s.pop) { open = s.pop; drawSetup(); drawPop(); } drawTour();
+  if ($('#upload').open && !s.inside) $('#upload').close(); closePop(); if (document.body.classList.contains('full')) setFull(false); S.placing = null; if (stopNo >= 0 || S.item != null) { S.item = null; drawCard(); } stopNo = i; s.go(); if (s.pop) { open = s.pop; drawSetup(); drawPop(); } drawTour();
   const t = $(s.at), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; if (!s.inside) t.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: s.mid ? 'center' : 'start' });
 }
 function endTour() {
@@ -6668,6 +6720,12 @@ addEventListener('scroll', () => { if (live()) settle(); }, { passive: true }); 
 const seg = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { press(id, b.dataset.v); f(b.dataset.v); } });
 const setShow = v => { S.show = v; press('#show', v); stage.classList.toggle('pair', v === 'both'); }; seg('#show', setShow); seg('#dim', setDim); seg('#cams', setCam); $('#cams button').setAttribute('aria-pressed', 'true');
 $('#color').addEventListener('change', e => { S.color = e.target.value; drawLegend(); }); $('#legend').addEventListener('change', e => { if (e.target.id === 'fam') { S.fam = e.target.value; drawLegend(); $('#fam').focus(); } }); $('#speed').value = S.speed; $('#speed').addEventListener('change', e => { S.speed = +e.target.value; }); $('#day').addEventListener('change', e => { S.day = e.target.value; S.t = 600; refresh(); });
+// Full view: the floor, the slider and the results on the whole screen, for a meeting or a wall screen.
+function setFull(on) {
+  document.body.classList.toggle('full', on); const b = $('#full'); b.setAttribute('aria-pressed', on); b.title = on ? 'Leave the full view' : 'Full view'; b.setAttribute('aria-label', b.title); scrollTo(0, 0); closePop();
+  try { if (on && document.fullscreenEnabled) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* stays a full page */ }
+}
+$('#full').addEventListener('click', () => setFull(!document.body.classList.contains('full'))); document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('full')) setFull(false); });
 $('#play').addEventListener('click', () => { S.playing = !S.playing; if (S.playing && S.t >= endTime() - 1) S.t = 0; drawPlay(); });
 $('#time').addEventListener('input', e => { S.dragging = true; S.t = e.target.value / 1000 * endTime(); }); $('#time').addEventListener('change', () => { S.dragging = false; });
 

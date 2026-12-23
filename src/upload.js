@@ -1,18 +1,19 @@
 /* The "Use my data" dialog: what is needed, reading the files, and a place to check and correct how they were understood. */
 let up = null;   // { files: [{ name, maps }], opt, result, wide } while the dialog is open
 const NEED = { Orders: ['Needed', 'An order history, two weeks or more. One row per order line.', 'Order ID, Item ID', 'Date, Quantity'], Items: ['Recommended', 'Your item list. Without it, sizes are only a guess.', 'Item ID', 'Length, Width, Height, Weight, and Current slot to compare with today'], Slots: ['Optional', 'Your pick slots. Without them you get a building sized for your items, and can change it.', 'Slot ID', 'Type, Aisle, Bay, Level, or IDs like 04-12-B2 that say where they are'] };
-function openUpload() {
+function openUpload(work) {
   up = { files: [], opt: {}, result: null };
   if ($('#upload').contains($('#tour'))) document.body.append(ring, $('#tour'));
   const more = k => `<h3 class="how">${k}</h3><table><tr><th>Column</th><th>Needed</th><th>What to put there</th></tr>${DATA.SHEETS[k].cols.map(c => `<tr><td>${c[1]}</td><td>${DATA.WORD[c[2]]}</td><td>${c[4]}</td></tr>`).join('')}</table>`;
   $('#upload').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>Use my data</h2><p class="lead">Drop the files your system exports, as Excel or CSV. Column names, units and date order are recognized, and you can correct them before anything is used. Your files are read in this browser and are not sent anywhere.</p>
     <div id="needs"><div class="needs">${Object.entries(NEED).map(([k, [w, about, must, good]]) => `<div><h3>${k}<em class="${w === 'Needed' ? 'must' : ''}">${w}</em></h3><p>${about}</p><dl><dt>Must have</dt><dd>${must}</dd><dt>Better with</dt><dd>${good}</dd></dl></div>`).join('')}</div><details><summary>Every column you can use</summary>${Object.keys(NEED).map(more).join('')}</details></div>
-    <div class="drop" id="drop"><p>Drop your files here, one or several</p><div class="acts"><input type="file" class="file" id="file" accept=".xlsx,.xls,.csv,.txt,.tsv" multiple><label class="btn primary" for="file">Choose files</label><button class="btn" data-a="template">Get the template, filled with the sample</button></div></div><div id="report" role="status"></div>`; if (!$('#upload').open) $('#upload').showModal(); $('#upload').scrollTop = 0;
+    <div class="drop" id="drop"><p>Drop your files here, one or several</p><div class="acts"><input type="file" class="file" id="file" accept=".xlsx,.xls,.csv,.txt,.tsv,.json" multiple><label class="btn primary" for="file">Choose files</label><button class="btn" data-a="template">Get the template, filled with the sample</button></div></div><div id="report" role="status"></div>`; if (!$('#upload').open) $('#upload').showModal(); $('#upload').scrollTop = 0;
+  if (work === true) { $('#needs').hidden = true; $('#upload h2').textContent = 'Open saved work'; $('#upload .lead').textContent = 'Drop the file you saved from this page. It replaces what is on the page now.'; $('#drop p').textContent = 'Drop your saved work here'; $('#drop label').textContent = 'Choose the file'; $('#drop [data-a=template]').hidden = true; }
 }
 const later = () => new Promise(r => setTimeout(r, 30)), sheetsOf = () => up.files.flatMap(f => f.maps);
 async function take(list) {
   if (!up) return; const el = $('#report'), bad = [], mine = up; el.innerHTML = '<p>Reading…</p>'; await later();
-  for (const f of [...list]) { try { const sheets = await FILES.read([f]); if (!sheets.length) throw new Error('No tables were found in this file.'); up.files = [...up.files.filter(x => x.name !== f.name), { name: f.name, maps: DATA.match(sheets) }]; up.opt = {}; } catch (e) { bad.push({ bad: true, sheet: f.name, text: e.message || 'The file could not be read.', rows: [] }); } }
+  for (const f of [...list]) { try { if (/\.json$/i.test(f.name) || WORK.is(await f.slice(0, 200).text())) { const text = await f.text(); if (up !== mine) return; openWork(text); return $('#upload').close(); } const sheets = await FILES.read([f]); if (!sheets.length) throw new Error('No tables were found in this file.'); up.files = [...up.files.filter(x => x.name !== f.name), { name: f.name, maps: DATA.match(sheets) }]; up.opt = {}; } catch (e) { bad.push({ bad: true, sheet: f.name, text: e.message || 'The file could not be read.', rows: [] }); } }
   if (up !== mine) return; up.failed = bad; await judge(true);
 }
 async function judge(first) {   // works everything out again, after new files or a correction

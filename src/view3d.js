@@ -6,9 +6,10 @@ const VIEW3D = (() => {
   function create(canvas) {
     const T = THREE, gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.outputColorSpace = T.SRGBColorSpace; gl.setScissorTest(true);
     const cam = new T.PerspectiveCamera(36, 1, .5, 1500), ride = new T.PerspectiveCamera(58, 1, .5, 900), orbit = new T.OrbitControls(cam, canvas); orbit.enableDamping = true; orbit.dampingFactor = .12; orbit.maxPolarAngle = 1.45; orbit.minDistance = 25; orbit.maxDistance = 600;
-    let pair = null, B = null, W = 0, H = 0, worlds = [], lastKey = '', mode = 'corner', lastDraw = 0, lone = false; const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), C = new T.Color(), ray = new T.Raycaster(), UP = new T.Vector3(0, 1, 0);
+    let pair = null, B = null, W = 0, H = 0, worlds = [], lastKey = '', mode = 'corner', lastDraw = 0, lone = false, moved = false; const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), C = new T.Color(), ray = new T.Raycaster(), UP = new T.Vector3(0, 1, 0);
     const lambert = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), box = new T.BoxGeometry(1, 1, 1), ball = new T.SphereGeometry(1, 14, 10), drum = new T.CylinderGeometry(1, 1, 1, 14), disc = new T.CircleGeometry(1, 20), shared = new Set([box, ball, drum, disc]);
-    function resize() { const r = canvas.getBoundingClientRect(); W = r.width; H = r.height; gl.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); gl.setSize(W, H, false); }
+    orbit.addEventListener('start', () => { moved = true; });
+    function resize() { const r = canvas.getBoundingClientRect(), was = W / H; W = r.width; H = r.height; gl.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); gl.setSize(W, H, false); if (B && H && !moved && Math.abs(W / H - was) > .02 && (mode === 'corner' || mode === 'top')) view(mode); }   // frames the building again unless someone turned the camera
     function sign(text, w = 128, h = 128, size = 84) {   // painted text, for aisle signs and floor names
       const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#1d3f73'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#fff'; g.font = `600 ${size}px "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 5); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
     }
@@ -72,7 +73,7 @@ const VIEW3D = (() => {
     function clear() { worlds.filter(Boolean).forEach(w => w.s.traverse(o => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } })); worlds = []; lastKey = ''; }
     const alike = (a, b) => a.slots.length === b.slots.length && a.width === b.width && a.length === b.length && a.depot.x === b.depot.x && a.aisles.every((q, i) => q.type === b.aisles[i].type);
     function setBuilding(b) { const same = pair && b.every((x, i) => alike(x, pair[i])); pair = b; B = b[0].width > b[1].width ? b[0] : b[1]; if (same) { lastKey = ''; return; } clear(); view(mode); }
-    function view(name) {
+    function view(name) { moved = false;
       mode = name; orbit.minDistance = 25; orbit.enabled = name !== 'ride'; worlds.forEach(w => { if (w) w.eye = null; }); if (name === 'ride') return; const w = W < 700 || lone ? W : W / 2, h = W < 700 && !lone ? H / 2 : H, ax = B.aisles[Math.floor(B.aisles.length / 2)].x - B.width / 2, X = B.width / 2 + 4, Z = B.length / 2; cam.aspect = w / h; cam.updateProjectionMatrix();
       if (name === 'aisle') { cam.position.set(ax, 15, Z + 56); orbit.target.set(ax, 5, 0); orbit.update(); return; }
       // Step back from the middle until the whole floor is in view, and keep it centered.

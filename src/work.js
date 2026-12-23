@@ -1,0 +1,42 @@
+/* Saved work: one file with the data and everything set on the page, to continue later or to hand to a colleague.
+   A file may be old, cut off or edited, so every value is checked on the way in and replaced by the normal one if it is odd. */
+const WORK = (() => {
+  const E = typeof PRESLOT !== 'undefined' ? PRESLOT : require('./engine.js');
+  const LIMITS = { pickers: [1, 60], trucks: [1, 30], ordersPerTrip: [1, 12], shiftHours: [1, 24], daysYear: [1, 366], horizonDays: [1, 5000], wage: [0, 1000], bays: [1, 80], depot: [0, 1], hazmatBays: [0, 80], volume: [10, 1000] };
+  const ENUMS = { method: ['cart', 'zones'], routing: ['short', 's', 'return'] };
+  const num = (v, normal, [lo, hi] = [0, 1e6]) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : normal, str = (v, most = 200) => typeof v === 'string' ? v.slice(0, most) : typeof v === 'number' ? String(v) : '';
+  // Takes from v what has the shape of the normal values, and the normal values for the rest.
+  function like(normal, v, key) {
+    if (typeof normal === 'number') return num(v, normal, LIMITS[key]); if (typeof normal === 'boolean') return typeof v === 'boolean' ? v : normal;
+    if (typeof normal === 'string') return ENUMS[key] ? ENUMS[key].includes(v) ? v : normal : typeof v === 'string' ? str(v) : normal;
+    const o = v && typeof v === 'object' ? v : {}; return Object.fromEntries(Object.keys(normal).map(k => [k, like(normal[k], o[k], k)]));
+  }
+  function building(v) {
+    const { racks, levels, perLevel, ...rest } = E.BUILDING, o = v || {}, list = Array.isArray(o.racks) ? o.racks.filter(t => E.KINDS.includes(t)).slice(0, 200) : []; const b = { racks: list.length ? list : [...racks], levels: like(levels, o.levels), perLevel: like(perLevel, o.perLevel), ...like(rest, o) };
+    for (const t of E.KINDS) { b.levels[t] = Math.max(1, Math.min(12, Math.round(b.levels[t]))); b.perLevel[t] = Math.max(1, Math.min(16, Math.round(b.perLevel[t]))); } b.bays = Math.round(b.bays); b.hazmatBays = Math.round(b.hazmatBays); return b;
+  }
+  function setup(v, nItems) {
+    const o = v || {}, item = s => Number.isInteger(s) && s >= 0 && s < nItems, { weights, ...rules } = E.RULES, growth = {}, racks = {};
+    for (const [f, g] of Object.entries(o.growth || {})) if (num(g)) growth[f] = num(g, 0, [-100, 500]); for (const [a, t] of Object.entries(o.racks || {})) if (E.KINDS.includes(t)) racks[a] = t;
+    return { start: o.start === 'empty' ? 'empty' : 'today', goal: E.GOALS[o.goal] ? o.goal : 'balanced', building: building(o.building), racks, rules: { ...like(rules, o.rules), weights: { ...weights } }, growth, volume: num(o.volume, 100, LIMITS.volume), locked: (Array.isArray(o.locked) ? o.locked : []).filter(item), manual: (Array.isArray(o.manual) ? o.manual : []).filter(m => Array.isArray(m) && item(m[0]) && Number.isInteger(m[1]) && m[1] >= 0).map(m => [m[0], m[1]]), n: Number.isInteger(o.n) && o.n >= 0 ? o.n : null, added: num(o.added, 0) };
+  }
+  function dataOf(v) {
+    if (!v || !Array.isArray(v.items) || !v.items.length || !Array.isArray(v.orders)) throw new Error('This file has no items or orders in it.');
+    const items = v.items.map((it, i) => { const o = it || {}, size = k => { const x = num(o[k], 0, [0, 1000]); if (!x) throw new Error(`Item ${i + 1} in this file has no size or weight.`); return x; }; return { id: str(o.id) || 'Item ' + (i + 1), name: str(o.name) || str(o.id) || 'Item ' + (i + 1), family: str(o.family) || 'All items', l: size('l'), w: size('w'), h: size('h'), wt: size('wt'), perPallet: Math.floor(num(o.perPallet, 0)), zone: str(o.zone), fragile: !!o.fragile, alike: str(o.alike), slot: str(o.slot), slot2: str(o.slot2) }; });
+    const orders = v.orders.map((o, i) => ({ id: str(o && o.id) || String(i + 1), day: str(o && o.day, 40), lines: (o && Array.isArray(o.lines) ? o.lines : []).filter(l => Array.isArray(l) && Number.isInteger(l[0]) && l[0] >= 0 && l[0] < items.length && num(l[1], 0) > 0).map(l => [l[0], num(l[1], 1)]) })).filter(o => o.lines.length); if (!orders.length) throw new Error('This file has no orders in it.');
+    const slots = Array.isArray(v.slots) && v.slots.length ? v.slots.map(s => { const T = E.TYPES[s && s.type]; if (!T) throw new Error('A slot in this file has an unknown kind of rack.'); const whole = (k, lo) => Math.max(lo, Math.floor(num(s[k], lo, [0, 5000]))); return { id: str(s.id), type: s.type, aisle: str(s.aisle) || '1', bay: whole('bay', 1), side: s.side ? 1 : 0, level: whole('level', 0), pos: whole('pos', 0), posCount: whole('posCount', 1), w: num(s.w, 20) || 20, d: num(s.d, T.slotD) || T.slotD, h: num(s.h, T.slotH) || T.slotH, base: num(s.base, T.base), z: num(s.z, T.base + T.pickIn), maxW: num(s.maxW, T.maxW) || T.maxW, zone: str(s.zone) }; }) : null;
+    return { name: str(v.name) || 'Saved work', items, orders, slots };
+  }
+  function pack({ base, sample, added, setup, saved, crew }) {
+    const { name, items, orders, slots } = base; return JSON.stringify({ app: 'pre-slot', version: 1, saved: new Date().toISOString().slice(0, 10), sample, data: { name, items, orders, slots }, added, setup, plans: saved, crew }, (k, v) => v === Infinity ? 'never' : v);
+  }
+  const is = text => /^\s*\{\s*"app"\s*:\s*"pre-slot"/.test(text.slice(0, 200));
+  function open(text) {
+    let f; try { f = JSON.parse(text); } catch (e) { throw new Error('This saved work is cut off or damaged.'); } if (!f || f.app !== 'pre-slot') throw new Error('This is not work saved from this page.'); if (f.version > 1) throw new Error('This work was saved with a newer version of the page. Load the page again and retry.');
+    const base = dataOf(f.data), n = base.items.length, list = v => Array.isArray(v) ? v : [], added = list(f.added).filter(a => a && a.item && Number.isInteger(a.like) && a.like >= 0 && a.like < n && num(a.pct, 0) > 0).slice(0, 200).map(a => { const item = { id: str(a.item.id) || 'NEW', name: str(a.item.name) || 'New item', zone: str(a.item.zone) }; for (const k of ['l', 'w', 'h', 'wt']) if (num(a.item[k], 0)) item[k] = num(a.item[k], 1, [.01, 1000]); if (a.item.perPallet === 0) item.perPallet = 0; return { item, like: a.like, pct: num(a.pct, 100, [1, 1000]) }; });
+    const plans = list(f.plans).filter(c => c && c.m && c.set).slice(0, 12).map(c => ({ name: str(c.name), note: str(c.note, 400), goal: str(c.goal), tried: !!c.tried, set: setup(c.set, n + added.length), m: Object.fromEntries(Object.entries(c.m).map(([k, v]) => [k, v === 'never' ? Infinity : num(v, 0, [-1e12, 1e12])])) }));
+    const crew = f.crew || {}; return { base, sample: !!f.sample, added, setup: setup(f.setup, n + added.length), plans, crew: { n: num(crew.n, 2, [1, 50]), h: num(crew.h, 2, [.5, 12]) }, day: str(f.saved, 10) };
+  }
+  return { pack, open, is };
+})();
+if (typeof module !== 'undefined') module.exports = WORK;
