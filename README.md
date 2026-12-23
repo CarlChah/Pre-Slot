@@ -34,7 +34,7 @@ Which slot should every item in a warehouse sit in, and which items are worth mo
 | Items | Item ID | Length, Width, Height, Weight, and Current slot to compare with today |
 | Slots | Slot ID | Type, Aisle, Bay, Level, or IDs that say where they are, like `04-12-B2` |
 
-Excel or text, one file or several, for example one order file a week. The page finds the title row, matches the columns by their usual names (also the field names of SAP and other systems), and works out inches or centimeters, pounds or kilograms, and whether 03/04 is March or April. It reads aisle, bay, level and position from location codes. Everything it understood is shown, and you can correct it before the data is used. Missing sizes and weights are estimated from similar items, reserve locations are left out, and every repair is listed with its rows. Without a slot list you get a building sized for your items.
+Excel or text, one file or several, for example one order file a week. The page finds the title row, matches the columns by their usual names (in English, French, German and Spanish, and the field names of SAP and other systems), and works out inches or centimeters, pounds or kilograms, and whether 03/04 is March or April. It reads aisle, bay, level and position from location codes. Everything it understood is shown, columns it did not use are named, and you can correct it before the data is used. Missing sizes and weights are estimated from similar items, reserve locations are left out, and every repair is listed with its rows. Without a slot list you get a building sized for your items.
 
 There is a filled-in [template](templates/pre-slot-template.xlsx) too. Tried with 10,000 items and a million order lines.
 
@@ -58,6 +58,7 @@ The optimizer tries single moves and swaps and always takes the one that saves t
 
 - The sample distributor is made up. Its time standards and costs are planning assumptions you can change, not quotes.
 - Rack prices per bay and refill times are planning assumptions too. You can change them under Rules and costs.
+- With your own data, the crew and the number of orders picked together start as guesses from your volumes. Set what you really use under Crew and demand.
 - An item can have one or two pick slots. The second is always next to the first, so the walk stays the same.
 - A new item's order lines are spread at random over the orders of the same days, because nobody knows yet what it will be bought with.
 - Keeping families together is a preference. An item may leave its family's aisle when staying would cost more than a few seconds for every pick.
