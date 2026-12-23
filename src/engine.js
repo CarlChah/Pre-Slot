@@ -66,6 +66,13 @@ const PRESLOT = (() => {
     b.racks.forEach((type, k) => { for (let bay = 1; bay <= b.bays; bay++) for (let side = 0; side < 2; side++) baySlots(slots, type, String(k + 1), bay, side, b, k === hazmat && bay > b.bays - b.hazmatBays ? 'Hazmat' : ''); });
     return slots;
   }
+  // A building of the right size for these items: pallet rack for what sells half a pallet a week or fits nowhere else,
+  // carton flow for what is picked every day, shelving for the rest, with a tenth of the slots left empty.
+  function suggest(items, orders, b) {
+    const days = Math.max(1, new Set(orders.map(o => o.day)).size), units = new Float64Array(items.length), picks = new Float64Array(items.length), n = { pallet: 0, flow: 0, shelf: 0 }, room = t => ({ type: t, w: Math.floor(96 / b.perLevel[t]) - 2, d: TYPES[t].slotD, h: TYPES[t].slotH, maxW: TYPES[t].maxW }), R = { pallet: room('pallet'), flow: room('flow'), shelf: room('shelf') }; for (const o of orders) for (const [i, q] of o.lines) { units[i] += q; picks[i]++; }
+    items.forEach((it, i) => { const cap = t => capacity(it, R[t]) > 0; n[units[i] / days * 5 >= capacity(it, R.pallet) / 2 && picks[i] ? 'pallet' : picks[i] / days >= 1 && cap('flow') ? 'flow' : cap('shelf') ? 'shelf' : cap('flow') ? 'flow' : 'pallet']++; });
+    const racks = bays => Object.keys(n).flatMap(t => Array(Math.ceil(n[t] * 1.1 / (bays * 2 * b.levels[t] * b.perLevel[t]))).fill(t)); let bays = 10; while (bays < 36 && racks(bays).length > bays * .8) bays += 2; return { ...b, bays, racks: racks(bays), hazmatBays: items.some(i => i.zone === 'Hazmat') ? b.hazmatBays : 0 };
+  }
   // The same building with another kind of rack in some aisles: swap is { aisle name: kind }. Bays and zones stay where they are.
   function reRack(slots, swap, b) {
     const out = [], done = new Set(), zones = new Map(), places = new Map(), old = new Map();
@@ -520,6 +527,6 @@ const PRESLOT = (() => {
       lines: sum('lines'), work, rate: sum('lines') / Math.max(1e-9, work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
   }
 
-  return { TYPES, KINDS, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, reRack, building, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, improve, after, simulate, access, extraFeet, zonesFor, useZones };
+  return { TYPES, KINDS, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, improve, after, simulate, access, extraFeet, zonesFor, useZones };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT;
