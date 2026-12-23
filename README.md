@@ -22,7 +22,19 @@ Which slot should every item in a warehouse sit in, and which items are worth mo
 - **Take the tour.** "Show me around" walks a new visitor through the page in six stops.
 - **Compare plans.** Save several and read them side by side, or let the page try all five goals, or buildings with a few aisles changed.
 - **Question the plan.** Click any slot to see why an item goes there, try it somewhere else, or lock it in place.
-- **Use your own data.** Load an Excel workbook or .csv files. The page lists what is needed, offers a filled-in [template](templates/pre-slot-template.xlsx), and reports problems by sheet and row. Files never leave your browser. Tried with 10,000 items and a million order lines.
+- **Use your own data.** Drop the files your system exports. An order history is enough to start, and an item list and a slot list make it exact. Nothing leaves your browser.
+
+### What your files can look like
+
+| File | Must have | Better with |
+|---|---|---|
+| Orders | Order ID, Item ID | Date, Quantity. Two weeks or more |
+| Items | Item ID | Length, Width, Height, Weight, and Current slot to compare with today |
+| Slots | Slot ID | Type, Aisle, Bay, Level, or IDs that say where they are, like `04-12-B2` |
+
+Excel or text, one file or several, for example one order file a week. The page finds the title row, matches the columns by their usual names (also the field names of SAP and other systems), and works out inches or centimeters, pounds or kilograms, and whether 03/04 is March or April. It reads aisle, bay, level and position from location codes. Everything it understood is shown, and you can correct it before the data is used. Missing sizes and weights are estimated from similar items, reserve locations are left out, and every repair is listed with its rows. Without a slot list you get a building sized for your items.
+
+There is a filled-in [template](templates/pre-slot-template.xlsx) too. Tried with 10,000 items and a million order lines.
 
 ## How it works
 
@@ -63,9 +75,11 @@ The tests check, among other things, that every listed move saves what it says, 
 |---|---|
 | `src/engine.js` | Building, fit rules, routing, the optimizer and the simulated day |
 | `src/worker.js` | Runs the engine off the page's main thread |
-| `src/data.js`, `src/xlsx.js` | Reading, checking and writing files |
+| `src/files.js`, `src/xlsx.js` | Reading and writing Excel and text files |
+| `src/match.js` | Recognizing columns, units, dates and location codes |
+| `src/data.js` | Turning files into items, orders and slots, with every problem listed |
 | `src/view2d.js`, `src/view3d.js` | The two live views |
 | `src/racks.js` | Drawings of the rack types and of one bay from the front |
-| `src/app.js`, `src/page.html`, `src/style.css` | The page |
+| `src/app.js`, `src/upload.js`, `src/page.html`, `src/style.css` | The page and its upload window |
 | `src/sample.js` | The sample distributor |
 | `vendor/three.min.js` | three.js (MIT), used for the 3D view |

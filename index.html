@@ -71,11 +71,19 @@ svg.chart { display: block; width: 100%; overflow: visible; } svg.chart text { f
 dialog { width: min(860px, calc(100vw - 24px)); max-height: 88vh; border: 1px solid var(--line-2); border-radius: 14px; background: #1a1c1f; color: var(--ink); padding: 20px 22px; } dialog::backdrop { background: rgba(0,0,0,.6); } dialog .x { top: 14px; right: 14px; }
 .drop { margin: 14px 0; padding: 20px; border: 1.5px dashed var(--line-2); border-radius: 11px; text-align: center; color: var(--ink-2); } .drop.over { border-color: var(--plan); background: rgba(51,140,237,.1); } .drop .acts { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
 .file { position: absolute; width: 1px; height: 1px; opacity: 0; } .file:focus-visible + label { outline: 2px solid var(--plan); outline-offset: 2px; } label.btn { cursor: pointer; }
+.drop.slim { display: flex; align-items: center; gap: 12px; padding: 9px 14px; } .drop.slim .acts { margin: 0 0 0 auto; } .drop.slim [data-a=template] { display: none; } .drop.slim .btn.primary { background: rgba(255,255,255,.04); color: var(--ink); border-color: var(--line-2); }
+.needs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 4px; } .needs > div { border: 1px solid var(--line-2); border-radius: 11px; padding: 11px 13px; font-size: 13px; color: var(--ink-2); } .needs h3 { display: flex; justify-content: space-between; align-items: baseline; color: var(--ink); font-size: 15px; } .needs em { font-style: normal; font-weight: 500; font-size: 12.5px; color: var(--muted); } .needs em.must { color: var(--warn); } .needs dl { margin: 8px 0 0; } .needs dt { font-size: 12.5px; color: var(--muted); margin-top: 5px; } .needs dd { margin: 0; color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .chips span { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line-2); border-radius: 7px; padding: 3px 4px 3px 9px; font-size: 12.5px; } .chips button { border: 0; background: none; color: var(--muted); padding: 0 5px; } .chips button:hover { color: var(--ink); }
+.ready { display: flex; gap: 16px; align-items: center; justify-content: space-between; } #report.busy { opacity: .5; } .how { margin: 18px 0 4px; }
+.sheet summary { display: flex; align-items: baseline; gap: 6px; } .sheet > summary::before { content: '›'; color: var(--muted); width: 10px; transition: transform .15s; } .sheet[open] > summary::before { transform: rotate(90deg); } .sheet summary i { margin-left: auto; font-style: normal; font-size: 12.5px; } .sheet .ask, .match em { color: var(--warn); } .sheet .bar { margin: 10px 0 4px; }
+.match { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; margin-top: 10px; } .match label { display: grid; gap: 3px; min-width: 0; font-size: 12.5px; align-content: start; } .match span { font-weight: 500; } .match em { font-style: normal; font-weight: 400; } .match select { width: 100%; } .match small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .match .off span { color: var(--muted); } .match .miss select { border-color: var(--bad); } .match .guess select { border-color: var(--warn); } .sheet .rest { border: 0; padding: 12px 0 0; } .sheet .rest summary { font-weight: 500; font-size: 13px; color: var(--ink-2); }
+.codes { border-top: 1px solid var(--line); padding: 12px 0; } .parts { display: flex; flex-wrap: wrap; gap: 8px; } .parts label { display: grid; gap: 4px; border: 1px solid var(--line-2); border-radius: 9px; padding: 7px 10px 9px; } .parts b { font: 500 13px var(--mono); }
 .issues { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; } .issues li { display: flex; gap: 9px; padding: 6px 0; border-top: 1px solid var(--line); } .issues em { font-style: normal; font-weight: 600; flex: 0 0 74px; color: var(--warn); } .issues .bad em { color: var(--bad); } .ok { color: var(--good); font-weight: 600; }
 dialog table { margin-top: 6px; } dialog td { white-space: normal; vertical-align: top; } dialog td:first-child { white-space: nowrap; } dialog th { background: #1a1c1f; } dialog details { border-top: 1px solid var(--line); padding: 10px 0; } dialog summary { cursor: pointer; font-weight: 600; } dialog summary span { font-weight: 400; color: var(--muted); margin-left: 6px; }
 
 @media (max-width: 1100px) { .setup { grid-template-columns: repeat(4, 1fr); } .setup button:first-child { grid-column: span 2; } .setup button:nth-child(4) { border-left: 0; } .setup button:nth-child(n+4) { border-top: 1px solid var(--line); } .tiles { grid-template-columns: repeat(3, 1fr); } .stage { height: clamp(330px, calc(100vh - 470px), 640px); } .two, .two.even { grid-template-columns: 1fr; } }
 @media (max-width: 700px) {
+  .needs { grid-template-columns: 1fr; } .match { grid-template-columns: 1fr 1fr; } .ready { display: block; } .ready .btn { margin-top: 10px; } .drop.slim { flex-wrap: wrap; } dialog { padding: 16px 14px; }
   .top { padding: 11px 12px; flex-wrap: wrap; } .brand { flex-basis: 100%; flex-direction: column; gap: 3px; } .top .btn { flex: 1; padding: 10px; } .setup { margin: 0 12px; grid-template-columns: repeat(2, 1fr); } .setup button { border-top: 1px solid var(--line); border-left: 0; } .setup button:nth-child(-n+2) { border-top: 0; } .setup button:nth-child(even) { border-left: 1px solid var(--line); }
   main { padding: 10px 12px 24px; } .stage { height: 92vw; min-height: 0; max-height: 560px; } .stage.pair { height: 165vw; max-height: 760px; } .tiles { grid-template-columns: repeat(2, 1fr); } .amount { grid-template-columns: 1fr; } .legend { margin-left: 0; } .bar.play { flex-wrap: wrap; } .bar.play input { flex-basis: 50%; } .seg button { padding: 9px 11px; } select, input[type=number], input[type=search] { font-size: 16px; } .card, .card.left { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 70%; } .tools input[type=search] { width: 100%; }
 }
@@ -209,6 +217,13 @@ const PRESLOT = (() => {
     const slots = [], last = b.racks.lastIndexOf('shelf'), hazmat = last < 0 ? b.racks.length - 1 : last;
     b.racks.forEach((type, k) => { for (let bay = 1; bay <= b.bays; bay++) for (let side = 0; side < 2; side++) baySlots(slots, type, String(k + 1), bay, side, b, k === hazmat && bay > b.bays - b.hazmatBays ? 'Hazmat' : ''); });
     return slots;
+  }
+  // A building of the right size for these items: pallet rack for what sells half a pallet a week or fits nowhere else,
+  // carton flow for what is picked every day, shelving for the rest, with a tenth of the slots left empty.
+  function suggest(items, orders, b) {
+    const days = Math.max(1, new Set(orders.map(o => o.day)).size), units = new Float64Array(items.length), picks = new Float64Array(items.length), n = { pallet: 0, flow: 0, shelf: 0 }, room = t => ({ type: t, w: Math.floor(96 / b.perLevel[t]) - 2, d: TYPES[t].slotD, h: TYPES[t].slotH, maxW: TYPES[t].maxW }), R = { pallet: room('pallet'), flow: room('flow'), shelf: room('shelf') }; for (const o of orders) for (const [i, q] of o.lines) { units[i] += q; picks[i]++; }
+    items.forEach((it, i) => { const cap = t => capacity(it, R[t]) > 0; n[units[i] / days * 5 >= capacity(it, R.pallet) / 2 && picks[i] ? 'pallet' : picks[i] / days >= 1 && cap('flow') ? 'flow' : cap('shelf') ? 'shelf' : cap('flow') ? 'flow' : 'pallet']++; });
+    const racks = bays => Object.keys(n).flatMap(t => Array(Math.ceil(n[t] * 1.1 / (bays * 2 * b.levels[t] * b.perLevel[t]))).fill(t)); let bays = 10; while (bays < 36 && racks(bays).length > bays * .8) bays += 2; return { ...b, bays, racks: racks(bays), hazmatBays: items.some(i => i.zone === 'Hazmat') ? b.hazmatBays : 0 };
   }
   // The same building with another kind of rack in some aisles: swap is { aisle name: kind }. Bays and zones stay where they are.
   function reRack(slots, swap, b) {
@@ -664,7 +679,7 @@ const PRESLOT = (() => {
       lines: sum('lines'), work, rate: sum('lines') / Math.max(1e-9, work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
   }
 
-  return { TYPES, KINDS, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, reRack, building, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, improve, after, simulate, access, extraFeet, zonesFor, useZones };
+  return { TYPES, KINDS, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, improve, after, simulate, access, extraFeet, zonesFor, useZones };
 })();
 
 /* Runs next to the engine, off the page's main thread. The page posts { id, cmd, ... } and gets { id, ok, ... } back.
@@ -708,12 +723,14 @@ const PRESLOT_WORKER = (() => {
     }
     return { lost, pushed };
   }
+  // Days with a normal amount of work. A Sunday with three orders says little about a plan.
+  function fullDays(days, orders) { const n = new Map(days.map(d => [d, 0])); for (const o of orders) n.set(o.day, n.get(o.day) + o.lines.length); const mid = [...n.values()].sort((a, b) => a - b)[days.length >> 1], full = days.filter(d => n.get(d) >= mid * .4); return full.length >= 4 ? full : days; }
   // racks is { aisle: kind } for the aisles that get another kind of rack. From today's slots only the new plan has them;
   // from an empty building both plans do.
   function plan({ data, building, racks, rules, start, growth, volume, locked, ms, prior }, progress) {
     const old = data.slots || E.slotsFromSettings(building), today = start === 'today', slots = racks && Object.keys(racks).length ? E.reRack(old, racks, building) : old, changed = today && slots.some((s, i) => s !== old[i]), B = E.building(slots, building.depot), orders = outlook(data.orders, data.items, growth, volume);
-    const days = [...new Set(orders.map(o => o.day))].sort(), nCheck = days.length >= 4 ? Math.max(1, Math.min(3, Math.floor(days.length / 4))) : 0, cut = days[days.length - nCheck];
-    const past = nCheck ? orders.filter(o => o.day < cut) : orders, check = nCheck ? orders.filter(o => o.day >= cut) : orders, problems = B => [E.problem(B, data.items, past, rules, MAX_TRIPS), E.problem(B, data.items, check, rules)];
+    const days = [...new Set(orders.map(o => o.day))].sort(), nCheck = days.length >= 4 ? Math.max(1, Math.min(3, Math.floor(days.length / 4))) : 0, unseen = new Set(fullDays(days, orders).slice(-nCheck || Infinity));
+    const past = nCheck ? orders.filter(o => !unseen.has(o.day)) : orders, check = nCheck ? orders.filter(o => unseen.has(o.day)) : orders, problems = B => [E.problem(B, data.items, past, rules, MAX_TRIPS), E.problem(B, data.items, check, rules)];
     const [P, Q] = problems(B), nI = data.items.length, notes = [], lock = new Set(locked || []); let base, from, now = { B, P, Q }, out = [], unplaced = [];
     if (today) {
       if (changed) { const B0 = E.building(old, building.depot), [P0, Q0] = problems(B0); now = { B: B0, P: P0, Q: Q0 }; }
@@ -5262,7 +5279,8 @@ const XLSX_MIN = (() => {
     }
     return files;
   }
-  async function text(files, name) { const f = files[name]; if (!f) return null; return td.decode(f.method === 8 ? await inflate(f.data) : f.data); }
+  // Some systems write every tag with a prefix, as in <x:row>. It is dropped, so one set of patterns reads both.
+  async function text(files, name) { const f = files[name]; if (!f) return null; const s = td.decode(f.method === 8 ? await inflate(f.data) : f.data); return /<x:/.test(s.slice(0, 2000)) ? s.replace(/<(\/?)x:/g, '<$1') : s; }
   const colIdx = ref => { let n = 0; for (const ch of ref) { const c = ch.charCodeAt(0); if (c < 65 || c > 90) break; n = n * 26 + (c - 64); } return n - 1; };
   async function read(ab) {
     const files = await unzip(ab);
@@ -5274,7 +5292,7 @@ const XLSX_MIN = (() => {
     const out = {};
     const sheetTags = wbx.match(/<sheet\b[^>]*>/g) || [];
     for (const tag of sheetTags) {
-      const name = ent((/name="([^"]*)"/.exec(tag) || [])[1] || ''); const rid = (/r:id="([^"]+)"/.exec(tag) || [])[1];
+      const name = ent((/\bname="([^"]*)"/.exec(tag) || [])[1] || ''); const rid = (/\b\w+:id="([^"]+)"/.exec(tag) || [])[1];
       let target = relMap[rid] || ''; target = target.replace(/^\/?xl\//, '').replace(/^\//, '');
       const xml = await text(files, 'xl/' + target); if (!xml) continue;
       const rows = [];
@@ -5288,7 +5306,7 @@ const XLSX_MIN = (() => {
           if (t === 'inlineStr') { let s = ''; body.replace(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, (mm, x) => { s += x; return ''; }); v = ent(s); }
           else { const vm = /<v>([\s\S]*?)<\/v>/.exec(body); if (vm) { const raw = vm[1]; v = t === 's' ? ss[+raw] : t === 'str' || t === 'e' ? ent(raw) : t === 'b' ? raw === '1' : +raw; } }
           if (v === '' ) v = null;
-          if (r) cells[colIdx(r)] = v;
+          cells[r ? colIdx(r) : cells.length] = v;
         }
         const at = (/\br="(\d+)"/.exec(rm[1]) || [])[1]; rows[at ? at - 1 : rows.length] = cells;   // keep Excel's row numbers for the messages
       }
@@ -5363,142 +5381,408 @@ const XLSX_MIN = (() => {
   return { read, write };
 })();
 
-/* Reading, checking and writing files. An upload is one .xlsx workbook with Items, Orders and Slots sheets, or the same
-   tables as .csv files. Every problem is reported with its sheet, row and column. */
-const DATA = (() => {
-  const E = typeof PRESLOT !== 'undefined' ? PRESLOT : require('./engine.js');
-  // [key, column title, required, kind, what it means, other names people use]
-  const SHEETS = {
-    Items: { title: 'Items', need: true, about: 'One row per item you pick.', cols: [
-      ['id', 'Item ID', 1, 'text', 'Any code. Must match the Orders sheet.', ['sku', 'item', 'item no', 'item number', 'product', 'product id', 'sku id', 'material']],
-      ['name', 'Name', 0, 'text', 'Shown when you point at a slot.', ['description', 'desc', 'item name', 'product name']],
-      ['family', 'Family', 0, 'text', 'Product group. Used for the demand outlook.', ['category', 'product family', 'group', 'department']],
-      ['l', 'Length (in)', 1, 'num', 'Longest side of the unit you pick, a case or an each. Use (cm) in the title for centimeters.', ['length', 'len', 'l']],
-      ['w', 'Width (in)', 1, 'num', '', ['width', 'w']],
-      ['h', 'Height (in)', 1, 'num', '', ['height', 'h']],
-      ['wt', 'Weight (lb)', 1, 'num', 'Weight of that unit. Use (kg) in the title for kilograms.', ['weight', 'wt', 'unit weight', 'case weight']],
-      ['perPallet', 'Units per pallet', 0, 'num', 'Worked out from the size if left empty.', ['cases per pallet', 'pallet qty', 'pallet quantity', 'upp', 'cpp', 'ti hi']],
-      ['zone', 'Zone', 0, 'text', 'Hazmat, Chilled and so on. The item only goes in slots with the same zone.', ['storage zone', 'temperature zone', 'hazard']],
-      ['fragile', 'Fragile', 0, 'yes', 'Yes for items that crush. They are picked late in the trip.', ['crushable']],
-      ['alike', 'Look-alike group', 0, 'text', 'Items with the same group name are kept out of the same bay.', ['lookalike', 'look alike', 'similar group']],
-      ['slot', 'Current slot', 0, 'text', 'Where it is today. Needed to compare with today and to get a move list.', ['slot', 'location', 'current location', 'bin', 'pick location', 'slot id']],
-      ['slot2', 'Second slot', 0, 'text', 'Only if the item has two slots side by side.', ['slot 2', 'location 2', 'second location', 'overflow slot']],
-    ] },
-    Orders: { title: 'Orders', need: true, about: 'One row per order line. Two weeks or more works best.', cols: [
-      ['order', 'Order ID', 1, 'text', 'Lines with the same order ID ship together.', ['order', 'order no', 'order number', 'sales order']],
-      ['date', 'Date', 0, 'date', 'Ship or pick date. Without dates, all lines count as one day.', ['ship date', 'order date', 'pick date', 'day']],
-      ['id', 'Item ID', 1, 'text', 'Must be on the Items sheet.', ['sku', 'item', 'item no', 'item number', 'product', 'product id', 'sku id', 'material']],
-      ['qty', 'Quantity', 1, 'num', 'In the unit you pick.', ['qty', 'units', 'cases', 'pieces', 'quantity ordered']],
-    ] },
-    Slots: { title: 'Slots', need: false, about: 'One row per pick slot. Leave it out to use the building you set on the page.', cols: [
-      ['id', 'Slot ID', 1, 'text', 'Must match Current slot on the Items sheet.', ['slot', 'location', 'location id', 'bin']],
-      ['type', 'Type', 1, 'text', 'pallet, flow or shelf.', ['slot type', 'storage type', 'location type']],
-      ['aisle', 'Aisle', 1, 'text', 'Aisles stand side by side in the order they are listed.', []],
-      ['bay', 'Bay', 1, 'num', '1 is nearest packing.', ['section']],
-      ['side', 'Side', 0, 'text', 'L or R of the aisle.', []],
-      ['level', 'Level', 0, 'num', '1 is the lowest.', ['tier', 'shelf']],
-      ['pos', 'Position', 0, 'num', 'Place within the bay, counted from the front.', ['pos', 'place']],
-      ['w', 'Width (in)', 0, 'num', 'Slot sizes and limits fall back to normal values for the type.', ['width']],
-      ['d', 'Depth (in)', 0, 'num', '', ['depth']],
-      ['h', 'Height (in)', 0, 'num', '', ['height']],
-      ['base', 'Height off floor (in)', 0, 'num', 'Used for reach and heavy-lift rules.', ['elevation', 'shelf height']],
-      ['maxW', 'Weight limit (lb)', 0, 'num', '', ['max weight', 'weight limit', 'capacity lb']],
-      ['zone', 'Zone', 0, 'text', 'Same names as on the Items sheet.', ['storage zone']],
-    ] },
-  };
-  const plain = s => String(s ?? '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[_\-./#]+/g, ' ').replace(/\s+/g, ' ').trim();
+/* Turns uploaded files into sheets: [{ name, rows }], where every row is a list of cells. Takes .xlsx, .csv, .tsv and .txt,
+   and the .xls files that are really a web page or a text file, which many warehouse systems export. */
+const FILES = (() => {
+  const X = typeof XLSX_MIN !== 'undefined' ? XLSX_MIN : require('./xlsx.js');
+  // Text in the encodings Excel and older systems save: UTF-8, UTF-16 and Western Windows.
+  function decode(bytes) {
+    const by = (enc, fatal) => new TextDecoder(enc, { fatal }).decode(bytes);
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE) return by('utf-16le'); if (bytes[0] === 0xFE && bytes[1] === 0xFF) return by('utf-16be');
+    let zeros = 0; const n = Math.min(400, bytes.length); for (let i = 1; i < n; i += 2) if (!bytes[i]) zeros++; if (n > 8 && zeros > n * .3) return by('utf-16le');
+    try { return by('utf-8', true); } catch (e) { return by('windows-1252'); }
+  }
+  // The separator that cuts the first lines into the same number of cells most often.
+  function separator(text) {
+    const lines = text.slice(0, 20000).replace(/"(?:[^"]|"")*"/g, '').split(/\r\n|\n|\r/).filter(l => l.trim()).slice(0, 40); let best = ',', top = 0;
+    for (const sep of [',', ';', '\t', '|']) { const count = new Map(); for (const l of lines) { const c = l.split(sep).length - 1; if (c) count.set(c, (count.get(c) || 0) + 1); } for (const [c, k] of count) if (k * Math.min(c, 6) > top) { top = k * Math.min(c, 6); best = sep; } }
+    return best;
+  }
   function parseCsv(text) {
-    text = text.replace(/^\uFEFF/, ''); const first = text.split(/\r?\n/, 1)[0], sep = [',', ';', '\t'].sort((a, b) => first.split(b).length - first.split(a).length)[0], rows = []; let row = [], v = '', q = false;
-    for (let i = 0; i < text.length; i++) { const c = text[i]; if (q) { if (c === '"') { if (text[i + 1] === '"') { v += '"'; i++; } else q = false; } else v += c; } else if (c === '"') q = true; else if (c === sep) { row.push(v); v = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(v); rows.push(row); row = []; v = ''; } else v += c; }
+    text = text.replace(/^\uFEFF/, ''); const told = /^"?sep=(.)"?\r?\n/i.exec(text), sep = told ? told[1] : separator(text), rows = told ? [[]] : []; let row = [], v = '', q = false;
+    for (let i = told ? told[0].length : 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { v += '"'; i++; } else q = false; } else v += c; }
+      else if (c === '"' && !v.trim()) { q = true; v = ''; }   // a quote in the middle of a cell is an inch mark
+      else if (c === sep) { row.push(v); v = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(v); rows.push(row); row = []; v = ''; }
+      else v += c;
+    }
     if (v || row.length) { row.push(v); rows.push(row); } return rows;
   }
-  // Reads 1,234.5 and 1.234,5 and 12,5
-  const number = v => typeof v === 'number' ? v : v == null || String(v).trim() === '' ? NaN : Number(String(v).trim().replace(/^-?\d{1,3}(\.\d{3})+,\d+$/, m => m.replace(/\./g, '')).replace(/[\s,](?=\d{3}(\D|$))/g, '').replace(',', '.'));
-  function dayOf(v) {
-    if (v == null || v === '') return null; if (typeof v === 'number' || /^\d{5}(\.\d+)?$/.test(String(v))) { const n = Math.floor(+v); return n > 20000 && n < 80000 ? new Date(Date.UTC(1899, 11, 30) + n * 864e5).toISOString().slice(0, 10) : null; }
-    const s = String(v).trim(), iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(s); if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
-    const us = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/.exec(s); if (us) { let [, a, b, y] = us; if (y.length === 2) y = '20' + y; if (+a > 12) [a, b] = [b, a]; return +a > 12 ? null : `${y}-${a.padStart(2, '0')}-${b.padStart(2, '0')}`; }
-    const d = new Date(s); return isNaN(d) ? null : d.toISOString().slice(0, 10);
+  const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  const plainText = s => s.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => e[0] !== '#' ? ENT[e.toLowerCase()] ?? m : String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1))).replace(/\s+/g, ' ').trim();
+  function webTables(html, name) {
+    return [...html.matchAll(/<table[\s\S]*?<\/table>/gi)].map((t, i) => ({ name: i ? `${name} ${i + 1}` : name, rows: [...t[0].matchAll(/<tr[\s\S]*?(?=<tr|<\/table>)/gi)].map(r => [...r[0].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)(?=<t[dh]\b|<\/t[dh]>|<\/tr>|$)/gi)].map(c => plainText(c[1]))) }));
   }
-  // Rows of one sheet as objects, with the columns found by title.
-  function table(kind, rows, issues) {
-    const spec = SHEETS[kind], hr = rows.findIndex(r => r && r.filter(c => String(c ?? '').trim()).length >= 2); if (hr < 0) { issues.push({ bad: true, sheet: kind, text: 'The sheet is empty.' }); return []; }
-    const head = rows[hr].map(plain), raw = rows[hr].map(c => String(c ?? '').toLowerCase()), col = {}, scale = {};
-    for (const [key, title, need, type, , also] of spec.cols) {
-      let i = head.indexOf(plain(title)); if (i < 0) i = head.findIndex(h => also.includes(h));
-      if (i < 0) { if (need) issues.push({ bad: true, sheet: kind, text: `Column "${title}" is missing.` }); continue; }
-      col[key] = i; if (type === 'num') scale[key] = /\(cm\)/.test(raw[i]) ? 1 / 2.54 : /\(mm\)/.test(raw[i]) ? 1 / 25.4 : /\(kg\)/.test(raw[i]) ? 2.20462 : /\(g\)/.test(raw[i]) ? .00220462 : 1;
+  async function read(files) {
+    const sheets = [];
+    for (const f of files) {
+      if (/^(~\$|\.)/.test(f.name)) continue;   // Excel's lock files and hidden files
+      const name = f.name.replace(/\.\w+$/, ''), buffer = await f.arrayBuffer(), b = new Uint8Array(buffer), fail = text => { const e = new Error(text); e.file = f.name; throw e; };
+      if (!b.length) fail('The file is empty.');
+      if (b[0] === 0xD0 && b[1] === 0xCF) fail('This is an old .xls file, or a workbook with a password. Open it in Excel and save it as .xlsx, without a password.');
+      if (b[0] === 0x50 && b[1] === 0x4B) { let book; try { book = await X.read(buffer); } catch (e) { fail(/workbook/i.test(e.message) ? e.message : 'The workbook could not be read. Open it in Excel and save it again as .xlsx.'); } for (const s in book) sheets.push({ name: s, rows: book[s] }); continue; }
+      if (!/\.(csv|txt|tsv|tab|xls|xlsx|html?)$/i.test(f.name) || b[0] === 0x25 && b[1] === 0x50) fail('This file type is not supported. Use .xlsx or .csv.');
+      const text = decode(b); if (/^\s*(<!doctype|<html|<table|<meta|<head)/i.test(text)) sheets.push(...webTables(text, name)); else sheets.push({ name, rows: parseCsv(text) });
     }
-    if (issues.some(x => x.bad && x.sheet === kind)) return [];
-    const out = [];
-    for (let r = hr + 1; r < rows.length; r++) {
-      const row = rows[r]; if (!row || !row.some(c => String(c ?? '').trim() !== '')) continue; const o = { row: r + 1 };
-      for (const [key, , , type] of spec.cols) { if (col[key] == null) continue; const v = row[col[key]]; o[key] = type === 'num' ? number(v) * scale[key] : type === 'yes' ? /^(y|yes|true|1|x)$/i.test(String(v ?? '').trim()) : type === 'date' ? dayOf(v) : String(v ?? '').trim(); }
-      out.push(o);
-    }
-    if (!out.length) issues.push({ bad: true, sheet: kind, text: 'There are no rows under the titles.' });
-    return out;
+    return sheets;
   }
+  return { read, parseCsv, decode, separator, webTables };
+})();
+
+/* Works out what an uploaded sheet is: where its titles are, which table it holds, which column is which, the units, the
+   date order, and how a location code such as A01-12-B2 splits into aisle, bay, level and position. The page shows
+   the result and lets people correct it. */
+const MATCH = (() => {
+  // [key, column title, needed, kind, what it means, other names people use]
+  const SHEETS = {
+    Items: { title: 'Items', need: true, about: 'One row per item you pick.', cols: [
+      ['id', 'Item ID', 1, 'text', 'Any code. Must match the Orders sheet.', ['sku', 'item', 'product id', 'product', 'material', 'part id', 'article id', 'article', 'prtnum', 'matnr', 'segment1', 'upc', 'item id']],
+      ['name', 'Name', 0, 'text', 'Shown when you point at a slot.', ['description', 'item name', 'product name', 'maktx', 'lngdsc', 'title']],
+      ['family', 'Family', 0, 'text', 'Product group. Used for the demand outlook.', ['category', 'product family', 'group', 'department', 'commodity', 'matkl', 'prtfam', 'class', 'brand']],
+      ['l', 'Length (in)', 2, 'num', 'Longest side of the unit you pick, a case or an each. Centimeters and others work too. Estimated if left empty.', ['length', 'l', 'laeng', 'caslen', 'depth']],
+      ['w', 'Width (in)', 2, 'num', '', ['width', 'w', 'breit', 'caswid']],
+      ['h', 'Height (in)', 2, 'num', '', ['height', 'h', 'hoehe', 'cashgt']],
+      ['wt', 'Weight (lb)', 0, 'num', 'Weight of that unit. Kilograms work too. Estimated from the size if left empty.', ['weight', 'gross weight', 'brgew', 'grswgt', 'caswgt', 'mass']],
+      ['perPallet', 'Units per pallet', 0, 'num', 'Worked out from the size if left empty.', ['cases per pallet', 'pallet qty', 'upp', 'cpp', 'untpal', 'cases pallet', 'units pallet']],
+      ['zone', 'Zone', 0, 'text', 'Hazmat, Chilled and so on. The item only goes in slots with the same zone.', ['storage zone', 'temperature zone', 'temperature class', 'hazard', 'hazard class', 'storage condition', 'hazmat', 'is hazmat', 'hazmat flag', 'dangerous goods']],
+      ['fragile', 'Fragile', 0, 'yes', 'Yes for items that crush. They are picked late in the trip.', ['crushable', 'is fragile']],
+      ['alike', 'Look-alike group', 0, 'text', 'Items with the same group name are kept out of the same bay.', ['lookalike', 'look alike', 'similar group']],
+      ['slot', 'Current slot', 0, 'text', 'Where it is today. Needed to compare with today and to get a move list.', ['slot id', 'slot', 'location id', 'location', 'current location', 'pick location', 'primary location', 'home location', 'bin', 'pick slot', 'lgpla', 'stoloc', 'locator']],
+      ['slot2', 'Second slot', 0, 'text', 'Only if the item has two slots side by side.', ['slot 2', 'location 2', 'second location', 'overflow slot', 'overflow location']],
+    ], more: [['lwh', 'All three sizes', 0, 'text', '', ['dimensions', 'dims', 'size', 'l w h', 'lx wx h', 'lxwxh', 'l x w x h', 'item dimensions', 'case dimensions']], ['dimUnit', 'Size unit', 0, 'text', '', ['dimension uom', 'dim uom', 'dimension unit', 'dim unit', 'meabm', 'length uom', 'size uom', 'size unit']], ['wtUnit', 'Weight unit', 0, 'text', '', ['weight uom', 'weight unit', 'gewei']]] },
+    Orders: { title: 'Orders', need: true, about: 'One row per order line. Two weeks or more works best.', cols: [
+      ['order', 'Order ID', 1, 'text', 'Lines with the same order ID ship together.', ['order', 'sales order', 'sales order id', 'vbeln', 'ordnum', 'shipment id', 'delivery id', 'delivery', 'transaction id', 'document id', 'invoice id', 'po id', 'name']],
+      ['date', 'Date', 2, 'date', 'Ship or pick date. Without dates, all lines count as one day.', ['ship date', 'pick date', 'shipped date', 'order date', 'created date', 'created at', 'day', 'wadat', 'vdatu', 'invoice date', 'delivery date', 'timestamp', 'date time', 'transaction date']],
+      ['id', 'Item ID', 1, 'text', 'Must be on the Items sheet.', ['sku', 'item', 'product id', 'product', 'material', 'part id', 'article id', 'article', 'prtnum', 'matnr', 'segment1', 'upc', 'lineitem sku', 'stock code']],
+      ['qty', 'Quantity', 2, 'num', 'In the unit you pick. Counted as 1 if there is no such column.', ['qty', 'shipped qty', 'picked qty', 'qty ordered', 'order qty', 'units', 'cases', 'pieces', 'lfimg', 'ordqty', 'shpqty', 'lineitem qty', 'eaches']],
+    ], more: [] },
+    Slots: { title: 'Slots', need: false, about: 'One row per pick slot. Leave it out to use the building you set on the page.', cols: [
+      ['id', 'Slot ID', 1, 'text', 'Must match Current slot on the Items sheet.', ['slot', 'location id', 'location', 'bin', 'bin id', 'lgpla', 'stoloc', 'locator', 'location barcode', 'pick location']],
+      ['type', 'Type', 0, 'text', 'pallet, double, lane, deck, flow, shelf or bins. Guessed from the slots if left out.', ['slot type', 'storage type', 'location type', 'location class', 'lgtyp', 'rack type', 'equipment type', 'equipment']],
+      ['aisle', 'Aisle', 0, 'text', 'Aisles stand side by side in the order they are listed. Read from the slot ID if left out.', ['aisle id', 'row']],
+      ['bay', 'Bay', 0, 'num', '1 is nearest packing. Read from the slot ID if left out.', ['bay id', 'section', 'column']],
+      ['side', 'Side', 0, 'text', 'L or R of the aisle. Without it, odd bays are taken as left and even ones as right.', []],
+      ['level', 'Level', 0, 'num', '1 is the lowest.', ['tier', 'shelf', 'level id']],
+      ['pos', 'Position', 0, 'num', 'Place within the bay, counted from the front.', ['place', 'position id']],
+      ['w', 'Width (in)', 0, 'num', 'Slot sizes and limits fall back to normal values for the type.', ['width', 'w']],
+      ['d', 'Depth (in)', 0, 'num', '', ['depth', 'd', 'length', 'l']],
+      ['h', 'Height (in)', 0, 'num', '', ['height', 'h']],
+      ['base', 'Height off floor (in)', 0, 'num', 'Used for reach and heavy-lift rules.', ['elevation', 'shelf height', 'height off floor']],
+      ['maxW', 'Weight limit (lb)', 0, 'num', '', ['max weight', 'weight limit', 'weight capacity', 'capacity']],
+      ['zone', 'Zone', 0, 'text', 'Same names as on the Items sheet.', ['storage zone', 'temperature zone']],
+    ], more: [['item', 'Item in it', 0, 'text', '', ['item id', 'sku', 'item', 'product id', 'product', 'material', 'part id', 'assigned item', 'assigned sku', 'prtnum', 'matnr']]] },
+  };
+  const all = kind => [...SHEETS[kind].cols, ...SHEETS[kind].more];
+
+  /* ---------- titles ---------- */
+  const SAME = { nbr: 'id', num: 'id', no: 'id', number: 'id', code: 'id', nr: 'id', ref: 'id', reference: 'id', quantity: 'qty', quantities: 'qty', desc: 'description', descr: 'description', loc: 'location', locn: 'location', locations: 'location', wt: 'weight', wgt: 'weight', weights: 'weight', len: 'length', lgth: 'length', lng: 'length', wid: 'width', wdth: 'width', hgt: 'height', ht: 'height', prod: 'product', products: 'product', cat: 'category', itm: 'item', items: 'item', dt: 'date', pos: 'position', posn: 'position', lvl: 'level', ord: 'order', orders: 'order', mat: 'material', matl: 'material', temp: 'temperature', shipping: 'ship', skus: 'sku', barcode: 'id', brcd: 'id', pal: 'pallet', pallets: 'pallet', plt: 'pallet', cs: 'cases', case: 'cases', unit: 'unit', ea: 'eaches', avg: '', the: '', of: '', in: '' };
+  const DIM = { mm: 1 / 25.4, millimeter: 1 / 25.4, millimeters: 1 / 25.4, cm: 1 / 2.54, centimeter: 1 / 2.54, centimeters: 1 / 2.54, m: 39.3701, meter: 39.3701, in: 1, inch: 1, inches: 1, '"': 1, ft: 12, feet: 12 }, WT = { g: .00220462, gr: .00220462, gram: .00220462, grams: .00220462, kg: 2.20462, kgs: 2.20462, kilogram: 2.20462, kilograms: 2.20462, lb: 1, lbs: 1, pound: 1, pounds: 1, oz: .0625, ounce: .0625, ounces: .0625 };
+  const UNITS = { dim: { in: 'inches', cm: 'centimeters', mm: 'millimeters', ft: 'feet', m: 'meters' }, wt: { lb: 'pounds', kg: 'kilograms', g: 'grams', oz: 'ounces' } };
+  const short = (v, table) => { const k = String(v ?? '').toLowerCase().trim().replace(/[.\s]/g, ''), f = table[k]; return f && Object.keys(table === DIM ? UNITS.dim : UNITS.wt).find(u => table[u] === f); };
+  const split = s => String(s ?? '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/#/g, ' id ').replace(/[^a-z0-9"]+/g, ' ').trim().split(' ').filter(Boolean);
+  // The words of a title without its unit, in one spelling, and the unit.
+  function title(s) {
+    let w = split(s), unit = null; const inside = /[([]\s*([a-z"]+)\.?\s*[)\]]/i.exec(String(s ?? '')), last = w[w.length - 1];
+    if (inside && (DIM[inside[1].toLowerCase()] || WT[inside[1].toLowerCase()])) unit = inside[1].toLowerCase(); else if (w.length > 1 && (DIM[last] || WT[last])) unit = last;
+    if (unit) { const i = w.lastIndexOf(unit); if (i > 0) w.splice(i, 1); } else if (inside && w.length > 1) { const cut = split(String(s).replace(/[([].*?[)\]]/g, ' ')); if (cut.length) w = cut; }
+    w = w.map(x => SAME[x] ?? x).filter((x, i, a) => x && x !== a[i - 1]); return { words: w, key: w.join(' '), unit };
+  }
+  const ALONE = new Set(['item', 'order', 'product', 'slot', 'location', 'material', 'article', 'name', 'day', 'size', 'group', 'class', 'title', 'row', 'column', 'units', 'cases', 'pieces', 'capacity', 'shelf', 'place', 'delivery', 'bin', 'date']);   // too common to count inside a longer title
+  const NOT = { qty: /hand|avail|alloc|cancel|back|pallet|max|min|stock|reserv|remain/, date: /due|cancel|expir|birth|request/, id: /order|line|customer|parent|location|slot|qty|unit|ware|vendor|supplier/, l: /slot|lead|shelf/, wt: /limit|max|uom/, name: /customer|vendor|family|ship/, order: /type|line|date|qty|status|priority/, w: /ware/, h: /off/ };
+  const known = new Map(); for (const kind in SHEETS) known.set(kind, all(kind).map(([key, name, , , , also]) => [key, [title(name), ...also.map(title)].map(t => t.key).filter((x, i, a) => a.indexOf(x) === i)]));
+  function score(t, key, names) {
+    if (!t.key) return 0; const i = names.indexOf(t.key); if (i >= 0) return 100 - i * .5; if (NOT[key] && NOT[key].test(t.key)) return 0; let best = 0;
+    names.forEach((n, i) => { const a = n.split(' '); if (a.length === 1 && (ALONE.has(n) || n.length < 3)) return; if (a.every(x => t.words.includes(x))) best = Math.max(best, 58 + 7 * a.length - 8 * (t.words.length - a.length) - i * .3); }); return best > 38 ? best : 0;
+  }
+  // Best partner for every column of one table. A title is used once.
+  function pair(kind, titles) {
+    const list = []; for (const [key, names] of known.get(kind)) titles.forEach((t, i) => { const v = score(t, key, names); if (v) list.push([v - i * .01, key, i]); });
+    const col = {}, sure = {}, used = new Set(); for (const [v, key, i] of list.sort((a, b) => b[0] - a[0])) { if (key in col || used.has(i)) continue; col[key] = i; sure[key] = v > 90 || v > 50 && !list.some(([o, k, j]) => k === key && j !== i && o > v - 10 && o < 90); used.add(i); }   // sure when nothing else comes close
+    let points = 0; for (const [key, , need] of all(kind)) points += key in col ? (sure[key] ? 1 : .6) * (need ? 3 : 1) : need && !(kind === 'Items' && /^[lwh]$/.test(key) && 'lwh' in col) ? -2.5 : 0;
+    const got = k => k in col, enough = kind === 'Items' ? got('id') && (got('l') || got('w') || got('h') || got('lwh') || got('wt') || got('slot')) : kind === 'Orders' ? got('id') && (got('order') || got('qty') || got('date')) : got('id') && (titles.length === 1 || got('type') || got('aisle') || got('bay') || got('level') || got('item'));
+    return { col, sure, points, enough };
+  }
+  const HINT = { Orders: /order|line|sale|demand|pick|ship|history/i, Slots: /slot|location|bin|locn/i, Items: /item|sku|product|material|article|master/i };
+  const filled = c => c != null && String(c).trim() !== '';
+  // Finds the title row and the table. Title rows of a report, blank lines and extra sheets are passed over.
+  function sheet({ name, rows }, index) {
+    let best = null; const single = rows.length > 3 && rows.every(r => !r || r.length < 2 || !r.slice(1).some(filled)), note = /read ?me|notes?$|instruction|legend/i.test(name);
+    for (let r = 0; !note && r < Math.min(rows.length, 25); r++) {
+      const row = rows[r]; if (!row || row.filter(filled).length < (single ? 1 : 2)) continue; const titles = Array.from(row, c => typeof c === 'number' || String(c ?? '').length > 60 ? title('') : title(c));
+      for (const kind in SHEETS) { const p = pair(kind, titles), points = p.points + (p.enough ? 6 : 0) + (HINT[kind].test(name) ? 2.5 : 0) - r * .01; if ((p.enough || Object.keys(p.col).length > 1) && (!best || points > best.points)) best = { ...p, kind, head: r, points }; }
+    }
+    const head = best ? best.head : rows.findIndex(r => r && r.filter(filled).length >= 2), titled = best || head >= 0 && rows[head].filter(filled).every(c => typeof c !== 'number' && isNaN(+c)), hint = Object.keys(HINT).find(k => HINT[k].test(name));
+    const m = { index, name, rows, head: titled ? head : head - 1, kind: best && best.enough ? best.kind : best && HINT[best.kind].test(name) ? best.kind : head >= 0 && hint && rows.length - head > 3 && !note ? hint : '', col: {}, sure: {}, empty: head < 0 };
+    return readTitles(m, m.head);
+  }
+  // Takes the titles from one row, counted from 0. With -1 there are none.
+  function readTitles(m, head) {
+    const from = Math.max(0, head), row = head >= 0 && m.rows[head] || []; m.head = head; m.titles = Array.from({ length: Math.min(200, m.rows.slice(from, from + 20).reduce((a, r) => Math.max(a, r ? r.length : 0), 0)) }, (_, i) => filled(row[i]) ? String(row[i]).trim() : '');
+    m.col = {}; m.sure = {}; if (m.kind) fill(m); return m;
+  }
+  function fill(m) {   // columns, units and date order for the table this sheet was given
+    const p = pair(m.kind, m.titles.map(title)); m.col = p.col; m.sure = p.sure; measure(m);
+  }
+  // The same sheet read as another table too: one file with everything on the order lines.
+  function also(m, kind) { const o = { ...m, kind, col: {}, sure: {} }; fill(o); const id = m.col.id, taken = new Set(Object.keys(m.col).filter(k => k !== 'id').map(k => m.col[k])); for (const k in o.col) if (k !== 'id' && (taken.has(o.col[k]) || o.col[k] === id)) delete o.col[k]; o.col.id = id; measure(o); return o; }
+  const some = (m, key, n = 400) => { const out = [], i = m.col[key]; if (i == null) return out; const rows = m.rows, step = Math.max(1, Math.floor((rows.length - m.head) / n)); for (let r = m.head + 1; r < rows.length; r += step) { const v = rows[r] && rows[r][i]; if (filled(v)) out.push(v); } return out; };
+  function measure(m) {
+    if (m.kind === 'Items' || m.kind === 'Slots') {
+      const told = (keys, table) => keys.map(k => m.col[k] != null ? short(title(m.titles[m.col[k]]).unit, table) : null).find(Boolean);
+      m.dim = told(m.kind === 'Items' ? ['l', 'w', 'h', 'lwh'] : ['w', 'd', 'h'], DIM); m.wt = told(['wt', 'maxW'], WT); m.dimTold = !!m.dim || m.col.dimUnit != null; m.wtTold = !!m.wt || m.col.wtUnit != null;
+      if (m.kind === 'Items' && !(m.dimTold && m.wtTold)) guess(m); m.dim = m.dim || 'in'; m.wt = m.wt || 'lb';
+    }
+    if (m.kind === 'Orders') { const d = order(some(m, 'date', 5000)); m.dates = d.order; m.datesOpen = d.open; m.slashed = d.slashed; }
+  }
+  // Units that nobody wrote down: the first pair that gives normal sizes and a normal weight for the size.
+  function guess(m) {
+    const mid = a => { a = a.filter(x => x > 0).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 0; }, tri = m.col.lwh != null ? some(m, 'lwh').map(three).filter(Boolean) : null;
+    const long = mid(tri ? tri.map(t => Math.max(...t)) : some(m, 'l').map(number)), vol = tri ? mid(tri.map(t => t[0] * t[1] * t[2])) : long * mid(some(m, 'w').map(number)) * mid(some(m, 'h').map(number)), wt = mid(some(m, 'wt').map(number)); if (!long) return;
+    for (const [d, w] of [['in', 'lb'], ['cm', 'kg'], ['mm', 'kg'], ['mm', 'g'], ['cm', 'g'], ['in', 'oz'], ['m', 'kg'], ['ft', 'lb'], ['in', 'kg'], ['cm', 'lb']]) {
+      if (m.dim && m.dim !== d || m.wt && m.wt !== w) continue; const side = long * DIM[d], dense = wt && vol ? wt * WT[w] / (vol * DIM[d] ** 3 / 1728) : 10;
+      if (side >= 2 && side <= 70 && dense >= 2 && dense <= 200) { m.dim = d; m.wt = w; return; }
+    }
+  }
+
+  /* ---------- cells ---------- */
+  // Reads 1,234.5 and 1.234,5 and 12,5 and 12 3/4 and 12.5 in
+  function number(v) {
+    if (typeof v === 'number') return v; if (v == null) return NaN; let s = String(v).trim(); if (s === '') return NaN; const n = +s; if (n === n) return n;
+    const f = /^(\d+)?[\s-]*(\d+)\/(\d+)\b/.exec(s); if (f && +f[3]) return (+f[1] || 0) + f[2] / f[3];
+    s = s.replace(/^[^\d.,-]+/, '').replace(/[^\d]+$/, ''); return s ? Number(s.replace(/^-?\d{1,3}(\.\d{3})+,\d+$/, m => m.replace(/\./g, '')).replace(/[\s,'](?=\d{3}(\D|$))/g, '').replace(',', '.')) : NaN;
+  }
+  const unitOf = (v, table) => { if (typeof v !== 'string') return 0; const u = /[\d.]\s*([a-z"]+)\.?\s*$/i.exec(v); return u && table[u[1].toLowerCase()] || 0; };   // a unit written in the cell itself
+  const three = v => { const p = String(v ?? '').toLowerCase().split(/\s*[x×*]\s*/).map(number); return p.length === 3 && p.every(x => x > 0) ? p : null; };
+  const MONTH = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }, iso = (y, m, d) => { y = +y; m = +m; d = +d; if (y < 100) y += 2000; return m >= 1 && m <= 12 && d >= 1 && d <= 31 && y > 1970 && y < 2200 ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null; };
+  function dayOf(v, first = 'month') {
+    if (v == null || v === '') return null; const s = String(v).trim();
+    if (/^\d+(\.\d+)?$/.test(s)) { const n = +s; if (n > 20000 && n < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 864e5).toISOString().slice(0, 10); if (/^(19|20)\d{6}$/.test(s)) return iso(s.slice(0, 4), s.slice(4, 6), s.slice(6)); if (/^(19|20)\d{12}$/.test(s)) return iso(s.slice(0, 4), s.slice(4, 6), s.slice(6, 8)); return n > 1e9 && n < 4e9 ? new Date(n * 1000).toISOString().slice(0, 10) : n > 1e12 && n < 4e12 ? new Date(n).toISOString().slice(0, 10) : null; }
+    let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s); if (m) return iso(m[1], m[2], m[3]);
+    m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/.exec(s); if (m) { const day = first === 'day'; return iso(m[3], day ? m[2] : m[1], day ? m[1] : m[2]) || iso(m[3], day ? m[1] : m[2], day ? m[2] : m[1]); }
+    m = /(\d{1,2})(?:st|nd|rd|th)?[\s-]+([a-z]{3})[a-z]*\.?,?[\s-]+(\d{4}|\d{2})(?!\d)/i.exec(s); if (m && MONTH[m[2].toLowerCase()]) return iso(m[3], MONTH[m[2].toLowerCase()], m[1]);
+    m = /([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/i.exec(s); return m && MONTH[m[1].toLowerCase()] ? iso(m[3], MONTH[m[1].toLowerCase()], m[2]) : null;
+  }
+  // 03/04/2026 can be March or April. A number above 12 anywhere settles it, else the reading that keeps the days closer together.
+  function order(values) {
+    const seen = new Set(); let a = 0, b = 0; for (const v of values) { if (typeof v === 'number') continue; const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/.exec(String(v).trim()); if (!m) continue; seen.add(m[0]); a = Math.max(a, +m[1]); b = Math.max(b, +m[2]); }
+    if (!seen.size) return { order: 'month', open: false, slashed: false }; if (a > 12) return { order: 'day', open: false, slashed: true }; if (b > 12) return { order: 'month', open: false, slashed: true };
+    const span = f => { const d = [...seen].map(v => Date.parse(dayOf(v, f))); return Math.max(...d) - Math.min(...d); }, x = span('month'), y = span('day'); return { order: y < x ? 'day' : x < y ? 'month' : [...seen][0].includes('.') ? 'day' : 'month', open: true, slashed: true };
+  }
+
+  /* ---------- location codes ---------- */
+  const ROLES = ['aisle', 'bay', 'level', 'pos', 'side', ''], natural = new Intl.Collator('en', { numeric: true }).compare;
+  // Ways to cut a code into parts, plainest first.
+  const CUTS = { marks: s => s.split(/[^A-Za-z0-9]+/).filter(Boolean), kinds: s => s.match(/[A-Za-z]+|\d+/g) || [], pairs: s => /^(\d\d){2,4}$/.test(s) ? s.match(/../g) : [] };
+  function codes(ids) {
+    if (ids.length < 4) return null; const sample = ids.length > 3000 ? ids.filter((_, i) => i % Math.ceil(ids.length / 3000) === 0) : ids;
+    for (const cut in CUTS) {
+      const count = new Map(), parts = sample.map(CUTS[cut]); for (const p of parts) count.set(p.length, (count.get(p.length) || 0) + 1); const [n, k] = [...count].sort((a, b) => b[1] - a[1])[0]; if (n < 2 || k < sample.length * .7) continue; if (cut === 'marks' && n === 2 && parts.filter(p => p.some(x => /[A-Za-z]\d|\d[A-Za-z]/.test(x))).length > sample.length * .7) continue;   // A01-2B has four parts, not two
+      const kept = parts.filter(p => p.length === n), steps = []; let last = false;
+      for (let i = 0; i < n; i++) { const v = kept.map(p => p[i]), mixed = v.filter(x => /^[A-Za-z]+\d+$/.test(x)).length > v.length * .9, lead = mixed && new Set(v.map(x => x.replace(/\d+$/, ''))).size === 1; if (mixed && !lead && i === n - 1 && n < 4) last = true; steps.push(lead && i ? 'digits' : 'whole'); }
+      const c = { cut, n, steps, last, both: false, roles: [] }, cells = kept.map(p => pieces(c, p)), m = cells[0].length, distinct = Array.from({ length: m }, (_, i) => new Set(cells.map(p => p[i]))), use = distinct.map((d, i) => !(d.size === 1 && m > 4) && !(i === 0 && d.size === 1 && m === 4 && /^[A-Za-z]{2}/.test(cells[0][0]))); let left = use.filter(Boolean).length;
+      for (let i = 0; left > 4 && i < m; i++) if (use[i]) { use[i] = false; left--; }   // more than four parts: the first ones are the site or the floor
+      let r = 0; c.roles = use.map(u => u ? ROLES[r++] : ''); if (r < 2) continue; c.samples = distinct.map(d => [...d].sort(natural).slice(0, 4));
+      const bay = c.roles.indexOf('bay'), side = new Map(); for (const p of cells) { const v = parseInt(p[bay], 10); if (v >= 0) { const a = p[c.roles.indexOf('aisle')]; if (!side.has(a)) side.set(a, [0, 0]); side.get(a)[v % 2]++; } } const mixed = [...side.values()].filter(([e, o]) => Math.min(e, o) > .2 * (e + o)).length; c.both = mixed > side.size / 2;
+      c.example = sample.find(s => CUTS[cut](s).length === n); return c;
+    }
+    return null;
+  }
+  const pieces = (c, p) => { const out = p.map((x, i) => c.steps[i] === 'digits' ? x.replace(/^[A-Za-z]+/, '') : x); if (c.last) { const x = /^([A-Za-z]+)(\d+)$/.exec(out[out.length - 1]) || [0, out[out.length - 1], '1']; out.splice(-1, 1, x[1], x[2]); } return out; };
+  // Every code as { aisle, bay, side, level, pos }, counted from 1. Codes that do not follow the pattern come back as null.
+  function places(ids, c) {
+    const raw = ids.map(s => { const p = CUTS[c.cut](String(s)); if (p.length !== c.n) return null; const v = pieces(c, p), o = {}; c.roles.forEach((r, i) => { if (r) o[r] = o[r] == null ? v[i] : o[r] + '-' + v[i]; }); return o.aisle != null && o.bay != null ? o : null; }), rank = {};
+    for (const key of ['level', 'pos', 'side']) { const d = [...new Set(raw.filter(Boolean).map(o => o[key]))].sort(natural); rank[key] = new Map(d.map((x, i) => [x, i + 1])); }
+    const bays = [...new Set(raw.filter(Boolean).map(o => o.bay))].sort(natural), low = Math.min(...bays.map(Number)), off = low > 20 ? low - 1 - (low - 1) % 2 : 0, byNumber = bays.every(b => /^\d+$/.test(b)) && Math.max(...bays.map(Number)) - off <= (c.both ? 240 : 120) && !bays.every(b => +b % 5 === 0), bay = new Map(bays.map((b, i) => [b, byNumber ? Math.max(1, +b - off) : i + 1]));
+    return raw.map(o => { if (!o) return null; let b = bay.get(o.bay), side = o.side != null ? rank.side.get(o.side) : 1; if (o.side == null && c.both) { side = b % 2 ? 1 : 2; b = Math.ceil(b / 2); } return { aisle: o.aisle, bay: b, side: Math.min(2, side), level: o.level != null ? rank.level.get(o.level) : 1, pos: o.pos != null ? rank.pos.get(o.pos) : 1 }; });
+  }
+  return { SHEETS, UNITS, DIM, WT, ROLES, sheet, titled: readTitles, fill, also, some, measure, all, title, short, number, unitOf, three, dayOf, order, codes, places, natural, filled };
+})();
+
+/* Turns matched sheets into the items, orders and slots the page works with, and writes the upload template. What can be
+   repaired is repaired and said so. What cannot is reported with its sheet and row. */
+const DATA = (() => {
+  const E = typeof PRESLOT !== 'undefined' ? PRESLOT : require('./engine.js'), M = typeof MATCH !== 'undefined' ? MATCH : require('./match.js'), F = typeof FILES !== 'undefined' ? FILES : require('./files.js');
+  const { SHEETS, number, filled } = M, text = v => v == null ? '' : String(v).trim(), one = (n, w, many) => `${n.toLocaleString('en-US')} ${n === 1 ? w : many || w + 's'}`;
+  // IDs are the same when they only differ in capitals or in zeros at the front, which Excel likes to drop.
+  const loose = id => id.toUpperCase().replace(/^(\d+)\.0+$/, '$1').replace(/^0+(?=[0-9A-Z])/, '');
+  function finder() { const exact = new Map(), near = new Map(); return { set(id, v) { exact.set(id, v); const k = loose(id); near.set(k, near.has(k) && near.get(k) !== v ? null : v); }, get(id) { return exact.get(id) ?? near.get(loose(id)) ?? null; }, has: id => exact.has(id) }; }
+  const middle = (a, f) => { const s = [...a].sort((x, y) => f(x) - f(y)); return s[s.length >> 1]; };
   // Many rows with the same problem become one line.
   function grouped(issues) { const g = new Map(); for (const x of issues) { const k = [x.bad, x.sheet, x.text].join('|'), e = g.get(k); if (e) e.rows.push(x.row); else g.set(k, { bad: !!x.bad, sheet: x.sheet, text: x.text, rows: x.row ? [x.row] : [] }); } return [...g.values()].sort((a, b) => b.bad - a.bad); }
+  // The filled rows under the titles, each with a reader for its cells. Titles repeated on every printed page are passed over.
+  function* rowsOf(m) {
+    const { col, rows, titles } = m, idAt = col.id; for (let r = m.head + 1; r < rows.length; r++) { const row = rows[r]; if (!row || !row.some(filled)) continue; if (m.head >= 0 && idAt != null && titles[idAt] && text(row[idAt]) === titles[idAt]) continue; yield [r + 1, key => col[key] == null ? undefined : row[col[key]]]; }
+  }
+  const NO_ZONE = /^(|-+|0|x|n|no|none|n\/?a|na|null|false|ambient|amb|dry|dry goods|normal|standard|std|general|gen|regular|room temp.*|non.?haz.*|not haz.*)$/i;
+  function zoneReader(m) {
+    const danger = m.col.zone != null && /haz|danger|\bdg\b/i.test(m.titles[m.col.zone]), names = new Map();
+    return v => { const s = text(v); if (NO_ZONE.test(s)) return ''; if (danger || /^(haz|hazmat.*|hazard.*|hmis.*|dangerous.*|flamm?.*)$/i.test(s)) return 'Hazmat'; const k = s.toLowerCase(); if (!names.has(k)) names.set(k, s); return names.get(k); };
+  }
 
-  // sheets: { name: rows }. Returns { data, issues, summary }; data is null when something required is wrong.
-  function check(sheets, name) {
-    const issues = [], found = {}; for (const n in sheets) { const p = plain(n); if (/order|line|sale|demand/.test(p)) found.Orders = found.Orders || sheets[n]; else if (/slot|location|bin/.test(p)) found.Slots = found.Slots || sheets[n]; else if (/item|sku|product|material/.test(p)) found.Items = found.Items || sheets[n]; }
-    for (const k of ['Items', 'Orders']) if (!found[k]) issues.push({ bad: true, sheet: k, text: `There is no ${k} sheet. Name the sheet, or the .csv file, "${k}".` });
-    if (issues.length) return { data: null, issues: grouped(issues) };
-    const it = table('Items', found.Items, issues), or = table('Orders', found.Orders, issues), sl = found.Slots ? table('Slots', found.Slots, issues) : null;
-    if (issues.some(x => x.bad)) return { data: null, issues: grouped(issues) };
-    const say = (sheet, row, text, bad) => issues.push({ sheet, row, text, bad }), items = [], index = new Map();
-    for (const r of it) {
-      if (!r.id) { say('Items', r.row, 'No item ID. The row was skipped.'); continue; } if (index.has(r.id)) { say('Items', r.row, 'The item ID appears twice. The first row was used.'); continue; }
-      if (!(r.l > 0 && r.w > 0 && r.h > 0)) { say('Items', r.row, 'Length, width and height must be numbers above 0. The row was skipped.'); continue; } if (!(r.wt > 0)) { say('Items', r.row, 'Weight must be a number above 0. The row was skipped.'); continue; }
-      const [l, w] = [Math.max(r.l, r.w), Math.min(r.l, r.w)]; index.set(r.id, items.length);
-      items.push({ id: r.id, name: r.name || r.id, family: r.family || 'All items', l, w, h: r.h, wt: r.wt, perPallet: r.perPallet > 0 ? Math.floor(r.perPallet) : 0, zone: r.zone || '', fragile: !!r.fragile, alike: r.alike || '', slot: r.slot || '', slot2: r.slot2 || '' });
-    }
-    const orders = new Map(); let lines = 0, noDate = 0;
-    for (const r of or) {
-      const i = index.get(r.id); if (i == null) { say('Orders', r.row, 'The item is not on the Items sheet. The line was skipped.'); continue; } if (!(r.qty > 0)) { say('Orders', r.row, 'Quantity must be a number above 0. The line was skipped.'); continue; }
-      if (!r.order) { say('Orders', r.row, 'No order ID. The line was skipped.'); continue; } if (!r.date) noDate++;
-      const day = r.date || 'All orders', k = day + '|' + r.order; if (!orders.has(k)) orders.set(k, { id: r.order, day, lines: new Map() }); const o = orders.get(k); o.lines.set(i, (o.lines.get(i) || 0) + r.qty); lines++;
-    }
-    if (noDate) say('Orders', 0, noDate === lines ? 'There are no usable dates, so all lines count as one day.' : `${noDate} lines have no usable date and are grouped as one extra day.`);
-    let slots = null;
-    if (sl) {
-      const ids = new Set(); slots = []; const T = E.TYPES;
-      for (const r of sl) {
-        const type = /pal/i.test(r.type) ? 'pallet' : /flow|lane|gravity|carton/i.test(r.type) ? 'flow' : /shel|bin|rack/i.test(r.type) ? 'shelf' : null;
-        if (!r.id || ids.has(r.id)) { say('Slots', r.row, r.id ? 'The slot ID appears twice. The first row was used.' : 'No slot ID. The row was skipped.'); continue; } if (!type) { say('Slots', r.row, 'Type must be pallet, flow or shelf. The row was skipped.'); continue; } if (!r.aisle || !(r.bay >= 1)) { say('Slots', r.row, 'Aisle and bay are needed, with bays counted from 1. The row was skipped.'); continue; }
-        const level = r.level >= 1 ? Math.floor(r.level) - 1 : 0, base = r.base >= 0 ? r.base : T[type].base + level * T[type].rise; ids.add(r.id);
-        slots.push({ id: r.id, type, aisle: r.aisle, bay: Math.floor(r.bay), side: /^(r|e|2|even)/i.test(r.side || '') ? 1 : 0, level, pos: r.pos >= 1 ? Math.floor(r.pos) - 1 : 0, posCount: 1, w: r.w > 0 ? r.w : type === 'pallet' ? 46 : 30, d: r.d > 0 ? r.d : T[type].slotD, h: r.h > 0 ? r.h : T[type].slotH, base, z: base + T[type].pickIn, maxW: r.maxW > 0 ? r.maxW : T[type].maxW, zone: r.zone || '' });
+  /* ---------- items ---------- */
+  function readItems(maps, say) {
+    const items = [], index = finder(), got = v => v !== '' && v != null && v !== false && v !== 0;
+    for (const m of maps) {
+      const here = new Set(), zone = zoneReader(m), dim = M.DIM[m.dim] || 1, wt = M.WT[m.wt] || 1;
+      for (const [row, cell] of rowsOf(m)) {
+        const id = text(cell('id')); if (!id) { say('Items', row, 'No item ID. The row was skipped.'); continue; }
+        const du = M.DIM[M.short(cell('dimUnit'), M.DIM)] || dim, wu = M.WT[M.short(cell('wtUnit'), M.WT)] || wt, side = v => number(v) * (M.unitOf(v, M.DIM) || du), tri = M.three(cell('lwh')), size = tri ? tri.map(x => x * (M.unitOf(cell('lwh'), M.DIM) || du)) : [side(cell('l')), side(cell('w')), side(cell('h'))];
+        const raw = tri || [number(cell('l')), number(cell('w')), number(cell('h'))], ok = size.every(x => x > 0), blank = ok && raw[0] === raw[1] && raw[1] === raw[2] && raw[0] <= 1;   // 1 × 1 × 1 is what systems store when nobody measured the item
+        const wv = cell('wt'), w = number(wv) * (M.unitOf(wv, M.WT) || wu), per = number(cell('perPallet')), o = { id, name: text(cell('name')), family: text(cell('family')), l: 0, w: 0, h: 0, wt: w > 0 ? w : 0, perPallet: per > 0 ? Math.floor(per) : 0, zone: zone(cell('zone')), fragile: /^(y|yes|true|1|x|j|ja|si|oui)$/i.test(text(cell('fragile'))), alike: text(cell('alike')), slot: text(cell('slot')), slot2: text(cell('slot2')), row };
+        if (ok && !blank && Math.max(...size) <= 240) [o.l, o.w, o.h] = [Math.max(size[0], size[1]), Math.min(size[0], size[1]), size[2]];
+        const at = m === maps[0] && !index.has(id) ? null : index.get(id); if (at == null) { index.set(id, items.length); here.add(id); items.push(o); continue; }
+        if (here.has(id)) say('Items', row, 'The item ID appears twice. The first row was used.'); here.add(id); const e = items[at]; for (const k in o) if (!/^(row|[lwh])$/.test(k) && !got(e[k])) e[k] = o[k]; if (!e.l && o.l) [e.l, e.w, e.h] = [o.l, o.w, o.h];
       }
-      const most = new Map(), key = s => [s.aisle, s.bay, s.side, s.level].join('|'); for (const s of slots) most.set(key(s), Math.max(most.get(key(s)) || 1, s.pos + 1)); for (const s of slots) s.posCount = most.get(key(s));
-      if (!slots.length) say('Slots', 0, 'No usable slots were found.', true);
-      const maxBay = Math.max(1, ...slots.slice(0, 5e4).map(s => s.bay)); if (maxBay > 120) say('Slots', 0, 'Bay numbers go above 120. Count bays from 1 in each aisle.', true);
-      const known = items.filter(i => i.slot).length, match = items.filter(i => ids.has(i.slot)).length; if (known && match < known) say('Slots', 0, `${known - match} current slots on the Items sheet are not on the Slots sheet. Those items count as not slotted yet.`);
     }
-    if (!items.length || !orders.size) issues.push({ bad: true, sheet: !items.length ? 'Items' : 'Orders', text: 'No usable rows are left after the checks.' });
-    const list = [...orders.values()].map(o => ({ ...o, lines: [...o.lines] })), days = new Set(list.map(o => o.day)).size; if (days < 4 && list.length) say('Orders', 0, `Only ${days} ${days === 1 ? 'day' : 'days'} of orders. With four or more, the plan is also checked on days it has not seen.`);
+    return { items, index };
+  }
+  // Sizes and weights nobody entered come from the family, or from all items.
+  function complete(items, say) {
+    const vol = i => i.l * i.w * i.h, sized = items.filter(i => i.l), both = sized.filter(i => i.wt), fam = new Map(); for (const i of sized) { if (!fam.has(i.family)) fam.set(i.family, []); fam.get(i.family).push(i); }
+    const typical = sized.length ? middle(sized, vol) : { l: 14, w: 10, h: 8 }, dense = both.length ? middle(both, i => i.wt / vol(i)) : null, density = dense ? dense.wt / vol(dense) : 14 / 1728, memo = new Map(), rows = [[], []];
+    for (const i of items) {
+      if (!i.l) { if (!memo.has(i.family)) { const f = fam.get(i.family); memo.set(i.family, f && f.length > 2 ? middle(f, vol) : typical); } const t = memo.get(i.family); [i.l, i.w, i.h] = [t.l, t.w, t.h]; i.guessed = true; rows[0].push(i.row); }
+      if (!i.wt) { i.wt = Math.max(.1, Math.round(vol(i) * density * 10) / 10); rows[1].push(i.row); }
+    }
+    if (!sized.length && items.length) say('Items', 0, 'There are no item sizes, so every item is taken as a 14 × 10 × 8 inch case. Walking and reach are still right. Refills and what fits where are only rough.');
+    else for (const r of rows[0]) say('Items', r, 'Length, width or height is missing or just 1. The size of a typical item of the same family was used.');
+    if (!both.length) { if (sized.length && items.length) say('Items', 0, 'There are no item weights, so they are estimated from the sizes. Check the heavy-item rule before you use it.'); } else for (const r of rows[1]) say('Items', r, 'Weight is missing. It was estimated from the size.');
+    return rows[0].length;
+  }
+
+  /* ---------- slots ---------- */
+  const TYPE = [[/double|2.?deep|two.?deep|drive.?in|push.?back/i, 'double'], [/pallet.?(flow|lane|live)|\bpfl?\b/i, 'lane'], [/case.?rack|deck|hand.?stack|long.?span/i, 'deck'], [/flow|lane|gravity|live|\bcfr?\b/i, 'flow'], [/\bbins?\b|drawer|tote|small.?part/i, 'bins'], [/shel|static|clip|regal/i, 'shelf'], [/pal|plt|rack|floor|full|select/i, 'pallet']];
+  const RESERVE = /reserv|over.?stock|buffer|stag|dock|ship|receiv|door|quarant|damag|return|virtual|transit|not.?pick/i;
+  // Without a type, the size of a slot tells it, and otherwise how many levels and places a bay has.
+  function kindOf(list) {
+    const mid = k => { const v = list.map(s => s[k]).filter(x => x > 0).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : 0; }, w = mid('w'), d = mid('d'), h = mid('h');
+    if (w && h) return w >= 34 && h >= 40 ? d >= 150 ? 'lane' : d >= 80 ? 'double' : 'pallet' : d >= 60 ? 'flow' : w <= 11 && h <= 14 ? 'bins' : h >= 20 && w >= 20 && d >= 36 ? 'deck' : 'shelf';
+    const levels = new Set(list.map(s => s.level)).size, across = Math.max(...list.map(s => s.pos)); return levels <= 2 && across <= 3 ? 'pallet' : levels >= 7 || across >= 9 ? 'bins' : 'shelf';
+  }
+  // Numbers from 1 for levels, places and bays that are written as letters, tens or anything else in order.
+  function ranked(values, most) {
+    const list = [...new Set(values.filter(filled).map(text))].sort(M.natural), n = list.map(Number), low = Math.min(...n), off = low > 20 ? low - 1 - (low - 1) % 2 : 0; if (n.every(x => Number.isInteger(x) && x >= 1 && x - off <= most) && !(n.length > 1 && n.every(x => x % 10 === 0))) return v => filled(v) ? Number(text(v)) - off : 0;
+    const at = new Map(list.map((x, i) => [x, i + 1])); return v => at.get(text(v)) || 0;
+  }
+  function readSlots(maps, items, index, opt, say) {
+    const raw = [], ids = finder(), used = new Set(items.flatMap(i => [i.slot, i.slot2]).filter(Boolean).map(loose)); let held = 0;
+    for (const m of maps) {
+      const zone = zoneReader(m), dim = M.DIM[m.dim] || 1, wt = M.WT[m.wt] || 1, size = v => { const x = number(v) * (M.unitOf(v, M.DIM) || dim); return x > 0 ? Math.round(x * 100) / 100 : 0; };
+      for (const [row, cell] of rowsOf(m)) {
+        const id = text(cell('id')), item = text(cell('item')); if (!id || ids.has(id)) { if (id && item) { const s = index.get(item); if (s != null && !items[s].slot) { items[s].slot = id; held++; } } else say('Slots', row, id ? 'The slot ID appears twice. The first row was used.' : 'No slot ID. The row was skipped.'); continue; }
+        if (item) { const s = index.get(item); if (s != null) { if (!items[s].slot) { items[s].slot = id; held++; } used.add(loose(id)); } }
+        const base = number(cell('base')) * dim, maxW = number(cell('maxW')) * wt; ids.set(id, raw.length);
+        raw.push({ id, row, kind: text(cell('type')), aisle: text(cell('aisle')), bay: cell('bay'), side: text(cell('side')), level: cell('level'), pos: cell('pos'), w: size(cell('w')), d: size(cell('d')), h: size(cell('h')), base: base >= 0 ? Math.round(base * 100) / 100 : -1, maxW: maxW > 0 ? Math.round(maxW * 100) / 100 : 0, zone: zone(cell('zone')) });
+      }
+    }
+    let list = raw.filter(s => used.has(loose(s.id)) || !RESERVE.test(s.kind)); if (list.length < raw.length) say('Slots', 0, `${one(raw.length - list.length, 'reserve, dock or staging location')} left out. Nothing is picked there.`);
+    return { slots: place(list, items, opt, say, 'Slots'), held };
+  }
+  // Fills in where each slot stands: from the columns, and from the location code for what the columns do not say.
+  function place(list, items, opt, say, sheet) {
+    const all = !list.some(s => s.aisle) || !list.some(s => filled(s.bay)), need = all || !list.some(s => filled(s.level)) || !list.some(s => filled(s.pos)), code = need && list.length ? M.codes(list.map(s => s.id)) : null, sided = list.some(s => s.side);
+    if (code && opt.roles && opt.roles.length === code.roles.length) code.roles = opt.roles; const spots = code && code.roles.includes('aisle') && code.roles.includes('bay') ? M.places(list.map(s => s.id), code) : null, noAisle = !list.some(s => s.aisle), noBay = !list.some(s => filled(s.bay)); opt.codes = all ? code : null;
+    if (all && !spots) { say(sheet, 0, 'Where the slots stand could not be read from their IDs. Match the Aisle and Bay columns, or add them to the sheet.', true); return []; }
+    const level = ranked(list.map(s => s.level), 14), pos = ranked(list.map(s => s.pos), 30), bay = ranked(list.map(s => s.bay), sided ? 120 : 240), hasLevel = list.some(s => filled(s.level)), hasPos = list.some(s => filled(s.pos)), out = [];
+    // Bay numbers of an aisle without a side: odd ones stand left and even ones right when both are there.
+    const odd = !sided && !noBay && (() => { const c = new Map(); for (const s of list) { const b = bay(s.bay); if (!c.has(s.aisle)) c.set(s.aisle, [0, 0]); c.get(s.aisle)[b % 2]++; } return [...c.values()].filter(([a, b]) => Math.min(a, b) > .2 * (a + b)).length > c.size / 2; })(), right = new Set(); if (sided) { const v = [...new Set(list.map(s => s.side.toUpperCase()).filter(Boolean))].sort(M.natural); for (const x of v) if (/^(R|E|2|EVEN|DER)/.test(x) || v.length === 2 && x === v[1] && !/^(L|O|1)/.test(x)) right.add(x); }
+    list.forEach((s, i) => {
+      const c = spots && spots[i], a = noAisle ? c && c.aisle : s.aisle, b0 = noBay ? c && c.bay : bay(s.bay); if (!a || !(b0 >= 1)) { say(sheet, s.row || 0, all ? 'The ID is not written like the others. The slot was left out.' : 'Aisle or bay is missing. The slot was left out.'); return; }
+      const b = odd ? Math.ceil(b0 / 2) : b0; out.push({ ...s, aisle: String(a), bay: Math.floor(b), side: sided ? right.has(s.side.toUpperCase()) ? 1 : 0 : odd ? b0 % 2 ? 0 : 1 : noBay && c ? c.side - 1 : 0, level: Math.max(1, Math.floor(hasLevel ? level(s.level) : c ? c.level : 1) || 1), pos: Math.max(1, Math.floor(hasPos ? pos(s.pos) : c ? c.pos : 1) || 1) });
+    });
+    // What kind of rack it is, by the word used for it, or by aisle where there is none.
+    const groups = new Map(), taken = new Set(items.flatMap(i => [i.slot, i.slot2]).filter(Boolean).map(loose)), told = new Set(); for (const s of out) { const t = TYPE.find(([re]) => re.test(s.kind)); if (t) { s.type = t[1]; continue; } const k = s.kind ? 'w' + s.kind : 'a' + s.aisle; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+    for (const [k, g] of groups) { const t = kindOf(g); for (const s of g) s.type = t; if (k[0] === 'w') say(sheet, 0, `The type "${g[0].kind}" is read as ${E.TYPES[t].name.toLowerCase()}. Write the kind of rack in the Type column if that is wrong.`); else told.add(t); }
+    if (told.size) say(sheet, 0, `No rack types are given, so the racks are read as ${[...told].map(t => E.TYPES[t].name.toLowerCase()).join(' and ')} from the slots in them. Add a Type column if that is wrong.`);
+    // High levels of pallet racks are reserve, unless items are picked there.
+    const high = s => s.level > 2 && /pallet|double|lane/.test(s.type), picked = new Set(out.filter(s => high(s) && taken.has(loose(s.id))).map(s => s.level)), kept = out.filter(s => !high(s) || picked.has(s.level) || !taken.size); if (kept.length < out.length) say(sheet, 0, `${one(out.length - kept.length, 'pallet position')} above the second level left out as reserve, because no item is picked there today.`);
+    if (opt.flip) { const far = new Map(); for (const s of kept) far.set(s.aisle, Math.max(far.get(s.aisle) || 1, s.bay)); const top = Math.max(1, ...far.values()); for (const s of kept) s.bay = top + 1 - s.bay; }
+    const most = new Map(), key = s => [s.aisle, s.bay, s.side, s.level].join('|'); for (const s of kept) most.set(key(s), Math.max(most.get(key(s)) || 1, s.pos));
+    const slots = kept.map(s => { const T = E.TYPES[s.type], n = most.get(key(s)), base = s.base >= 0 ? s.base : T.base + (s.level - 1) * T.rise; return { id: s.id, type: s.type, aisle: s.aisle, bay: s.bay, side: s.side, level: s.level - 1, pos: s.pos - 1, posCount: n, w: s.w || (T.pallets ? 46 : Math.max(5, Math.min(46, Math.floor(96 / n) - 2))), d: s.d || T.slotD, h: s.h || T.slotH, base, z: base + T.pickIn, maxW: s.maxW || T.maxW, zone: s.zone }; });
+    // Aisles stand in the order of the file. A file that is sorted some other way gets them in the order of their names.
+    const first = []; let last = null, jumps = 0; const seen = new Set(); for (const s of slots) { if (s.aisle === last) continue; if (seen.has(s.aisle)) jumps++; else first.push(s.aisle); seen.add(s.aisle); last = s.aisle; } if (jumps) { const at = new Map(first.sort(M.natural).map((a, i) => [a, i])); slots.sort((a, b) => at.get(a.aisle) - at.get(b.aisle) || a.bay - b.bay || a.side - b.side || a.level - b.level || a.pos - b.pos); }
+    let far = 1; for (const s of slots) far = Math.max(far, s.bay); if (far > 120) say(sheet, 0, 'Bay numbers go above 120. Count bays from 1 in each aisle.', true); if (first.length > 150) say(sheet, 0, `There are ${first.length} aisles. Check which part of the slot ID is the aisle.`, true);
+    return slots;
+  }
+
+  /* ---------- orders ---------- */
+  function readOrders(maps, index, say) {
+    const orders = new Map(), days = new Map(), memo = new Map(), strange = new Set(), example = []; let lines = 0, rows = 0, noDate = 0, unknown = 0;
+    for (const m of maps) {
+      const day = v => { if (!filled(v)) return null; let d = memo.get(v); if (d === undefined) memo.set(v, d = M.dayOf(v, m.dates)); return d; }, whole = m.col.qty == null, dated = m.col.date != null; let id = '', date = null; memo.clear();
+      for (const [row, cell] of rowsOf(m)) {
+        const item = text(cell('id')), named = text(cell('order')); if (named && named !== id) { id = named; date = null; } const d = dated ? day(cell('date')) : null; if (d) date = d;   // reports often write the order number and date on the first line only
+        if (!item) continue; rows++; const i = index.get(item);
+        if (i == null) { unknown++; strange.add(item); if (example.length < 2) example.push(item); say('Orders', row, 'The item is not on the Items sheet. The line was skipped.'); continue; }
+        const qty = whole ? 1 : number(cell('qty')); if (!(qty > 0)) { say('Orders', row, qty <= 0 ? 'The quantity is zero or negative, as on a return. The line was skipped.' : 'Quantity must be a number above 0. The line was skipped.'); continue; }
+        if (!id) { say('Orders', row, 'No order ID. The line was skipped.'); continue; } const at = date || ''; if (!at) noDate++;
+        const k = at + '|' + id; let o = orders.get(k); if (!o) orders.set(k, o = { id, day: at, lines: new Map() }); o.lines.set(i, (o.lines.get(i) || 0) + qty); lines++;
+      }
+    }
+    let list = [...orders.values()];
+    if (noDate === lines) for (const o of list) o.day = 'All orders'; else if (noDate) { list = list.filter(o => o.day); say('Orders', 0, `${one(noDate, 'line has', 'lines have')} no usable date and were left out.`); lines -= noDate; }
+    // A handful of lines dated months away from all the others is a typing mistake.
+    if (noDate < lines) { for (const o of list) days.set(o.day, (days.get(o.day) || 0) + o.lines.size); const d = [...days.keys()].sort(), t = d.map(x => Date.parse(x) / 864e5), far = new Set(), mid = t[t.length >> 1]; let a = d.findIndex(x => x === d[t.length >> 1]), b = a; while (a > 0 && t[a] - t[a - 1] <= 60) a--; while (b < d.length - 1 && t[b + 1] - t[b] <= 60) b++; const off = d.filter((_, i) => i < a || i > b), n = off.reduce((s, x) => s + days.get(x), 0); if (mid && n && n < lines * .02) { off.forEach(x => far.add(x)); list = list.filter(o => !far.has(o.day)); lines -= n; say('Orders', 0, `${one(n, 'line is', 'lines are')} dated months away from the rest, such as ${off[0]}, and were left out.`); } }
+    return { orders: list.map(o => ({ ...o, lines: [...o.lines] })), lines, rows, noDate, unknown, strange, example };
+  }
+
+  /* ---------- all together ---------- */
+  const listed = sheets => Array.isArray(sheets) ? sheets : Object.entries(sheets).map(([name, rows]) => ({ name, rows })), match = sheets => listed(sheets).map(M.sheet);
+  // maps: one entry per sheet from match(), maybe corrected on the page. opt: { roles, flip } for location codes.
+  // Returns { data, issues, summary }. data is null when something that is needed is missing.
+  function build(maps, name = 'Your data', opt = {}) {
+    const issues = [], say = (sheet, row, text, bad) => issues.push({ sheet, row, text, bad }), of = k => maps.filter(m => m.kind === k); let I = of('Items'); const O = of('Orders'), S = of('Slots'), end = (data, summary) => { const out = grouped(issues); return { data: out.some(x => x.bad) ? null : data, issues: out, summary, maps, codes: opt.codes || null }; }; opt.codes = null;
+    if (!O.length) say('Orders', 0, 'There is no sheet with orders. It needs an order ID and an item ID on every line.', true);
+    let flat = false; if (!I.length && O.length) { I = O.map(m => M.also(m, 'Items')).filter(m => m.col.id != null); flat = true; }
+    for (const [k, list] of [['Items', I], ['Orders', O], ['Slots', S]]) for (const m of list) for (const [key, title, need] of SHEETS[k].cols) if (need === 1 && m.col[key] == null) say(k, 0, `No column of "${m.name}" is matched to ${title}.`, true);
+    if (issues.length) return end(null);
+    const quiet = flat ? (s, r, t, b) => { if (!/twice|No item ID/.test(t)) say(s, r, t, b); } : say, { items, index } = readItems(I, quiet); if (flat) say('Items', 0, 'There is no items sheet, so the items come from the order lines.');
+    if (!items.length) { say('Items', 0, 'There are no usable rows.', true); return end(null); }
+    let slots = null; if (S.length) { slots = readSlots(S, items, index, opt, say).slots; if (!slots.length && !issues.some(x => x.bad)) say('Slots', 0, 'No usable slots were found.', true); }
+    // Current slots without a slot list: they are the building on the page, or their codes say where they stand.
+    let located = items.filter(i => i.slot).length;
+    if (!slots && located) {
+      const known = new Set(E.slotsFromSettings(E.BUILDING).map(s => s.id)); if (items.filter(i => known.has(i.slot)).length < located * .8) {
+        const seen = new Set(), list = []; for (const i of items) for (const id of [i.slot, i.slot2]) if (id && !seen.has(id)) { seen.add(id); list.push({ id, row: 0, kind: '', aisle: '', side: '', w: 0, d: 0, h: 0, base: -1, maxW: 0, zone: i.zone }); }
+        const own = [], made = list.length >= 20 ? place(list, items, opt, (s, r, t, b) => own.push([s, r, t, false]), 'Slots') : [];
+        if (made.length > list.length * .6) { slots = made; for (const x of own) say(...x); say('Slots', 0, `The building is drawn from the ${one(made.length, 'location')} on the items. Empty slots are not known. Add a Slots sheet to use them too.`); }
+        else { say('Items', 0, 'The current slots do not say where they stand, so the plan starts from an empty building. Add a Slots sheet to compare with today.'); for (const i of items) i.slot = i.slot2 = ''; opt.codes = null; }
+      }
+    }
+    if (slots && slots.length) {
+      const at = finder(); for (const s of slots) at.set(s.id, s.id); let gone = 0; for (const i of items) { for (const k of ['slot', 'slot2']) if (i[k]) { const id = at.get(i[k]); if (id) i[k] = id; else if (k === 'slot') gone++; } } located = items.filter(i => i.slot).length;
+      if (gone && gone === located) { say('Slots', 0, `None of the current slots on the items is on the Slots sheet. An item has "${items.find(i => i.slot).slot}" and the sheet has "${slots[0].id}". The plan starts from an empty building.`); for (const i of items) i.slot = i.slot2 = ''; } else if (gone) say('Slots', 0, `${one(gone, 'current slot')} on the Items sheet ${gone === 1 ? 'is' : 'are'} not on the Slots sheet. Those items count as not slotted yet.`);
+    }
+    // Zones only mean something when both sides use them.
+    const mine = new Map(); for (const i of items) if (i.zone) mine.set(i.zone.toLowerCase(), (mine.get(i.zone.toLowerCase()) || 0) + 1);
+    if (slots) { for (const s of slots) if (s.zone && !mine.has(s.zone.toLowerCase()) && !/haz|chill|cold|cool|froz|freez|cage|secur/i.test(s.zone)) s.zone = ''; const names = new Map(); for (const i of items) if (i.zone) names.set(i.zone.toLowerCase(), i.zone); for (const s of slots) if (s.zone) s.zone = names.get(s.zone.toLowerCase()) || s.zone; }
+    const zones = new Set(slots ? slots.map(s => s.zone) : ['Hazmat']), lost = new Map(); for (const i of items) if (i.zone && !zones.has(i.zone)) { lost.set(i.zone, (lost.get(i.zone) || 0) + 1); i.zone = ''; } for (const [z, n] of lost) say('Items', 0, `No slot has the zone "${z}", so ${one(n, 'item')} with it can go anywhere.${slots ? '' : ' Add a Slots sheet with zones to keep it.'}`);
+    const guessed = complete(items, flat ? (s, r, t, b) => say(s, 0, t, b) : say), R = readOrders(O, index, say); for (const i of items) { delete i.row; i.name = i.name || i.id; i.family = i.family || 'All items'; }
+    if (R.unknown > R.rows * .5) { for (let k = issues.length - 1; k >= 0; k--) if (/not on the Items sheet\. The line/.test(issues[k].text)) issues.splice(k, 1); say('Orders', 0, `Only ${Math.round((1 - R.unknown / R.rows) * 100)}% of the order lines have an item from the Items sheet. An order line has "${R.example[0]}" and an item is "${items[0].id}". Check which columns hold the item ID.`, R.unknown > R.rows * .9); }
+    if (R.noDate === R.lines && R.lines) say('Orders', 0, 'There are no usable dates, so all lines count as one day.');
+    if (!R.orders.length && !issues.some(x => x.bad)) say('Orders', 0, 'No usable order lines are left after the checks.', true);
+    const days = new Set(R.orders.map(o => o.day)).size; if (days < 4 && R.orders.length) say('Orders', 0, `Only ${one(days, 'day')} of orders. With four or more, the plan is also checked on days it has not seen.`);
     if (items.length > 12000 || (slots || []).length > 20000) say('Items', 0, 'This is a large file. The first plan can take up to a minute.');
-    const out = grouped(issues), bad = out.some(x => x.bad);
-    return { data: bad ? null : { name: name.replace(/\.(xlsx|csv)$/i, ''), items, orders: list, slots }, issues: out, summary: { items: items.length, orders: list.length, lines, days, slots: slots ? slots.length : 0, located: items.filter(i => i.slot).length } };
+    return end({ name: name.replace(/\.\w{2,5}$/, ''), items, orders: R.orders, slots }, { items: items.length, orders: R.orders.length, lines: R.lines, days, slots: slots ? slots.length : 0, located, guessed });
   }
+  const check = (sheets, name, opt) => build(match(sheets), name, opt);
   async function readFiles(files) {
-    const sheets = {}; for (const f of files) { if (/\.csv$|\.txt$/i.test(f.name)) sheets[f.name.replace(/\.\w+$/, '')] = parseCsv(await f.text()); else if (/\.xlsx$/i.test(f.name)) Object.assign(sheets, await XLSX_MIN.read(await f.arrayBuffer())); else return { data: null, issues: [{ bad: true, sheet: f.name, text: 'This file type is not supported. Use .xlsx or .csv. Save an older .xls file as .xlsx first.', rows: [] }] }; }
-    return check(sheets, files[0].name);
+    try { const sheets = await F.read(files); if (!sheets.length) throw new Error('No tables were found.'); return check(sheets, files[0].name); } catch (e) { return { data: null, maps: [], issues: [{ bad: true, sheet: e.file || files[0].name, text: e.message || 'The file could not be read.', rows: [] }] }; }
   }
-  const titles = k => SHEETS[k].cols.map(c => c[1]);
+  const titles = k => SHEETS[k].cols.map(c => c[1]), WORD = { 1: 'Yes', 2: 'Recommended', 0: 'Optional' };
   // A workbook in the upload format, filled with the data on the page, so it can be edited and loaded back.
   function workbook(data, slots) {
     const itemRow = it => [it.id, it.name, it.family, it.l, it.w, it.h, it.wt, it.perPallet || '', it.zone, it.fragile ? 'Yes' : '', it.alike, it.slot, it.slot2 || ''];
     return [
-      { name: 'Read me', headers: ['Sheet', 'Column', 'Needed?', 'What to put there'], rows: Object.values(SHEETS).flatMap(s => [[s.title, '', s.need ? 'Yes' : 'Optional', s.about], ...s.cols.map(c => ['', c[1], c[2] ? 'Yes' : 'Optional', c[4]])]), widths: [12, 22, 11, 84] },
+      { name: 'Read me', headers: ['Sheet', 'Column', 'Needed?', 'What to put there'], rows: Object.values(SHEETS).flatMap(s => [[s.title, '', s.need ? 'Yes' : 'Optional', s.about], ...s.cols.map(c => ['', c[1], WORD[c[2]], c[4]])]), widths: [12, 22, 14, 84] },
       { name: 'Items', headers: titles('Items'), rows: data.items.map(itemRow) },
       { name: 'Orders', headers: titles('Orders'), rows: data.orders.flatMap(o => o.lines.map(([i, q]) => [o.id, /^\d{4}-/.test(o.day) ? o.day : '', data.items[i].id, q])) },
       { name: 'Slots', headers: titles('Slots'), rows: slots.map(s => [s.id, s.type, s.aisle, s.bay, s.side ? 'R' : 'L', s.level + 1, s.pos + 1, s.w, s.d, s.h, s.base, s.maxW, s.zone]) },
     ];
   }
-  return { SHEETS, check, readFiles, workbook, parseCsv, dayOf, number };
+  return { SHEETS, WORD, match, build, check, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
 })();
 
 /* Small drawings of racks: an icon for every kind, and the front of one bay with one slot marked. */
@@ -5585,9 +5869,9 @@ const VIEW2D = (() => {
       for (let l = 0; l < B.slots.length; l++) { const x = X(f, R[l * 4]), y = Y(f, R[l * 4 + 1] + R[l * 4 + 3]), w = R[l * 4 + 2] * f.k, h = R[l * 4 + 3] * f.k, fill = color(l, side); q.fillStyle = fill || '#202327'; q.fillRect(x + gap / 2, y + gap / 2, Math.max(.6, w - gap), Math.max(.6, h - gap)); }
       const zoned = B.slots.map((s, l) => s.zone ? l : -1).filter(l => l >= 0); if (zoned.length) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const z = B.slots[zoned[0]].zone; for (const l of zoned) if (B.slots[l].zone === z) { x0 = Math.min(x0, R[l * 4]); x1 = Math.max(x1, R[l * 4] + R[l * 4 + 2]); y0 = Math.min(y0, R[l * 4 + 1]); y1 = Math.max(y1, R[l * 4 + 1] + R[l * 4 + 3]); } q.strokeStyle = '#fbb315'; q.setLineDash([4, 3]); q.strokeRect(X(f, x0) - 1.5, Y(f, y1) - 1.5, (x1 - x0) * f.k + 3, (y1 - y0) * f.k + 3); q.setLineDash([]); }
       q.fillStyle = MUTED; q.font = `500 ${Math.max(9, Math.min(12, f.k * 3.6))}px "IBM Plex Sans", sans-serif`; q.textAlign = 'center'; q.textBaseline = 'middle';
-      B.aisles.forEach(a => q.fillText(a.name, X(f, a.x), Y(f, -3.4)));
+      let free = -1e9; for (const a of B.aisles) { const x = X(f, a.x), half = q.measureText(a.name).width / 2; if (x - half < free) continue; q.fillText(a.name, x, Y(f, -3.4)); free = x + half + 5; }
       // the kind of rack over each run of aisles; the ones that changed in blue
-      for (let i = 0, j; i < B.aisles.length; i = j) { j = i; while (j < B.aisles.length && B.aisles[j].type === B.aisles[i].type && B.aisles[j].fresh === B.aisles[i].fresh) j++; const a = B.aisles[i], z = B.aisles[j - 1], name = TYPES[a.type].name, short = TYPES[a.type].short, room = (z.x1 - a.x0) * f.k, x = X(f, (a.x0 + z.x1) / 2), y = Y(f, B.length + 18); q.fillStyle = a.fresh ? '#6aabf1' : MUTED; const t = q.measureText(name).width < room ? name : q.measureText(short).width < room + 6 ? short : ''; if (t) q.fillText(t, x, y); if (a.fresh) q.fillRect(X(f, a.x0), Y(f, B.length + BACK + .6), room, 1.8); }
+      for (let i = 0, j; i < B.aisles.length; i = j) { j = i; while (j < B.aisles.length && B.aisles[j].type === B.aisles[i].type && B.aisles[j].fresh === B.aisles[i].fresh) j++; const a = B.aisles[i], z = B.aisles[j - 1], name = TYPES[a.type].name, short = TYPES[a.type].short, room = (z.x1 - a.x0) * f.k, x = X(f, (a.x0 + z.x1) / 2), y = Y(f, B.length + BACK) - 9; q.fillStyle = a.fresh ? '#6aabf1' : MUTED; const t = q.measureText(name).width < room ? name : q.measureText(short).width < room + 6 ? short : ''; if (t) q.fillText(t, x, y); if (a.fresh) q.fillRect(X(f, a.x0), Y(f, B.length + BACK + .6), room, 1.8); }
       q.fillStyle = MUTED;
       const Z = side.zones; if (Z) {   // zone picking: who works where, and the conveyor along the front
         q.strokeStyle = 'rgba(255,255,255,.34)'; q.lineWidth = 1.2; for (let z = 0; z < Z.n; z++) { const a = B.aisles[Z.first[z]], b = B.aisles[Z.last[z]], x0 = X(f, a.x0 + .8), x1 = X(f, b.x1 - .8), y = Y(f, B.length + 1.6); q.beginPath(); q.moveTo(x0, y + 4); q.lineTo(x0, y); q.lineTo(x1, y); q.lineTo(x1, y + 4); q.stroke(); q.fillText((x1 - x0 > 44 ? 'Zone ' : '') + (z + 1), (x0 + x1) / 2, Y(f, B.length + 4.6)); }
@@ -5911,7 +6195,7 @@ const POPS = {
     + slide('building.bays', 'Bays along each aisle', 6, 30, 1, reg('building.bays', v => `${v} (${v * 8} ft)`)) + slide('building.depot', 'Packing area', 0, 1, .05, reg('building.depot', where)) + slide('building.hazmatBays', 'Hazmat bays at the back', 0, 8, 1, reg('building.hazmatBays', v => v)),
   racks: () => rackPane(),
   goal: () => '<p>Every goal keeps all limits. It only changes what counts most when two slots compete.</p>' + pickOne('goal', Object.entries(E.GOALS).map(([k, g]) => [k, g.name, g.note])),
-  crew: () => slide('rules.pickers', 'Pickers', 1, 30, 1, reg('rules.pickers', v => v)) + slide('rules.trucks', 'Refill trucks', 1, 10, 1, reg('rules.trucks', v => v)) + slide('rules.ordersPerTrip', 'Orders picked together', 1, 12, 1, reg('rules.ordersPerTrip', v => v)) + slide('rules.shiftHours', 'Shift length', 4, 12, .5, reg('rules.shiftHours', v => `${v} h`))
+  crew: () => slide('rules.pickers', 'Pickers', 1, 60, 1, reg('rules.pickers', v => v)) + slide('rules.trucks', 'Refill trucks', 1, 30, 1, reg('rules.trucks', v => v)) + slide('rules.ordersPerTrip', 'Orders picked together', 1, 12, 1, reg('rules.ordersPerTrip', v => v)) + slide('rules.shiftHours', 'Shift length', 4, 12, .5, reg('rules.shiftHours', v => `${v} h`))
     + '<h3>How orders are picked</h3>' + pickOne('rules.method', [['cart', 'Cart, whole building', 'Each picker walks a few orders from start to finish.'], ['zones', 'Zones, pick and pass', 'Each picker keeps to a few aisles, and totes ride a conveyor from zone to zone. The day lasts as long as the busiest zone, so the plan also evens out the zones.']])
     + '<h3>How they walk</h3>' + pickOne('rules.routing', [['short', 'Shortest way', 'Walk through or turn back, whichever is shorter in each aisle.'], ['s', 'S-shape', 'Walk every aisle end to end.'], ['return', 'In and out', 'Always leave an aisle the way you came in.']])
     + '<h3>Demand outlook</h3><p>Plan for a season, a promotion or growth.</p>' + (S.sample ? `<div class="seg wrap" id="season">${SAMPLE.SEASONS.map(([n]) => `<button data-season="${n}" aria-pressed="${season() === n}">${n}</button>`).join('')}</div>` : '') + slide('volume', 'Order volume', 50, 250, 10, reg('volume', v => sign(v - 100))) + [...new Set(S.data.items.map(i => i.family))].slice(0, 14).map((f, i) => { FAM[i] = f; const v = S.growth[f] || 0; return `<label class="row"><span>${esc(f)}</span><output>${sign(v)}</output><input type="range" data-g="${i}" min="-80" max="200" step="10" value="${v}"></label>`; }).join(''),
@@ -6157,21 +6441,75 @@ let toastTimer = 0; function toast(t) { const el = $('#toast'); el.textContent =
 function working(t) { $('#working').hidden = !t; if (t) $('#working').textContent = t; $('#savePlan').disabled = !!t; }
 
 /* ---------- upload and download ---------- */
-function useData(d, sample) { S.data = d; S.sample = !!sample; S.locked.clear(); S.manual = []; S.growth = {}; S.volume = 100; S.saved = []; S.wantN = null; S.item = null; S.placing = null; S.day = null; S.plan = null; S.look = null; S.t = 600; S.building = copy(E.BUILDING); S.racks = {}; S.aisles.clear(); S.B = S.Bs = null; S.start = d.items.some(i => i.slot) ? 'today' : 'empty'; drawSetup(); replan(false); }
-let checked = null;
+// About how many people it takes to pick these orders in one shift. People change it under Crew and demand.
+function crewFor(d, slots) { const days = new Set(d.orders.map(o => o.day)).size || 1, lines = d.orders.reduce((a, o) => a + o.lines.length, 0) / days, sec = 14 + .4 * Math.sqrt(slots), n = Math.ceil(lines * sec / 3600 / (S.rules.shiftHours * .85)); return Math.max(1, Math.min(60, n)); }
+function useData(d, sample) { S.data = d; S.sample = !!sample; S.locked.clear(); S.manual = []; S.growth = {}; S.volume = 100; S.saved = []; S.wantN = null; S.item = null; S.placing = null; S.day = null; S.plan = null; S.look = null; S.t = 600; S.building = sample || d.slots || d.items.some(i => i.slot) ? copy(E.BUILDING) : E.suggest(d.items, d.orders, copy(E.BUILDING)); S.rules.pickers = sample ? E.RULES.pickers : crewFor(d, (d.slots || E.slotsFromSettings(S.building)).length); S.rules.trucks = sample ? E.RULES.trucks : Math.max(1, Math.min(30, Math.ceil(S.rules.pickers * .4))); S.racks = {}; S.aisles.clear(); S.B = S.Bs = null; S.start = d.items.some(i => i.slot) ? 'today' : 'empty'; drawSetup(); replan(false); }
+/* The "Use my data" dialog: what is needed, reading the files, and a place to check and correct how they were understood. */
+let up = null;   // { files: [{ name, maps }], opt, result, wide } while the dialog is open
+const NEED = { Orders: ['Needed', 'An order history, two weeks or more. One row per order line.', 'Order ID, Item ID', 'Date, Quantity'], Items: ['Recommended', 'Your item list. Without it, sizes are only a guess.', 'Item ID', 'Length, Width, Height, Weight, and Current slot to compare with today'], Slots: ['Optional', 'Your pick slots. Without them you get a building sized for your items, and can change it.', 'Slot ID', 'Type, Aisle, Bay, Level, or IDs like 04-12-B2 that say where they are'] };
 function openUpload() {
-  const cols = s => `<table><tr><th>Column</th><th>Needed</th><th>What to put there</th></tr>${s.cols.map(c => `<tr><td>${c[1]}</td><td>${c[2] ? 'Yes' : 'Optional'}</td><td>${c[4]}</td></tr>`).join('')}</table>`; checked = null;
-  $('#upload').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>Use my data</h2><p class="lead">One Excel workbook with these sheets, or the same tables as .csv files picked together. The file is read in this browser and is not sent anywhere.</p>
-    ${Object.values(DATA.SHEETS).map(s => `<details><summary>${s.title}<span>${s.need ? 'Needed' : 'Optional'}. ${s.about}</span></summary>${cols(s)}</details>`).join('')}
-    <div class="drop" id="drop"><p>Drop your file here</p><div class="acts"><input type="file" class="file" id="file" accept=".xlsx,.csv" multiple><label class="btn primary" for="file">Choose a file</label><button class="btn" data-a="template">Get the template, filled with the sample</button></div></div><div id="report" role="status"></div>`; if (!$('#upload').open) $('#upload').showModal();
+  up = { files: [], opt: {}, result: null };
+  const more = k => `<h3 class="how">${k}</h3><table><tr><th>Column</th><th>Needed</th><th>What to put there</th></tr>${DATA.SHEETS[k].cols.map(c => `<tr><td>${c[1]}</td><td>${DATA.WORD[c[2]]}</td><td>${c[4]}</td></tr>`).join('')}</table>`;
+  $('#upload').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>Use my data</h2><p class="lead">Drop the files your system exports, as Excel or CSV. Column names, units and date order are recognized, and you can correct them before anything is used. Your files are read in this browser and are not sent anywhere.</p>
+    <div id="needs"><div class="needs">${Object.entries(NEED).map(([k, [w, about, must, good]]) => `<div><h3>${k}<em class="${w === 'Needed' ? 'must' : ''}">${w}</em></h3><p>${about}</p><dl><dt>Must have</dt><dd>${must}</dd><dt>Better with</dt><dd>${good}</dd></dl></div>`).join('')}</div><details><summary>Every column you can use</summary>${Object.keys(NEED).map(more).join('')}</details></div>
+    <div class="drop" id="drop"><p>Drop your files here, one or several</p><div class="acts"><input type="file" class="file" id="file" accept=".xlsx,.xls,.csv,.txt,.tsv" multiple><label class="btn primary" for="file">Choose files</label><button class="btn" data-a="template">Get the template, filled with the sample</button></div></div><div id="report" role="status"></div>`; if (!$('#upload').open) $('#upload').showModal(); $('#upload').scrollTop = 0;
 }
-async function take(files) {
-  const el = $('#report'); el.innerHTML = '<p>Reading the file…</p>'; let r; try { r = await DATA.readFiles([...files]); } catch (err) { r = { data: null, issues: [{ bad: true, sheet: files[0].name, text: err.message || 'The file could not be read.', rows: [] }] }; } checked = r.data; const m = r.summary;
-  el.innerHTML = `${r.data ? `<p><span class="ok">Ready.</span> ${plural(m.items, 'item')}, ${plural(m.lines, 'order line')} over ${plural(m.days, 'day')}${m.slots ? `, ${plural(m.slots, 'slot')}` : ', using the building set on this page'}. ${m.located ? `${plural(m.located, 'item has', 'items have')} a current slot.` : 'No current slots, so the plan starts from an empty building.'}</p>` : '<p><b>The file needs a fix before it can be used.</b></p>'}${r.issues.length ? `<ul class="issues">${r.issues.slice(0, 14).map(i => `<li class="${i.bad ? 'bad' : ''}"><em>${esc(i.sheet)}</em><span>${esc(i.text)}${i.rows.length ? ` ${i.rows.length > 1 ? 'Rows' : 'Row'} ${i.rows.slice(0, 8).join(', ')}${i.rows.length > 8 ? ` and ${fmt(i.rows.length - 8)} more` : ''}.` : ''}</span></li>`).join('')}</ul>` : ''}${r.data ? '<p style="margin-top:14px"><button class="btn primary" data-a="use">Use this data</button></p>' : ''}`; el.scrollIntoView({ block: 'nearest' });
+const later = () => new Promise(r => setTimeout(r, 30)), sheetsOf = () => up.files.flatMap(f => f.maps);
+async function take(list) {
+  if (!up) return; const el = $('#report'), bad = [], mine = up; el.innerHTML = '<p>Reading…</p>'; await later();
+  for (const f of [...list]) { try { const sheets = await FILES.read([f]); if (!sheets.length) throw new Error('No tables were found in this file.'); up.files = [...up.files.filter(x => x.name !== f.name), { name: f.name, maps: DATA.match(sheets) }]; up.opt = {}; } catch (e) { bad.push({ bad: true, sheet: f.name, text: e.message || 'The file could not be read.', rows: [] }); } }
+  if (up !== mine) return; up.failed = bad; await judge(true);
 }
-$('#upload').addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (e.target === $('#upload')) return $('#upload').close(); if (!a) return; if (a.dataset.a === 'close') $('#upload').close(); if (a.dataset.a === 'use' && checked) { $('#upload').close(); useData(checked, false); } if (a.dataset.a === 'template') { const d = SAMPLE.build(); save('pre-slot-template.xlsx', DATA.workbook(d, E.slotsFromSettings(E.BUILDING))); } });
-$('#upload').addEventListener('change', e => { if (e.target.id === 'file' && e.target.files.length) { take(e.target.files); } });
-for (const ev of ['dragover', 'dragleave', 'drop']) $('#upload').addEventListener(ev, e => { e.preventDefault(); const d = $('#drop'); if (d) d.classList.toggle('over', ev === 'dragover'); if (ev === 'drop' && e.dataTransfer.files.length) take(e.dataTransfer.files); });
+async function judge(first) {   // works everything out again, after new files or a correction
+  const maps = sheetsOf(); $('#report').classList.add('busy'); await later(); if (!up) return;
+  try { up.result = maps.length ? DATA.build(maps, up.files.length > 1 ? `Your ${up.files.length} files` : up.files[0].name, up.opt) : { data: null, issues: [], maps }; } catch (e) { up.result = { data: null, issues: [{ bad: true, sheet: 'File', text: 'This file could not be understood. Check the columns below.', rows: [] }], maps }; }
+  $('#report').classList.remove('busy'); drawReport(first);
+}
+const sure = m => { const s = DATA.SHEETS[m.kind]; return !m.kind || s.cols.every(([k, , need]) => m.col[k] == null ? !need || k !== 'id' && need === 2 && m.col.lwh != null : m.sure[k] !== false) && !(m.kind === 'Items' && m.col.l != null && !m.dimTold) && !(m.kind === 'Orders' && m.datesOpen); };
+const colName = (m, i) => m.titles[i] || `Column ${i < 26 ? String.fromCharCode(65 + i) : String.fromCharCode(64 + Math.floor(i / 26)) + String.fromCharCode(65 + i % 26)}`, written = d => { const t = new Date(d + 'T12:00:00Z'); return isNaN(t) ? d : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
+function drawReport(first) {
+  const { data, issues, summary: m } = up.result, all = [...(up.failed || []), ...issues], maps = sheetsOf(), used = maps.filter(x => x.kind), asks = maps.filter(x => x.kind && !sure(x)), shown = first ? null : [...document.querySelectorAll('#report details[data-m]')].map(d => [d.dataset.m, d.open]), was = new Map(shown || []);
+  $('#needs').hidden = up.files.length > 0; $('#drop').classList.toggle('slim', up.files.length > 0); $('#drop p').textContent = up.files.length ? 'Add another file' : 'Drop your files here, one or several';
+  const open = (x, i) => was.has(String(i)) ? was.get(String(i)) : !!x.kind && (!sure(x) || issues.some(q => q.bad && q.sheet === x.kind)) || !used.length;
+  $('#report').innerHTML = `${up.files.length ? `<p class="chips">${up.files.map((f, i) => `<span>${esc(f.name)}<button data-a="drop" data-i="${i}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join('')}</p>` : ''}
+    ${data ? `<div class="ready"><p><span class="ok">Ready.</span> ${plural(m.items, 'item')}, ${plural(m.orders, 'order')} with ${plural(m.lines, 'line')} over ${plural(m.days, 'day')}${m.slots ? `, ${plural(m.slots, 'slot')}` : m.located ? ', using the building set on this page' : ', with a building sized for them'}. ${m.located ? `${plural(m.located, 'item has', 'items have')} a current slot, so the plan is compared with today.` : 'No current slots, so the plan starts from an empty building.'}${asks.length ? ' Some columns were matched by a guess. Check them below.' : ''}</p><button class="btn primary" data-a="use">Use this data</button></div>` : up.files.length || up.failed && up.failed.length ? `<p><b>${maps.length ? 'One more thing is needed before this can be used.' : 'This could not be read.'}</b></p>` : ''}
+    ${all.length ? `<ul class="issues">${all.slice(0, 16).map(i => `<li class="${i.bad ? 'bad' : ''}"><em>${esc(i.sheet)}</em><span>${esc(i.text)}${i.rows.length ? ` ${i.rows.length > 1 ? 'Rows' : 'Row'} ${i.rows.slice(0, 6).join(', ')}${i.rows.length > 6 ? ` and ${fmt(i.rows.length - 6)} more` : ''}.` : ''}</span></li>`).join('')}</ul>` : ''}
+    ${maps.length ? `<h3 class="how">How your ${maps.length > 1 ? 'sheets were' : 'file was'} read</h3>${maps.map((x, i) => sheetPane(x, i, open(x, i))).join('')}` : ''}${up.result.codes ? codePane(up.result.codes) : ''}`;
+  if (first) $('#report').scrollIntoView({ block: 'nearest' });
+}
+function sheetPane(m, i, open) {
+  const spec = m.kind && DATA.SHEETS[m.kind], rows = Math.max(0, m.rows.length - m.head - 1), n = Object.keys(m.col).length, pick = (id, list, v) => `<select data-m="${i}" data-s="${id}">${list.map(([k, t]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const eg = (key, kind) => { const v = MATCH.some(m, key, 3).slice(0, kind === 'date' ? 1 : 3); if (!v.length) return ''; if (kind === 'date') { const d = MATCH.dayOf(v[0], m.dates); return `${esc(String(v[0]).slice(0, 22))} is ${d ? written(d) : 'not a date'}`; } return esc(v.map(x => String(x).slice(0, 26)).join(', ')); };
+  const cols = m.titles.map((t, c) => [c, esc(colName(m, c).slice(0, 40))]), line = ([key, title, need, kind]) => { const c = m.col[key], guess = c != null && m.sure[key] === false; return `<label class="${c == null ? need === 1 ? 'miss' : 'off' : guess ? 'guess' : ''}"><span>${title.replace(/ \((in|lb)\)/, '')}${need === 1 && c == null ? ' <em>needed</em>' : guess ? ' <em>please check</em>' : ''}</span><select data-m="${i}" data-k="${key}"><option value="">Not in my file</option>${cols.map(([k, t]) => `<option value="${k}" ${k === c ? 'selected' : ''}>${t}</option>`).join('')}</select><small>${c == null ? '' : eg(key, kind)}</small></label>`; };
+  const fields = spec ? MATCH.all(m.kind) : [], front = fields.filter(f => m.col[f[0]] != null || f[2] && !(f[2] === 2 && m.col.lwh != null)), rest = fields.filter(f => !front.includes(f));
+  return `<details class="sheet" data-m="${i}" ${open ? 'open' : ''}><summary>${esc(m.name)}<span>${m.kind ? `${m.kind}, ${plural(rows, 'row')}, ${plural(n, 'column')} matched` : 'Not used'}</span>${m.kind ? sure(m) ? '<i class="ok">✓</i>' : '<i class="ask">Check</i>' : ''}</summary>
+    <div class="bar"><label class="field">This is ${pick('kind', [['Items', 'the item list'], ['Orders', 'the order history'], ['Slots', 'the slot list'], ['', 'not used']], m.kind)}</label>${m.kind ? `<label class="field">Titles are in row <input type="number" min="0" max="50" value="${m.head + 1}" data-m="${i}" data-s="head"></label>` : ''}${m.kind === 'Items' || m.kind === 'Slots' && (m.col.w != null || m.col.h != null) ? `<label class="field">Sizes in ${pick('dim', Object.entries(MATCH.UNITS.dim), m.dim)}</label>` : ''}${m.kind === 'Items' && m.col.wt != null || m.kind === 'Slots' && m.col.maxW != null ? `<label class="field">Weights in ${pick('wt', Object.entries(MATCH.UNITS.wt), m.wt)}</label>` : ''}${m.kind === 'Orders' && m.col.date != null && m.slashed ? `<label class="field">Dates start with the ${pick('dates', [['month', 'month'], ['day', 'day']], m.dates)}</label>` : ''}</div>
+    ${spec ? `<div class="match">${front.map(line).join('')}</div>${rest.length ? `<details class="rest"><summary>${plural(rest.length, 'more column')} you can match</summary><div class="match">${rest.map(line).join('')}</div></details>` : ''}` : ''}</details>`;
+}
+// How a location code was cut up. Every part can be given another meaning.
+function codePane(c) {
+  const NAMES = { aisle: 'Aisle', bay: 'Bay', level: 'Level', pos: 'Position', side: 'Side', '': 'Not used' }, d = up.result.data, a = d && d.slots ? new Set(d.slots.map(s => s.aisle)).size : 0;
+  return `<div class="codes"><h3>How your location codes were read</h3><p class="lead">${esc(c.example)} is one of them.${a ? ` This gives ${plural(a, 'aisle')} with up to ${plural(d.slots.reduce((m, s) => Math.max(m, s.bay), 1), 'bay')} on each side.` : ''}${c.both ? ' Odd numbers stand on the left and even ones on the right.' : ''}</p><div class="parts">${c.roles.map((r, i) => `<label><b>${esc(c.samples[i].slice(0, 3).join(', '))}${c.samples[i].length > 3 ? '…' : ''}</b><select data-s="role" data-i="${i}">${Object.entries(NAMES).map(([k, t]) => `<option value="${k}" ${k === r ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}<label><span>The lowest bay number is</span><select data-s="flip"><option value="">next to packing</option><option value="1" ${up.opt.flip ? 'selected' : ''}>at the far end</option></select></label></div></div>`;
+}
+$('#upload').addEventListener('click', e => {
+  if (e.target === $('#upload')) return $('#upload').close(); const a = e.target.closest('[data-a]'); if (!a) return; const v = a.dataset.a;
+  if (v === 'close') $('#upload').close(); if (v === 'use' && up.result && up.result.data) { const d = up.result.data; $('#upload').close(); useData(d, false); }
+  if (v === 'drop') { up.files.splice(+a.dataset.i, 1); up.opt = {}; up.failed = []; judge(true); } if (v === 'template') save('pre-slot-template.xlsx', DATA.workbook(SAMPLE.build(), E.slotsFromSettings(E.BUILDING)));
+});
+$('#upload').addEventListener('close', () => { up = null; });   // lets go of large files
+$('#upload').addEventListener('change', e => {
+  const t = e.target, { m: at, k, s } = t.dataset; if (t.id === 'file') { if (t.files.length) take([...t.files]); t.value = ''; return; } if (!up) return;
+  if (s === 'role') { const c = up.result.codes, roles = [...c.roles], i = +t.dataset.i, old = roles.indexOf(t.value); if (old >= 0 && t.value) roles[old] = roles[i]; roles[i] = t.value; up.opt.roles = roles; return judge(); } if (s === 'flip') { up.opt.flip = !!t.value; return judge(); }
+  const m = at != null && sheetsOf()[at]; if (!m) return; const tidy = () => { m.sure = Object.fromEntries(Object.keys(m.col).map(x => [x, true])); };
+  if (k) { if (t.value === '') delete m.col[k]; else { for (const x in m.col) if (m.col[x] === +t.value) delete m.col[x]; m.col[k] = +t.value; } const { dim, wt } = m; MATCH.measure(m); if (m.set) { m.dim = dim; m.wt = wt; } tidy(); up.opt.roles = null; }
+  if (s === 'kind') { m.kind = t.value; m.col = {}; if (m.kind) MATCH.fill(m); up.opt = {}; } if (s === 'head') { MATCH.titled(m, Math.max(0, Math.min(50, +t.value || 0)) - 1); up.opt = {}; }
+  if (s === 'dim' || s === 'wt') { m[s] = t.value; m.set = m.dimTold = m.wtTold = true; } if (s === 'dates') { m.dates = t.value; m.datesOpen = false; } judge();
+});
+for (const ev of ['dragover', 'dragleave', 'drop']) $('#upload').addEventListener(ev, e => { e.preventDefault(); const d = $('#drop'); if (d) d.classList.toggle('over', ev === 'dragover'); if (ev === 'drop' && e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
+$('#openUpload').addEventListener('click', openUpload);
+// A file dropped anywhere on the page is meant for this dialog.
+addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); }); addEventListener('drop', e => { if (!e.dataTransfer.files.length || $('#upload').contains(e.target)) return; e.preventDefault(); if (!up) openUpload(); take([...e.dataTransfer.files]); });
+
 async function save(name, sheets) {
   const bytes = await XLSX_MIN.write(sheets);
   if (window.claude && window.claude.use) {   // opened inside Claude, where a page hands files over through this
@@ -6188,7 +6526,7 @@ function savePlan() {
   sheets.push({ name: 'Where to store it', headers: ['Item ID', 'Name', 'Family', 'Rack', 'Aisle', 'Bay', 'Side', 'Level', 'Position', 'Slot', 'Second slot', baseName() === 'Today' ? 'Slot today' : 'Slot in ABC plan', 'Moves', 'Picks a day', 'Units a day', 'Slot holds', 'Days of sales in it', 'Refills a day', 'Why there'], widths: [14, 34, 18, 22, 8, 8, 8, 8, 10, 14, 14, 14, 9, 12, 12, 12, 16, 14, 64], rows: I.map((it, s) => { const a = slotAt(1, s), q = a && plainId(a), f = S.facts[1][s]; return [it.id, it.name, it.family, a ? kindOf(a).name : 'No slot fits', ...(a ? [q.aisle, q.bay, q.side, q.level, q.pos, a.id, id(second(k.at, s))] : ['', '', '', '', '', '', '']), was(s), !p.free && moves(s) ? 'Yes' : '', r2(p.perItem[s][0]), r2(p.perItem[s][1]), f ? f.cap : '', f && isFinite(daysOf(s)) ? r2(daysOf(s)) : '', f ? r2(f.refill) : '', reason(s)]; }) });
   save('pre-slot-plan.xlsx', sheets);
 }
-$('#openUpload').addEventListener('click', openUpload); $('#savePlan').addEventListener('click', () => { if (S.look) savePlan(); });
+$('#savePlan').addEventListener('click', () => { if (S.look) savePlan(); });
 
 /* ---------- the tour ---------- */
 // Six stops that drive the page itself, with the numbers of whatever plan is on it.

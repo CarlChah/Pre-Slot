@@ -24,7 +24,8 @@ const XLSX_MIN = (() => {
     }
     return files;
   }
-  async function text(files, name) { const f = files[name]; if (!f) return null; return td.decode(f.method === 8 ? await inflate(f.data) : f.data); }
+  // Some systems write every tag with a prefix, as in <x:row>. It is dropped, so one set of patterns reads both.
+  async function text(files, name) { const f = files[name]; if (!f) return null; const s = td.decode(f.method === 8 ? await inflate(f.data) : f.data); return /<x:/.test(s.slice(0, 2000)) ? s.replace(/<(\/?)x:/g, '<$1') : s; }
   const colIdx = ref => { let n = 0; for (const ch of ref) { const c = ch.charCodeAt(0); if (c < 65 || c > 90) break; n = n * 26 + (c - 64); } return n - 1; };
   async function read(ab) {
     const files = await unzip(ab);
@@ -36,7 +37,7 @@ const XLSX_MIN = (() => {
     const out = {};
     const sheetTags = wbx.match(/<sheet\b[^>]*>/g) || [];
     for (const tag of sheetTags) {
-      const name = ent((/name="([^"]*)"/.exec(tag) || [])[1] || ''); const rid = (/r:id="([^"]+)"/.exec(tag) || [])[1];
+      const name = ent((/\bname="([^"]*)"/.exec(tag) || [])[1] || ''); const rid = (/\b\w+:id="([^"]+)"/.exec(tag) || [])[1];
       let target = relMap[rid] || ''; target = target.replace(/^\/?xl\//, '').replace(/^\//, '');
       const xml = await text(files, 'xl/' + target); if (!xml) continue;
       const rows = [];
@@ -50,7 +51,7 @@ const XLSX_MIN = (() => {
           if (t === 'inlineStr') { let s = ''; body.replace(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, (mm, x) => { s += x; return ''; }); v = ent(s); }
           else { const vm = /<v>([\s\S]*?)<\/v>/.exec(body); if (vm) { const raw = vm[1]; v = t === 's' ? ss[+raw] : t === 'str' || t === 'e' ? ent(raw) : t === 'b' ? raw === '1' : +raw; } }
           if (v === '' ) v = null;
-          if (r) cells[colIdx(r)] = v;
+          cells[r ? colIdx(r) : cells.length] = v;
         }
         const at = (/\br="(\d+)"/.exec(rm[1]) || [])[1]; rows[at ? at - 1 : rows.length] = cells;   // keep Excel's row numbers for the messages
       }
