@@ -123,3 +123,14 @@ test('the place for one item: every other slot named is legal and its cost is wh
 test('a building sized for the items has room for all of them, and is not twice too big', () => {
   const d = SAMPLE.build(); for (const n of [30, 300, 1200]) { const items = d.items.slice(0, n), orders = d.orders.map(o => ({ ...o, lines: o.lines.filter(l => l[0] < n) })).filter(o => o.lines.length), b = E.suggest(items, orders, E.BUILDING), slots = E.slotsFromSettings(b); assert.ok(slots.length >= n * 1.1); assert.ok(slots.length < Math.max(400, n * 2)); const p = W.plan({ data: { items, orders, slots: null }, building: b, rules: E.RULES, start: 'empty', ms: 200 }); assert.equal(p.unplaced.length, 0); }
 });
+test('a truck that refills from the pick aisle closes the bay, and racks filled from behind keep it out', () => {
+  const day = racks => { const items = SAMPLE.build(), b = { ...E.BUILDING, racks }, p = W.plan({ data: { ...items, slots: null }, building: b, rules: rules(), start: 'empty', ms: 800 }), l = W.look({ n: 0, manual: [] }); return [l.plan, l.simPlan]; };
+  const [front, sim] = day(Array(11).fill('pallet')), [back, sim2] = day(Array(11).fill('flow'));
+  assert.ok(front.blocked > 0 && sim.blocked > 0); assert.ok(front.blocked <= front.sec.wait); assert.equal(back.blocked, 0); assert.equal(sim2.blocked, 0);
+});
+test('families that should stay together end up in fewer aisles, the moves still save what they say, and it costs little', () => {
+  const data = SAMPLE.build(), run = keepFamilies => { const p = W.plan({ data, building: E.BUILDING, rules: rules({ keepFamilies }), start: 'today', ms: 4000 }), l = W.look({ n: p.steps.length, manual: [] }); return { p, l }; }, a = run(false).l.plan, { p, l } = run(true), b = l.plan;
+  assert.ok(b.familyAisles < a.familyAisles * .75, `${b.familyAisles} and ${a.familyAisles}`); assert.ok(b.total < a.total * 1.03, `${b.total} and ${a.total}`); assert.ok(b.total < l.today.total);
+  const { P } = tiny(12, { horizonDays: 400, keepFamilies: true }), start = E.fill(P, 'abc'), r = E.improve(P, start, { ms: 3000 }); let at = start, before = E.judge(P, at); valid(P, r.at);
+  for (const m of r.steps) { at = E.after(at, [m], 1); const now = E.judge(P, at); assert.ok(Math.abs(before.total - now.total - m.gain) < .05); before = now; }
+});

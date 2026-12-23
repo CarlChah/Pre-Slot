@@ -180,6 +180,25 @@ const DATA = (() => {
       { name: 'Slots', headers: titles('Slots'), rows: slots.map(s => [s.id, s.type, s.aisle, s.bay, s.side ? 'R' : 'L', s.level + 1, s.pos + 1, s.w, s.d, s.h, s.base, s.maxW, s.zone]) },
     ];
   }
-  return { SHEETS, WORD, match, build, check, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
+  // Items that have no sales yet: each comes with the item it should sell like, and how much of that in percent. Its order
+  // lines go to other orders of the same days, picked at random, so it does not look as if it is always bought with that item.
+  function withNew(data, added) {
+    if (!added.length) return data;
+    const rnd = E.random(23), items = [...data.items], orders = [...data.orders], byDay = new Map(), mine = new Set();
+    orders.forEach((o, i) => { if (!byDay.has(o.day)) byDay.set(o.day, []); byDay.get(o.day).push(i); });
+    for (const { item, like, pct } of added) {
+      const s = items.push({ ...data.items[like], alike: '', slot: '', slot2: '', ...item }) - 1;
+      for (const o of data.orders) for (const [t, qty] of o.lines) {
+        if (t !== like) continue; const list = byDay.get(o.day);
+        for (let n = Math.floor(pct / 100) + (rnd() < pct / 100 % 1 ? 1 : 0); n > 0; n--) {
+          let i = 0; for (let tries = 0; tries < 20; tries++) { i = list[Math.floor(rnd() * list.length)]; if (!orders[i].lines.some(l => l[0] === s)) break; }
+          if (!mine.has(i)) { mine.add(i); orders[i] = { ...orders[i], lines: orders[i].lines.map(l => [...l]) }; }
+          const again = orders[i].lines.find(l => l[0] === s); if (again) again[1] += qty; else orders[i].lines.push([s, qty]);
+        }
+      }
+    }
+    return { ...data, items, orders, added };
+  }
+  return { SHEETS, WORD, match, build, check, withNew, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;

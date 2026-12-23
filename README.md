@@ -15,9 +15,10 @@ Which slot should every item in a warehouse sit in, and which items are worth mo
 - **Re-slot a running warehouse.** Get a ranked move list. A slider shows what the first 10, 50 or 300 moves would save, what they cost and when they pay back. The list is cut into nights for the people and hours you have.
 - **Pre-slot an empty one.** Place every item from scratch and compare the result with the usual ABC plan, where fast movers simply go nearest packing.
 - **See where to store every item.** A searchable list gives each SKU its rack, aisle, bay, level and slot, with the reasons from your orders: how fast it sells, how heavy it is, what it is ordered with, and what the next best slot in every other kind of rack would cost. Download the whole list as Excel.
+- **Place an item before it sells.** Say what a new product will sell like and how much of that, and it gets a slot like any other.
 - **Change the racks.** Pick aisles and give them pallet rack, double-deep, pallet flow, case rack, carton flow, shelving or bins. Today keeps its racks and the new plan gets yours, so you see what the change is worth, what the racks cost and when they pay back. Or let the page look for the change that saves most.
 - **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down before your eyes, and trucks refill them. In 3D you can ride along behind a picker, and a heat map shows where the footsteps go.
-- **Choose the building, crew, goal and rules.** Aisles, bays, levels and slots of every rack; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; hazmat kept in its zone; time standards and wages.
+- **Choose the building, crew, goal and rules.** Aisles, bays, levels and slots of every rack; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; product families kept together, for orders that go straight to a store shelf; hazmat kept in its zone; time standards and wages.
 - **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs.
 - **Learn it in a few minutes.** "Show me around" is a hands-on walk through the page. Each of the ten stops points at one control, says what it is for and lets you try it, up to loading your own files.
 - **Compare plans.** Save several and read them side by side, or let the page try all five goals, or buildings with a few aisles changed.
@@ -45,7 +46,7 @@ Orders are grouped into the trips a picker walks. A plan is judged by the second
 | Walking | The length of every trip under the chosen routing rule |
 | Reaching | Extra time for picks below or above easy reach, doubled for heavy items |
 | Refilling | Trips to restock each slot, from how many units really fit in it and how that rack is loaded. Flow racks are loaded from an aisle behind them, which takes floor space |
-| Waiting | Time lost when two pickers need the same bay. In zone picking, the time people stand idle because another zone has more to do |
+| Waiting | Time lost when two pickers need the same bay, or when a truck is refilling it. Racks loaded from behind keep the trucks out of the way. In zone picking, the time people stand idle because another zone has more to do |
 | Passing | Zone picking only: taking a tote off the conveyor and putting it back |
 
 The optimizer tries single moves and swaps and always takes the one that saves the most after paying for the move. Every candidate is measured on the actual trips it changes, so items that are ordered together end up near each other without a separate rule. The walk is judged partly on what a slot adds to an ordinary trip, so the plan does not lean too hard on the trips it happened to see. A fast seller can also take a second slot beside its first when the saved refills are worth it. An empty building starts from an ABC plan and is then improved by a longer search. Size, weight, zone and lift-height limits are never broken.
@@ -57,6 +58,8 @@ The optimizer tries single moves and swaps and always takes the one that saves t
 - The sample distributor is made up. Its time standards and costs are planning assumptions you can change, not quotes.
 - Rack prices per bay and refill times are planning assumptions too. You can change them under Rules and costs.
 - An item can have one or two pick slots. The second is always next to the first, so the walk stays the same.
+- A new item's order lines are spread at random over the orders of the same days, because nobody knows yet what it will be bought with.
+- Keeping families together is a preference. An item may leave its family's aisle when staying would cost more than a few seconds for every pick.
 - Pickers walk a building with one front and one back cross-aisle.
 - Zones are cut once, around the plan you start from, and both plans use them. A zone plan is made for one crew size.
 
