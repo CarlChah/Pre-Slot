@@ -17,6 +17,7 @@ const DATA = (() => {
       ['fragile', 'Fragile', 0, 'yes', 'Yes for items that crush. They are picked late in the trip.', ['crushable']],
       ['alike', 'Look-alike group', 0, 'text', 'Items with the same group name are kept out of the same bay.', ['lookalike', 'look alike', 'similar group']],
       ['slot', 'Current slot', 0, 'text', 'Where it is today. Needed to compare with today and to get a move list.', ['slot', 'location', 'current location', 'bin', 'pick location', 'slot id']],
+      ['slot2', 'Second slot', 0, 'text', 'Only if the item has two slots side by side.', ['slot 2', 'location 2', 'second location', 'overflow slot']],
     ] },
     Orders: { title: 'Orders', need: true, about: 'One row per order line. Two weeks or more works best.', cols: [
       ['order', 'Order ID', 1, 'text', 'Lines with the same order ID ship together.', ['order', 'order no', 'order number', 'sales order']],
@@ -87,7 +88,7 @@ const DATA = (() => {
       if (!r.id) { say('Items', r.row, 'No item ID. The row was skipped.'); continue; } if (index.has(r.id)) { say('Items', r.row, 'The item ID appears twice. The first row was used.'); continue; }
       if (!(r.l > 0 && r.w > 0 && r.h > 0)) { say('Items', r.row, 'Length, width and height must be numbers above 0. The row was skipped.'); continue; } if (!(r.wt > 0)) { say('Items', r.row, 'Weight must be a number above 0. The row was skipped.'); continue; }
       const [l, w] = [Math.max(r.l, r.w), Math.min(r.l, r.w)]; index.set(r.id, items.length);
-      items.push({ id: r.id, name: r.name || r.id, family: r.family || 'All items', l, w, h: r.h, wt: r.wt, perPallet: r.perPallet > 0 ? Math.floor(r.perPallet) : 0, zone: r.zone || '', fragile: !!r.fragile, alike: r.alike || '', slot: r.slot || '' });
+      items.push({ id: r.id, name: r.name || r.id, family: r.family || 'All items', l, w, h: r.h, wt: r.wt, perPallet: r.perPallet > 0 ? Math.floor(r.perPallet) : 0, zone: r.zone || '', fragile: !!r.fragile, alike: r.alike || '', slot: r.slot || '', slot2: r.slot2 || '' });
     }
     const orders = new Map(); let lines = 0, noDate = 0;
     for (const r of or) {
@@ -123,7 +124,7 @@ const DATA = (() => {
   const titles = k => SHEETS[k].cols.map(c => c[1]);
   // A workbook in the upload format, filled with the data on the page, so it can be edited and loaded back.
   function workbook(data, slots) {
-    const itemRow = it => [it.id, it.name, it.family, it.l, it.w, it.h, it.wt, it.perPallet || '', it.zone, it.fragile ? 'Yes' : '', it.alike, it.slot];
+    const itemRow = it => [it.id, it.name, it.family, it.l, it.w, it.h, it.wt, it.perPallet || '', it.zone, it.fragile ? 'Yes' : '', it.alike, it.slot, it.slot2 || ''];
     return [
       { name: 'Read me', headers: ['Sheet', 'Column', 'Needed?', 'What to put there'], rows: Object.values(SHEETS).flatMap(s => [[s.title, '', s.need ? 'Yes' : 'Optional', s.about], ...s.cols.map(c => ['', c[1], c[2] ? 'Yes' : 'Optional', c[4]])]), widths: [12, 22, 11, 84] },
       { name: 'Items', headers: titles('Items'), rows: data.items.map(itemRow) },

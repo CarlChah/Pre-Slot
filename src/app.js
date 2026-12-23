@@ -60,12 +60,14 @@ function slotColor(l, side) {
   const i = side.i, s = S.who[i][l], pl = S.placing; if (pl && i === 1) return l === S.look.at[pl.item] ? '#ffffff' : pl.ok[l] ? '#338ced' : DIM; if (s < 0) return null; const f = S.facts[i][s];
   if (S.color === 'reach') return f.good ? REACH.good : f.heavy ? REACH.heavy : REACH.stretch;
   if (S.color === 'refill') return REFILLS[f.refill > 2 ? 4 : f.refill > 1 ? 3 : f.refill > .5 ? 2 : f.refill > .15 ? 1 : 0];
-  if (S.color === 'moves') return S.look.at[s] !== S.plan.base[s] || (i && second(S.look.at, s) === l) ? '#6aabf1' : DIM;
+  if (S.color === 'steps') return '#2f3338';
+  if (S.color === 'moves') return S.look.at[s] !== S.plan.base[s] || (i && second(S.look.at, s) === l && second(S.plan.base, s) !== l) ? '#6aabf1' : DIM;
   const r = S.lineRank[s]; return SPEEDS[r > .92 ? 4 : r > .78 ? 3 : r > .55 ? 2 : r > .25 ? 1 : 0];
 }
 const LEGENDS = {
   speed: `<span>Rarely <i class="ramp" style="width:80px;background:linear-gradient(90deg,${SPEEDS})"></i> often picked</span>`, refill: `<span>Rarely <i class="ramp" style="width:80px;background:linear-gradient(90deg,${REFILLS})"></i> twice a day or more</span>`,
-  reach: `<span><i style="background:${REACH.good}"></i>Easy reach</span><span><i style="background:${REACH.stretch}"></i>Bend or stretch</span><span><i style="background:${REACH.heavy}"></i>Heavy, out of reach</span>`, moves: `<span><i style="background:#6aabf1"></i>Moves</span><span><i style="background:${DIM}"></i>Stays</span>` };
+  reach: `<span><i style="background:${REACH.good}"></i>Easy reach</span><span><i style="background:${REACH.stretch}"></i>Bend or stretch</span><span><i style="background:${REACH.heavy}"></i>Heavy, out of reach</span>`, moves: `<span><i style="background:#6aabf1"></i>Moves</span><span><i style="background:${DIM}"></i>Stays</span>`,
+  steps: `<span>Few steps <i class="ramp" style="width:80px;background:linear-gradient(90deg,${VIEW2D.HEAT.slice(1)})"></i> many</span>` };
 const drawLegend = () => { $('#legend').innerHTML = LEGENDS[S.color] + '<span><i class="dot" style="background:#fff"></i>Picker</span><span><i class="dot" style="background:#dc3c3d"></i>Waiting</span><span><i style="background:#9887ef"></i>Refill truck</span>' + (S.plan && S.plan.zones ? '<span><i style="background:#d2ab78"></i>Tote</span>' : ''); };
 const clock = t => { const m = Math.floor((START_CLOCK + t) / 60), h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const endTime = () => S.look ? Math.max(S.look.simToday.end, S.look.simPlan.end) + 60 : 1;
@@ -74,7 +76,7 @@ function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (S.look && visible && !document.hidden) {
     if (S.playing && !S.dragging) { S.t += dt * S.speed; if (S.t >= endTime()) { S.t = endTime(); S.playing = false; drawPlay(); } }
-    const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.draw(sides(), S.t, { key: S.color + (S.placing ? 'p' + S.placing.item : ''), color: slotColor, select: s => marks(s.i) });
+    const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.draw(sides(), S.t, { key: S.color + (S.placing ? 'p' + S.placing.item : ''), color: slotColor, steps: S.color === 'steps', top: S.color === 'steps' ? Math.max(...[S.look.simToday, S.look.simPlan].map(s => VIEW2D.footsteps(S.B, s, s.steps ? s.steps.t : 0).top)) : 1, select: s => marks(s.i) });
     if (S.dim === '3d') drawLabels(); $('#clock').textContent = clock(S.t); if (!S.dragging) $('#time').value = S.t / endTime() * 1000;
   }
   requestAnimationFrame(frame);
@@ -83,7 +85,7 @@ function drawLabels() { const el = $('#labels'), v = sides(), stack = v.length =
 function marks(i) { const out = [], at = i ? S.look.at : S.plan.base; if (S.item != null) for (const l of [at[S.item], second(at, S.item)]) if (l >= 0) out.push([l, '#ffffff']); if (S.hover && S.hover.item >= 0 && S.hover.item !== S.item && at[S.hover.item] >= 0) out.push([at[S.hover.item], '#ecebe8']); return out; }
 function setDim(d) {
   if (d === '3d' && !views[1]) { try { views[1] = VIEW3D.create(c3); if (S.B) { c3.hidden = false; views[1].resize(); views[1].setBuilding(S.B); } } catch (e) { toast('This browser cannot show 3D.'); return; } }
-  S.dim = d; c2.hidden = d !== '2d'; c3.hidden = d !== '3d'; $('#cams').hidden = $('#labels').hidden = d !== '3d'; views[d === '3d' ? 1 : 0].resize(); press('#dim', d);
+  S.dim = d; if (d === '2d') unride(); else if (S.cam === 'ride') setCam('ride'); c2.hidden = d !== '2d'; c3.hidden = d !== '3d'; $('#cams').hidden = $('#labels').hidden = d !== '3d'; views[d === '3d' ? 1 : 0].resize(); press('#dim', d);
 }
 new ResizeObserver(() => { const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.resize(); }).observe(stage);
 const press = (id, v) => document.querySelectorAll(id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
@@ -172,7 +174,7 @@ $('#pop').addEventListener('click', e => {
   const d = e.target.closest('[data-do]'); if (!d) return; if (d.dataset.do === 'upload') { closePop(); openUpload(); } if (d.dataset.do === 'sample') { closePop(); useData(SAMPLE.build(), true); } if (d.dataset.do === 'defaults') { S.rules = copy(E.RULES); drawPop(); replan(true); }
 });
 document.addEventListener('pointerdown', e => { if (open && !e.target.closest('#pop, #setup')) closePop(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (open) closePop(); else if (S.placing) { S.placing = null; drawCard(); } else if (S.item != null) { S.item = null; drawCard(); } } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#upload').open) { if (open) closePop(); else if (stopNo >= 0) endTour(); else if (S.placing) { S.placing = null; drawCard(); } else if (S.item != null) { S.item = null; drawCard(); } } });
 addEventListener('resize', () => { if (open) drawPop(); });
 
 /* ---------- results ---------- */
@@ -289,9 +291,9 @@ $('#tab').addEventListener('click', e => { const h = e.target.closest('[data-n]'
 $('#tab').addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; drawTab(); const q = $('#q'); q.focus(); q.setSelectionRange(S.q.length, S.q.length); } });
 const float = document.createElement('div'); float.className = 'tip'; float.id = 'float'; float.hidden = true; document.body.append(float);
 document.addEventListener('pointermove', e => { const t = e.target.closest && e.target.closest('[data-tip]'); float.hidden = !t; if (t) { float.textContent = t.dataset.tip; float.style.left = Math.min(innerWidth - float.offsetWidth - 8, e.clientX + 14) + 'px'; float.style.top = e.clientY - float.offsetHeight - 10 + 'px'; } });
-function drawFoot() { const p = S.plan, m = p.notes.find(n => n.kind === 'misfits'), h = p.notes.find(n => n.kind === 'homeless'); $('#foot').textContent = `${p.unseen ? `Results are measured on ${p.check.map(dayName).join(', ')}, days the plan was not made from.` : 'There are too few days of orders to check the plan on unseen days, so results may look a little better than they will be.'}${m ? ` ${plural(m.n, 'item breaks', 'items break')} a size, weight or zone rule today.` : ''}${h && h.n ? ` ${plural(h.n, 'item')} had no slot in this building and got the best free one.` : ''}${p.unplaced.length ? ` ${plural(p.unplaced.length, 'item')} fit no free slot and are left out.` : ''} ${p.zones && S.rules.pickers > p.zones.n ? `There are only ${p.zones.n} aisles, so ${p.zones.n} of the ${S.rules.pickers} pickers have a zone. ` : ''}These are estimates from the time standards under Rules and costs. Your data stays in this browser.`; }
+function drawFoot() { const p = S.plan, m = p.notes.find(n => n.kind === 'misfits'), h = p.notes.find(n => n.kind === 'homeless'), two = p.notes.find(n => n.kind === 'apart'); $('#foot').textContent = `${p.unseen ? `Results are measured on ${p.check.map(dayName).join(', ')}, days the plan was not made from.` : 'There are too few days of orders to check the plan on unseen days, so results may look a little better than they will be.'}${m ? ` ${plural(m.n, 'item breaks', 'items break')} a size, weight or zone rule today.` : ''}${h && h.n ? ` ${plural(h.n, 'item')} had no slot in this building and got the best free one.` : ''}${two ? ` ${plural(two.n, 'second slot is', 'second slots are')} not beside the first and ${two.n === 1 ? 'was' : 'were'} left out.` : ''}${p.unplaced.length ? ` ${plural(p.unplaced.length, 'item')} fit no free slot and are left out.` : ''}${p.finished ? '' : ' The search reached its time limit, so a few smaller moves may be missing.'} ${p.zones && S.rules.pickers > p.zones.n ? `There are only ${p.zones.n} aisles, so ${p.zones.n} of the ${S.rules.pickers} pickers have a zone. ` : ''}These are estimates from the time standards under Rules and costs. Your data stays in this browser.`; }
 function drawDays() { $('#day').innerHTML = S.plan.days.map(d => `<option value="${esc(d)}" ${d === S.day ? 'selected' : ''}>${esc(dayName(d))}${S.plan.unseen && S.plan.check.includes(d) ? ' (check day)' : ''}</option>`).join(''); }
-function drawAll() { drawAmount(); drawTiles(); drawTabs(); drawTab(); drawCard(); drawFoot(); drawLegend(); }
+function drawAll() { drawAmount(); drawTiles(); drawTabs(); drawTab(); drawCard(); drawFoot(); drawLegend(); drawTour(); }
 let toastTimer = 0; function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 5200); }
 function working(t) { $('#working').hidden = !t; if (t) $('#working').textContent = t; $('#savePlan').disabled = !!t; }
 
@@ -328,9 +330,34 @@ function savePlan() {
 }
 $('#openUpload').addEventListener('click', openUpload); $('#savePlan').addEventListener('click', () => { if (S.look) savePlan(); });
 
+/* ---------- the tour ---------- */
+// Six stops that drive the page itself, with the numbers of whatever plan is on it.
+let stopNo = -1;
+// Riding along is only pleasant at a walking pace, so it slows the clock and puts it back afterwards.
+let pace = 0;
+function setCam(v) { S.cam = v; press('#cams', v); if (views[1]) views[1].view(v); if (v === 'ride') { if (S.speed > 5) { pace = S.speed; setSpeed(5); } } else unride(); }
+function unride() { if (pace) { if (S.speed === 5) setSpeed(pace); pace = 0; } }
+const setColor = c => { S.color = c; $('#color').value = c; drawLegend(); }, setSpeed = v => { S.speed = v; $('#speed').value = v; }, setTab = t => { S.tab = t; drawTabs(); drawTab(); }, play = t => { if (t != null) S.t = t; S.playing = true; drawPlay(); };
+const TOUR = [
+  { go() { setShow(innerWidth < 700 ? 'plan' : 'both'); setDim('2d'); setColor('speed'); setSpeed(60); play(600); }, text: () => ['One building, two plans', `Every square is a slot, and the brighter it is, the more often it is picked. ${plural(S.plan.zones ? S.plan.zones.n : S.rules.pickers, 'picker')} work ${S.show === 'both' ? `the same orders on both sides: ${S.start === 'today' ? "today's slots" : 'a simple ABC plan'} and the new plan.` : `the orders of one day on the new plan. Tap "${baseName()}" to see the same day before.`}`] },
+  { go() { setDim('2d'); setColor('steps'); setSpeed(600); play(0); }, text: () => { const a = S.look.today, b = S.look.plan, x = a.walkFeet / a.lines, y = b.walkFeet / b.lines; return ['Watch the footsteps build up', `The floor glows where people walk most. In the new plan a picker walks ${fmt(y)} feet for each line, against ${fmt(x)} ${S.start === 'today' ? 'today' : 'with ABC'}.`]; } },
+  { go() { setColor('speed'); setSpeed(60); setDim('3d'); setCam('ride'); play(5400); }, text: () => ['Stand in the aisle', S.show === 'both' ? 'You are walking behind one picker on each plan. They walk, reach and wait for each other while trucks refill the slots.' : 'You are walking behind one picker. People walk, reach and wait for each other while trucks refill the slots.'] },
+  { go() { setDim('2d'); setColor('moves'); setSpeed(60); setTab('moves'); if (!S.plan.free) { S.n = shiftMoves(); refresh(); } }, at: '#amount', text: () => { if (S.plan.free) return ['Where everything goes', 'The put-away list below says which slot each item goes in, in aisle order.']; const v = savings(); return ['Start with the moves that matter', `The list is ranked by what each move saves. ${plural(S.n, 'move')}, about one shift of work, ${v.year > 0 ? `already save ${money(Math.round(v.year / 100) * 100)} a year` : 'are a start'}. Drag the slider to do more or less.`]; } },
+  { go() { if (!S.plan.free) { S.n = S.plan.steps.length; refresh(); } setColor('speed'); setTab('busy'); }, at: '.panel', text: () => ['See when it breaks', 'This runs busier and busier days on both plans, to find the most orders the crew can finish in a shift and the people a peak needs.'] },
+  { go() { setTab('moves'); scrollTo({ top: 0, behavior: 'smooth' }); }, text: () => ['Now try your own', 'Change the building, the goal, the crew or the rules along the top and everything is worked out again. "Use my data" takes an Excel or CSV file, which stays in your browser.'] },
+];
+function drawTour() {
+  const el = $('#tour'); el.hidden = stopNo < 0; document.body.classList.toggle('touring', stopNo >= 0); if (stopNo < 0 || !S.look) return; const [h, p] = TOUR[stopNo].text(), had = el.contains(document.activeElement);
+  el.innerHTML = `<button class="x" data-t="end" aria-label="Close the tour">×</button><h2>${h}</h2><p>${p}</p><div><span>${stopNo + 1} of ${TOUR.length}</span>${stopNo ? '<button class="btn small" data-t="back">Back</button>' : ''}<button class="btn small primary" data-t="${stopNo === TOUR.length - 1 ? 'end' : 'next'}">${stopNo === TOUR.length - 1 ? 'Done' : 'Next'}</button></div>`; if (had) el.querySelector('.primary').focus({ preventScroll: true });
+}
+function goTo(i) { const s = TOUR[i]; if (!s) { stopNo = -1; drawTour(); return; } if (!S.look || busy) return; closePop(); S.item = null; S.placing = null; drawCard(); stopNo = i; s.go(); drawTour(); (s.at ? $(s.at) : $('.live')).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: s.at ? 'start' : 'center' }); }
+function endTour() { stopNo = -1; drawTour(); setDim('2d'); setColor('speed'); setSpeed(60); if (S.plan && !S.plan.free && S.n !== S.plan.steps.length) { S.n = S.plan.steps.length; refresh(); } $('#openTour').focus({ preventScroll: true }); }
+$('#openTour').addEventListener('click', () => { goTo(0); const b = $('#tour .primary'); if (b) b.focus({ preventScroll: true }); });
+$('#tour').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'end') endTour(); else goTo(stopNo + (b.dataset.t === 'next' ? 1 : -1)); });
+
 /* ---------- live view controls ---------- */
 const seg = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { press(id, b.dataset.v); f(b.dataset.v); } });
-const setShow = v => { S.show = v; press('#show', v); stage.classList.toggle('pair', v === 'both'); }; seg('#show', setShow); seg('#dim', setDim); seg('#cams', v => { S.cam = v; views[1].view(v); }); $('#cams button').setAttribute('aria-pressed', 'true');
+const setShow = v => { S.show = v; press('#show', v); stage.classList.toggle('pair', v === 'both'); }; seg('#show', setShow); seg('#dim', setDim); seg('#cams', setCam); $('#cams button').setAttribute('aria-pressed', 'true');
 $('#color').addEventListener('change', e => { S.color = e.target.value; drawLegend(); }); $('#speed').value = S.speed; $('#speed').addEventListener('change', e => { S.speed = +e.target.value; }); $('#day').addEventListener('change', e => { S.day = e.target.value; S.t = 600; refresh(); });
 $('#play').addEventListener('click', () => { S.playing = !S.playing; if (S.playing && S.t >= endTime() - 1) S.t = 0; drawPlay(); });
 $('#time').addEventListener('input', e => { S.dragging = true; S.t = e.target.value / 1000 * endTime(); }); $('#time').addEventListener('change', () => { S.dragging = false; });

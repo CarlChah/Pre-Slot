@@ -7,16 +7,17 @@ const PRESLOT_WORKER = (() => {
   const each = (at, f) => { for (let s = 0; s < at.length / 2; s++) f(at[s], s); };   // the main slot of every item
   // Orders as they would be with more or less demand per family: lines are dropped or doubled up at random.
   function outlook(orders, items, growth, volume = 100) {
+    const given = orders;
     if (volume !== 100) {   // more or fewer orders of the same kind, mixed into each day
       const rnd = E.random(5), list = []; orders.forEach(o => { let n = Math.floor(volume / 100) + (rnd() < volume / 100 % 1 ? 1 : 0); while (n--) list.push([o.day, rnd(), o]); });
       const order = new Map([...new Set(orders.map(o => o.day))].map((d, i) => [d, i])); orders = list.sort((a, b) => order.get(a[0]) - order.get(b[0]) || a[1] - b[1]).map(x => x[2]);
     }
-    if (!growth || !Object.values(growth).some(g => g !== 0)) return orders;
+    if (!growth || !Object.values(growth).some(g => g !== 0)) return orders.length ? orders : given;
     const rnd = E.random(11), out = orders.map(o => ({ day: o.day, lines: [] })), byDay = new Map(); out.forEach((o, i) => { if (!byDay.has(o.day)) byDay.set(o.day, []); byDay.get(o.day).push(i); });
     orders.forEach((o, i) => { for (const ln of o.lines) { let f = 1 + (growth[items[ln[0]].family] || 0) / 100; for (let first = true; f > 0; f--, first = false) if (rnd() < f) { const list = byDay.get(o.day); out[first ? i : list[Math.floor(rnd() * list.length)]].lines.push(ln); } } });
-    return out.filter(o => o.lines.length);
+    const kept = out.filter(o => o.lines.length); return kept.length ? kept : given;   // never plan for no orders at all
   }
-  function plan({ data, building, rules, start, growth, volume, locked, ms }, progress) {
+  function plan({ data, building, rules, start, growth, volume, locked, ms, prior }, progress) {
     const slots = data.slots || E.slotsFromSettings(building), B = E.building(slots, building.depot), orders = outlook(data.orders, data.items, growth, volume);
     const days = [...new Set(orders.map(o => o.day))].sort(), nCheck = days.length >= 4 ? Math.max(1, Math.min(3, Math.floor(days.length / 4))) : 0, cut = days[days.length - nCheck];
     const past = nCheck ? orders.filter(o => o.day < cut) : orders, check = nCheck ? orders.filter(o => o.day >= cut) : orders;
@@ -26,6 +27,7 @@ const PRESLOT_WORKER = (() => {
     if (start === 'today') {
       const nI = data.items.length; base = new Int32Array(2 * nI).fill(-1); data.items.forEach((it, s) => { if (it.slot && at.has(it.slot)) base[s] = at.get(it.slot); });
       const seen = new Set(); each(base, (l, s) => { if (l < 0) return; if (seen.has(l)) base[s] = -1; else seen.add(l); });
+      let apart = 0; data.items.forEach((it, s) => { if (!it.slot2 || base[s] < 0) return; const l = at.get(it.slot2); if (l != null && !seen.has(l) && B.beside[base[s]].includes(l)) { base[nI + s] = l; seen.add(l); } else apart++; }); if (apart) notes.push({ kind: 'apart', n: apart });   // a second slot counts when it is right beside the first
       const homeless = []; each(base, (l, s) => { if (l < 0 && P.lines[s] + Q.lines[s] > 0) homeless.push(s); });
       if (homeless.length) {   // items without a slot get the best free one, so both plans carry the same work
         const used = new Set(base), near = E.access(P);
@@ -36,8 +38,8 @@ const PRESLOT_WORKER = (() => {
       if (misfits.length) notes.push({ kind: 'misfits', n: misfits.length, items: misfits.slice(0, 200) });
     } else { base = E.fill(P, 'abc'); each(base, (l, s) => { if (l < 0) unplaced.push(s); }); }
     E.useZones(P, base); E.useZones(Q, null, P);
-    const free = start !== 'today', from = base, lock = new Set(locked || []);
-    const r = E.improve(P, from, { free, locked: lock, ms: ms || 9000, tries: 16, annealMs: free ? 2500 : 0, progress });
+    const free = start !== 'today', from = base, lock = new Set(locked || []), big = Math.max(1, Math.min(3, data.items.length / 3500));   // large files get more time
+    const r = E.improve(P, from, { free, locked: lock, prior, ms: ms || big * 9000, tries: 16, annealMs: free ? big * 2500 : 0, progress });
     steps = free ? [] : r.steps;
     W = { B, P, Q, orders, slots, base, steps, best: free ? r.at : null, days, check: [...new Set(check.map(o => o.day))], free };
     const jb = E.judge(Q, base), curve = [];

@@ -54,7 +54,7 @@ const SAMPLE = (() => {
     // Where things are today: slotted by the sales of six months ago, with some items put wherever there was room.
     const slots = E.slotsFromSettings(buildingSettings), B = E.building(slots, buildingSettings.depot), P = E.problem(B, items, orders, E.RULES);
     const old = pullThen.map(v => v * (rnd() < .2 ? .02 + rnd() * .3 : 1)), scale = P.totalLines / old.reduce((a, b) => a + b, 0), at = E.fill(P, 'today', Float64Array.from(old, v => v * scale));
-    items.forEach((it, s) => { it.slot = at[s] >= 0 ? slots[at[s]].id : ''; });
+    items.forEach((it, s) => { it.slot = at[s] >= 0 ? slots[at[s]].id : ''; it.slot2 = ''; });
     return { name: 'Sample distributor', items, orders, slots: null };
   }
   // What a season does to this distributor: order volume in percent, and the change in demand by family in percent.

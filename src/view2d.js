@@ -14,11 +14,28 @@ const VIEW2D = (() => {
   };
   // Where the totes are on the conveyor at time t. A tote is on the list from one zone to the next, or while it waits in line.
   function totes(sim, t) { const b = sim.belt, out = []; let lo = 0, hi = b.length / 4; while (lo < hi) { const m = lo + hi >> 1; if (b[m * 4] <= t) lo = m + 1; else hi = m; } for (let j = lo - 1; j >= 0 && j > lo - 400; j--) if (b[j * 4 + 2] > t) out.push(b[j * 4 + 1] + (b[j * 4 + 3] - b[j * 4 + 1]) * (t - b[j * 4]) / (b[j * 4 + 2] - b[j * 4])); return out; }
+  // Footsteps: how often people have walked each bay of each aisle, and each stretch of the two cross-aisles, up to time t.
+  const HEAT = ['#2b1a12', '#5a2c14', '#96431a', '#d4601f', '#f58a4b', '#fdc49a', '#fff0e2'], heat = f => HEAT[Math.min(HEAT.length - 1, Math.floor(Math.sqrt(Math.max(0, f)) * HEAT.length))];
+  function floorCells(B) {   // [middle x, middle y, width, length] in feet
+    const A = B.aisles, out = []; A.forEach(a => { for (let b = 0; b < B.bays; b++) out.push([a.x, b * 8 + 4, a.width - 1, 8]); }); for (const y of [-7, B.length + 7]) for (let k = 0; k + 1 < A.length; k++) out.push([(A[k].x + A[k + 1].x) / 2, y, A[k + 1].x - A[k].x, 5]); return out;
+  }
+  function footsteps(B, sim, t) {
+    if (!sim.steps) {
+      const A = B.aisles, nB = B.nBays, list = [], span = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)), at = new Map(A.map((a, i) => [Math.round(a.x * 100), i]));
+      for (const p of sim.paths) for (let i = 4; i < p.length; i += 4) {
+        const t1 = p[i], x0 = Math.min(p[i - 3], p[i + 1]), x1 = Math.max(p[i - 3], p[i + 1]), y0 = Math.min(p[i - 2], p[i + 2]), y1 = Math.max(p[i - 2], p[i + 2]);
+        if (y1 - y0 > .01 && x1 - x0 < .01) { const a = at.get(Math.round(x0 * 100)); if (a != null) for (let b = Math.max(0, Math.floor(y0 / 8)); b < B.bays && b * 8 < y1; b++) list.push([t1, a * B.bays + b, span(y0, y1, b * 8, b * 8 + 8) / 8]); }
+        else if (x1 - x0 > .01) for (let k = 0; k + 1 < A.length; k++) { const s = span(x0, x1, A[k].x, A[k + 1].x); if (s > 0) list.push([t1, nB + (y0 > 0 ? A.length - 1 : 0) + k, s / (A[k + 1].x - A[k].x)]); }
+      }
+      list.sort((a, b) => a[0] - b[0]); const all = new Float32Array(nB + 2 * (A.length - 1)); for (const [, c, v] of list) all[c] += v; sim.steps = { list, all, now: new Float32Array(all.length), i: 0, t: 0, top: all.reduce((a, v, c) => c < nB ? Math.max(a, v) : a, 1) };   // the cross-aisles are always busiest, so they do not set the scale
+    }
+    const s = sim.steps; if (t < s.t) { s.now.fill(0); s.i = 0; } while (s.i < s.list.length && s.list[s.i][0] <= t) { const [, c, v] = s.list[s.i++]; s.now[c] += v; } s.t = t; return s;
+  }
   function create(canvas) {
-    const g = canvas.getContext('2d'); let B = null, R = null, base = [], frames = [], W = 0, H = 0, dpr = 1, key = '';
+    const g = canvas.getContext('2d'); let B = null, R = null, cells = null, base = [], frames = [], W = 0, H = 0, dpr = 1, key = '';
     const FOOT = 21, BACK = 14;   // room for packing in front and the reserve behind
     function resize() { const r = canvas.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); key = ''; }
-    function setBuilding(b) { B = b; R = footprint(b); key = ''; }
+    function setBuilding(b) { B = b; R = footprint(b); cells = null; key = ''; }
     function layout(n) {
       const stack = W < 700 && n === 2, cols = stack ? 1 : n, rows = stack ? 2 : 1, gap = 14, w = (W - gap * (cols - 1)) / cols, h = (H - gap * (rows - 1)) / rows, head = 30;
       frames = Array.from({ length: n }, (_, i) => { const bx = (i % cols) * (w + gap), by = (cols === 1 ? i : 0) * (h + gap), k = Math.min((w - 12) / (B.width + 8), (h - head - 4) / (B.length + FOOT + BACK + 14)); return { bx, by, w, h, k, ox: bx + (w - B.width * k) / 2, oy: by + head + (BACK + 7) * k + Math.max(0, (h - head - 4 - (B.length + FOOT + BACK + 14) * k) / 2) }; });
@@ -51,6 +68,7 @@ const VIEW2D = (() => {
       sides.forEach((s, i) => {
         const f = frames[i], sim = s.sim; g.drawImage(base[i], f.bx, f.by, f.w, f.h);
         g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = s.color; g.beginPath(); g.arc(f.bx + 17, f.by + 17, 5, 0, 7); g.fill(); g.fillStyle = INK; g.font = '600 15px "IBM Plex Sans", sans-serif'; g.fillText(s.title, f.bx + 29, f.by + 17.5); g.textAlign = 'right'; g.font = '500 13px "IBM Plex Sans", sans-serif'; g.fillStyle = '#c4c3bf'; g.fillText(s.value, f.bx + f.w - 14, f.by + 17.5);
+        if (o.steps) { const v = footsteps(B, sim, t).now, top = o.top; cells = cells || floorCells(B); cells.forEach(([cx, cy, cw, ch], c) => { if (v[c] < .5) return; g.fillStyle = heat(v[c] / top); g.fillRect(X(f, cx - cw / 2), Y(f, cy + ch / 2), cw * f.k + .4, ch * f.k + .4); }); }
         if (o.select != null) for (const [l, col] of o.select(s)) { g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(X(f, R[l * 4]) - 2, Y(f, R[l * 4 + 1] + R[l * 4 + 3]) - 2, R[l * 4 + 2] * f.k + 4, R[l * 4 + 3] * f.k + 4); }
         if (!sim || o.quiet) return;
         const r = Math.max(2.6, Math.min(6, f.k * 1.5)); s.hints = s.hints || [];
@@ -72,5 +90,5 @@ const VIEW2D = (() => {
     }
     return { resize, setBuilding, draw, pick };
   }
-  return { create, at, footprint, totes };
+  return { create, at, footprint, totes, footsteps, floorCells, heat, HEAT };
 })();
