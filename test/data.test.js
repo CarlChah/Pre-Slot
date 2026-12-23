@@ -66,3 +66,15 @@ test('a new item borrows the sales of another one, spread over other orders, and
   assert.equal(JSON.stringify(base.orders), was); assert.equal(D.withNew(base, []), base);
   const p = require('../src/worker.js').plan({ data: d, building: require('../src/engine.js').BUILDING, rules: require('../src/engine.js').RULES, start: 'today', ms: 500 }); assert.ok(p.base[n] >= 0 && p.base[n + 1] >= 0);
 });
+test('column names in French, German and Spanish, and what online shops call them', () => {
+  const read = (name, titles) => { const m = require('../src/match.js').sheet({ name, rows: [titles, titles.map(() => '1')] }, 0); return [m.kind, Object.fromEntries(Object.entries(m.col).map(([k, i]) => [k, i]))]; };
+  const items = ['id', 'name', 'family', 'l', 'w', 'h', 'wt', 'slot'], orders = ['order', 'date', 'id', 'qty'], as = keys => Object.fromEntries(keys.map((k, i) => [k, i]));
+  for (const t of [['Code article', 'Désignation', 'Famille', 'Longueur (cm)', 'Largeur (cm)', 'Hauteur (cm)', 'Poids (kg)', 'Emplacement'], ['Artikelnummer', 'Bezeichnung', 'Warengruppe', 'Länge mm', 'Breite mm', 'Höhe mm', 'Gewicht g', 'Lagerplatz'], ['Código', 'Descripción', 'Familia', 'Largo', 'Ancho', 'Alto', 'Peso', 'Ubicación'], ['Product code', 'Description', 'Department', 'Length cm', 'Width cm', 'Height cm', 'Weight g', 'Bin location']]) assert.deepEqual(read('Sheet1', t), ['Items', as(items)], t.join());
+  for (const t of [['N° commande', "Date d'expédition", 'Code article', 'Qté'], ['Auftragsnr.', 'Lieferdatum', 'Artikelnr.', 'Menge'], ['Número de pedido', 'Fecha', 'Artículo', 'Cantidad'], ['Order no', 'Ship date', 'Product code', 'Pcs']]) assert.deepEqual(read('Sheet1', t), ['Orders', as(orders)], t.join());
+});
+test('location codes with a letter for the aisle, and left and right inside', () => {
+  const M = require('../src/match.js'), all = f => ['A', 'B', 'C', 'D', 'E'].flatMap(a => Array.from({ length: 20 }, (_, b) => ['L', 'R'].flatMap(s => [1, 2, 3].flatMap(l => [1, 2].map(p => f(a, String(b + 1).padStart(2, '0'), s, l, p))))).flat());
+  const read = (ids, one) => { const c = M.codes(ids); return M.places(ids, c)[ids.indexOf(one)]; }; assert.deepEqual(read(all((a, b, s, l, p) => `${a}${b}.${s}${l}.${p}`), 'B07.R3.2'), { aisle: 'B', bay: 7, side: 2, level: 3, pos: 2 });
+  assert.deepEqual(read(all((a, b, s, l, p) => p === 1 ? `${a}-${b}-${s}-${l}` : '').filter(Boolean), 'C-12-L-2'), { aisle: 'C', bay: 12, side: 1, level: 2, pos: 1 });
+  assert.deepEqual(read(['A1', 'A2', 'B1'].flatMap(a => Array.from({ length: 30 }, (_, b) => [1, 2, 3].map(l => `${a}-${String(b + 1).padStart(2, '0')}-${l}`)).flat()), 'A2-05-2').aisle, 'A2');   // zone and aisle stay one name
+});
