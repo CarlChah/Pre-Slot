@@ -4,6 +4,7 @@ const PRESLOT_WORKER = (() => {
   const E = typeof PRESLOT !== 'undefined' ? PRESLOT : require('./engine.js');
   const MAX_TRIPS = 1200;
   let W = null;
+  const each = (at, f) => { for (let s = 0; s < at.length / 2; s++) f(at[s], s); };   // the main slot of every item
   // Orders as they would be with more or less demand per family: lines are dropped or doubled up at random.
   function outlook(orders, items, growth) {
     if (!growth || !Object.values(growth).some(g => g !== 0)) return orders;
@@ -19,19 +20,19 @@ const PRESLOT_WORKER = (() => {
     const at = new Map(slots.map((s, i) => [s.id, i])), notes = [];
     let base, steps, unplaced = [];
     if (start === 'today') {
-      base = Int32Array.from(data.items, it => it.slot && at.has(it.slot) ? at.get(it.slot) : -1);
-      const seen = new Set(); base.forEach((l, s) => { if (l < 0) return; if (seen.has(l)) base[s] = -1; else seen.add(l); });
-      const homeless = []; base.forEach((l, s) => { if (l < 0 && P.lines[s] + Q.lines[s] > 0) homeless.push(s); });
+      const nI = data.items.length; base = new Int32Array(2 * nI).fill(-1); data.items.forEach((it, s) => { if (it.slot && at.has(it.slot)) base[s] = at.get(it.slot); });
+      const seen = new Set(); each(base, (l, s) => { if (l < 0) return; if (seen.has(l)) base[s] = -1; else seen.add(l); });
+      const homeless = []; each(base, (l, s) => { if (l < 0 && P.lines[s] + Q.lines[s] > 0) homeless.push(s); });
       if (homeless.length) {   // items without a slot get the best free one, so both plans carry the same work
         const used = new Set(base), near = E.access(P);
         for (const s of homeless.sort((a, b) => P.lines[b] - P.lines[a])) { let best = -1, bc = Infinity; for (let l = 0; l < slots.length; l++) if (!used.has(l) && E.fits(P, s, l)) { const c = P.lines[s] * near[l] * .25 + E.reachSec(P, s, l) + E.refillSec(P, s, l); if (c < bc) { bc = c; best = l; } } if (best >= 0) { base[s] = best; used.add(best); } else unplaced.push(s); }
         notes.push({ kind: 'homeless', n: homeless.length - unplaced.length });
       }
-      const misfits = []; base.forEach((l, s) => { if (l >= 0 && !E.fits(P, s, l)) misfits.push(s); });
+      const misfits = []; each(base, (l, s) => { if (l >= 0 && !E.fits(P, s, l)) misfits.push(s); });
       if (misfits.length) notes.push({ kind: 'misfits', n: misfits.length, items: misfits.slice(0, 200) });
-    } else { base = E.fill(P, 'abc'); base.forEach((l, s) => { if (l < 0) unplaced.push(s); }); }
-    const free = start !== 'today', from = free ? E.fill(P, 'smart') : base, lock = new Set(locked || []);
-    const r = E.improve(P, from, { free, locked: lock, ms: ms || 9000, tries: 16, progress });
+    } else { base = E.fill(P, 'abc'); each(base, (l, s) => { if (l < 0) unplaced.push(s); }); }
+    const free = start !== 'today', from = base, lock = new Set(locked || []);
+    const r = E.improve(P, from, { free, locked: lock, ms: ms || 9000, tries: 16, annealMs: free ? 2500 : 0, progress });
     steps = free ? [] : r.steps;
     W = { B, P, Q, orders, slots, base, steps, best: free ? r.at : null, days, check: [...new Set(check.map(o => o.day))], free };
     const jb = E.judge(Q, base), curve = [];
@@ -41,18 +42,15 @@ const PRESLOT_WORKER = (() => {
   }
   function look({ n, manual, day }) {
     const { P, Q, base, steps, best, free } = W, at = free ? Int32Array.from(best) : E.after(base, steps, n), applied = [];
-    if (manual && manual.length) { const who = new Map(); at.forEach((l, s) => { if (l >= 0) who.set(l, s); }); for (const [s, l] of manual) { const from = at[s], t = who.has(l) ? who.get(l) : -1; if (from === l || !E.fits(P, s, l) || (t >= 0 && !E.fits(P, t, from))) continue; at[s] = l; who.set(l, s); if (t >= 0) { at[t] = from; who.set(from, t); } else who.delete(from); applied.push([s, l]); } }
+    if (manual && manual.length) { const who = new Map(); at.forEach((l, s) => { if (l >= 0) who.set(l, s % P.nI); }); for (const [s, l] of manual) { const from = at[s], t = who.has(l) ? who.get(l) : -1; if (from === l || at[P.nI + s] >= 0 || (t >= 0 && at[P.nI + t] >= 0) || !E.fits(P, s, l) || (t >= 0 && !E.fits(P, t, from))) continue; at[s] = l; who.set(l, s); if (t >= 0) { at[t] = from; who.set(from, t); } else who.delete(from); applied.push([s, l]); } }
     const simDay = W.days.includes(day) ? day : W.check[W.check.length - 1];
     let D = Q; if (!W.check.includes(simDay)) { if (!W.dayP || W.dayP.day !== simDay) { W.dayP = { day: simDay, P: E.problem(W.B, P.items, W.orders.filter(o => o.day === simDay), P.rules) }; } D = W.dayP.P; }
     return { at, applied, day: simDay, today: E.judge(Q, base), plan: E.judge(Q, at), simToday: E.simulate(D, base, simDay), simPlan: E.simulate(D, at, simDay) };
   }
-  // What each candidate slot would cost one item, for the slot inspector.
-  function ask({ item, n, manual }) {
-    const { P, base, steps, best, free, B } = W, at = free ? Int32Array.from(best) : E.after(base, steps, n);
-    if (manual) for (const [s, l] of manual) { const t = at.indexOf(l), from = at[s]; at[s] = l; if (t >= 0 && t !== s) at[t] = from; }
-    const cap = B.kinds.map(l => P.cap[item][B.shape[l]]);
-    const ok = Uint8Array.from({ length: B.slots.length }, (_, l) => { const t = at.indexOf(l); return E.fits(P, item, l) && (t < 0 || t === item || E.fits(P, t, at[item])) ? 1 : 0; });
-    return { ok, cap: B.slots.map((_, l) => cap[B.kind[l]]) };
+  // The slots one item could take in the plan on screen, swapping with whoever is there.
+  function ask({ item, at }) {
+    const { P, B } = W, who = new Int32Array(B.slots.length).fill(-1); at.forEach((l, s) => { if (l >= 0) who[l] = s % P.nI; });
+    return { ok: Uint8Array.from(who, (t, l) => E.fits(P, item, l) && (t < 0 || t === item || (at[P.nI + t] < 0 && E.fits(P, t, at[item]))) ? 1 : 0) };
   }
   const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : m.cmd === 'look' ? look(m) : ask(m);
   return { run, plan, look, ask, outlook };

@@ -10,7 +10,7 @@ Which slot should every item in a warehouse sit in, and which items are worth mo
 
 - **Re-slot a running warehouse.** Get a ranked move list. A slider shows what the first 10, 50 or 300 moves would save, what they cost and when they pay back.
 - **Pre-slot an empty one.** Place every item from scratch and compare the result with the usual ABC plan, where fast movers simply go nearest packing.
-- **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down, and trucks refill them.
+- **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down, and trucks refill them. In 3D you can ride along behind a picker.
 - **Choose the building, crew, goal and rules.** Pallet positions, carton flow and shelving; routing; orders on a cart; heavy items kept low; look-alikes kept apart; hazmat kept in its zone; time standards and wages; more or less demand for a product family.
 - **Question the plan.** Click any slot to see why an item goes there, try it somewhere else, or lock it in place.
 - **Use your own data.** Load an Excel workbook or .csv files. The page lists what is needed, offers a filled-in [template](templates/pre-slot-template.xlsx), and reports problems by sheet and row. Files never leave your browser.
@@ -26,14 +26,14 @@ Orders are grouped into the trips a picker walks. A plan is judged by the second
 | Refilling | Trips to restock each slot, from how many units really fit in it |
 | Waiting | Time lost when two pickers need the same bay |
 
-The optimizer tries single moves and swaps and always takes the one that saves the most after paying for the move. Every candidate is measured on the actual trips it changes, so items that are ordered together end up near each other without a separate rule. Size, weight, zone and lift-height limits are never broken.
+The optimizer tries single moves and swaps and always takes the one that saves the most after paying for the move. Every candidate is measured on the actual trips it changes, so items that are ordered together end up near each other without a separate rule. A fast seller can also take a second slot beside its first when the saved refills are worth it. An empty building starts from an ABC plan and is then improved by a longer search. Size, weight, zone and lift-height limits are never broken.
 
 **Results are checked on days the plan has not seen.** The last few days of orders are held back and the savings on the page come from those days, not from the days used to make the plan.
 
 ### Good to know
 
 - The sample distributor is made up. Its time standards and costs are planning assumptions you can change, not quotes.
-- Each item has one pick slot. Items that outgrow any slot are listed so you can give them a second one.
+- An item can have one or two pick slots. The second is always next to the first, so the walk stays the same.
 - Pickers walk a building with one front and one back cross-aisle.
 
 ## Run it
