@@ -134,3 +134,7 @@ test('families that should stay together end up in fewer aisles, the moves still
   const { P } = tiny(12, { horizonDays: 400, keepFamilies: true }), start = E.fill(P, 'abc'), r = E.improve(P, start, { ms: 3000 }); let at = start, before = E.judge(P, at); valid(P, r.at);
   for (const m of r.steps) { at = E.after(at, [m], 1); const now = E.judge(P, at); assert.ok(Math.abs(before.total - now.total - m.gain) < .05); before = now; }
 });
+test('the search through an empty building beats the plan it starts from by a clear margin, and a chosen search time is kept', () => {
+  const data = SAMPLE.build(), t = Date.now(), p = W.plan({ data, building: E.BUILDING, rules: rules(), start: 'empty', annealMs: 4000 }), took = Date.now() - t, l = W.look({ n: 0, manual: [] }); assert.ok(took > 4000 && took < 25000, took); assert.ok(l.plan.total < l.today.total * .9, `${l.plan.total} and ${l.today.total}`); assert.equal(p.unplaced.length, 0);
+  const none = W.plan({ data: { ...data, orders: [{ id: '1', day: '2026-01-05', lines: [[0, 1]] }] }, building: E.BUILDING, rules: rules(), start: 'empty', annealMs: 200, locked: data.items.map((_, s) => s) }); assert.ok(none.base.length > 0);   // nothing may move
+});

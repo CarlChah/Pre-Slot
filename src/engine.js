@@ -457,13 +457,15 @@ const PRESLOT = (() => {
     }
     const finished = clock() - t0 < limit;
     // An empty building has no move list to keep in order, so the search can also climb out of dead ends: swaps that cost a
-    // little are accepted now and then, less and less often, and the best plan seen is kept.
-    if (opts.annealMs) {
-      adds = extraFeet(P, at); const t1 = clock(), best = Int32Array.from(at), diff = new Set(); let now = 0, low = 0, T = 1;
+    // little are accepted now and then, less and less often, and the best plan seen is kept. Most random swaps are hopeless,
+    // so a rough price that looks at no trips turns them away first.
+    if (opts.annealMs && movable.length) {
+      adds = extraFeet(P, at); const t1 = clock(), best = Int32Array.from(at), diff = new Set(), lists = Array.from({ length: P.nI }, (_, s) => placesFor(s)); let now = 0, low = 0, T = 1;
       for (let n = 0; ; n++) {
-        if (n % 256 === 0) { const f = (clock() - t1) / opts.annealMs; if (f >= 1) break; T = 6 * Math.pow(0.02, f); if (opts.progress && n % 16384 === 0) opts.progress(steps.length, f); }
-        const s = movable[Math.floor(rnd() * movable.length)], places = placesFor(s); if (places.length < 2 || held[at[s]]) continue;
+        if (n % 256 === 0) { const f = (clock() - t1) / opts.annealMs; if (f >= 1) break; T = 12 * Math.pow(0.02, f); if (opts.progress && n % 16384 === 0) opts.progress(steps.length, f); }
+        const s = movable[Math.floor(rnd() * movable.length)], places = lists[s]; if (places.length < 2 || held[at[s]]) continue;
         const l = places[Math.floor(rnd() * places.length)]; if (!possible(s, l)) continue;
+        const t = who[l], from = at[s], rough = paper(s, l) - paper(s, from) + (t >= 0 ? paper(t, from) - paper(t, l) : 0); if (rough > 0 && rnd() >= Math.exp(-rough / (2 * T + 1))) continue;
         const c = change(s, l); if (c > 0 && rnd() >= Math.exp(-c / T)) continue;
         diff.add(s); if (who[l] >= 0) diff.add(who[l]); apply(s, l); now += c; if (now < low - .5) { low = now; for (const i of diff) best[i] = at[i]; diff.clear(); }
       }
