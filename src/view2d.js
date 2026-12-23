@@ -12,6 +12,8 @@ const VIEW2D = (() => {
     const j = Math.min(i + 1, n - 1), t0 = path[i * 4], t1 = path[j * 4], f = t1 > t0 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : 0;
     return { x: path[i * 4 + 1] + (path[j * 4 + 1] - path[i * 4 + 1]) * f, y: path[i * 4 + 2] + (path[j * 4 + 2] - path[i * 4 + 2]) * f, state: path[i * 4 + 3], i };
   };
+  // Where the totes are on the conveyor at time t. A tote is on the list from one zone to the next, or while it waits in line.
+  function totes(sim, t) { const b = sim.belt, out = []; let lo = 0, hi = b.length / 4; while (lo < hi) { const m = lo + hi >> 1; if (b[m * 4] <= t) lo = m + 1; else hi = m; } for (let j = lo - 1; j >= 0 && j > lo - 400; j--) if (b[j * 4 + 2] > t) out.push(b[j * 4 + 1] + (b[j * 4 + 3] - b[j * 4 + 1]) * (t - b[j * 4]) / (b[j * 4 + 2] - b[j * 4])); return out; }
   function create(canvas) {
     const g = canvas.getContext('2d'); let B = null, R = null, base = [], frames = [], W = 0, H = 0, dpr = 1, key = '';
     const FOOT = 21, BACK = 14;   // room for packing in front and the reserve behind
@@ -34,6 +36,10 @@ const VIEW2D = (() => {
       const zoned = B.slots.map((s, l) => s.zone ? l : -1).filter(l => l >= 0); if (zoned.length) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const z = B.slots[zoned[0]].zone; for (const l of zoned) if (B.slots[l].zone === z) { x0 = Math.min(x0, R[l * 4]); x1 = Math.max(x1, R[l * 4] + R[l * 4 + 2]); y0 = Math.min(y0, R[l * 4 + 1]); y1 = Math.max(y1, R[l * 4 + 1] + R[l * 4 + 3]); } q.strokeStyle = '#fbb315'; q.setLineDash([4, 3]); q.strokeRect(X(f, x0) - 1.5, Y(f, y1) - 1.5, (x1 - x0) * f.k + 3, (y1 - y0) * f.k + 3); q.setLineDash([]); }
       q.fillStyle = MUTED; q.font = `500 ${Math.max(9, Math.min(12, f.k * 3.6))}px "IBM Plex Sans", sans-serif`; q.textAlign = 'center'; q.textBaseline = 'middle';
       B.aisles.forEach(a => q.fillText(a.name, X(f, a.x), Y(f, -3.4)));
+      const Z = side.zones; if (Z) {   // zone picking: who works where, and the conveyor along the front
+        q.strokeStyle = 'rgba(255,255,255,.34)'; q.lineWidth = 1.2; for (let z = 0; z < Z.n; z++) { const a = B.aisles[Z.first[z]], b = B.aisles[Z.last[z]], x0 = X(f, a.x0 + .8), x1 = X(f, b.x1 - .8), y = Y(f, B.length + 1.6); q.beginPath(); q.moveTo(x0, y + 4); q.lineTo(x0, y); q.lineTo(x1, y); q.lineTo(x1, y + 4); q.stroke(); q.fillText((x1 - x0 > 44 ? 'Zone ' : '') + (z + 1), (x0 + x1) / 2, Y(f, B.length + 4.6)); }
+        q.fillStyle = '#3a4048'; q.fillRect(X(f, B.aisles[0].x - 6), Y(f, -8.6), (B.aisles[B.aisles.length - 1].x - B.aisles[0].x + 12) * f.k, 2.4 * f.k);
+      }
       q.fillStyle = '#2b3036'; q.beginPath(); q.roundRect(X(f, B.depot.x - 17), Y(f, B.depot.y - 1), 34 * f.k, 7.5 * f.k, 4); q.fill(); q.fillStyle = INK; q.fillText('Packing', X(f, B.depot.x), Y(f, B.depot.y - 5));
       return c;
     }
@@ -51,6 +57,7 @@ const VIEW2D = (() => {
         // slots glow for a moment after a pick
         const pk = sim.picks; let lo = 0, hi = pk.length / 4; while (lo < hi) { const m = lo + hi >> 1; if (pk[m * 4] < t) lo = m + 1; else hi = m; }
         for (let j = lo - 1; j >= 0 && pk[j * 4] > t - 45; j--) { const l = pk[j * 4 + 1]; g.fillStyle = `rgba(255,255,255,${.75 * (1 - (t - pk[j * 4]) / 45)})`; g.fillRect(X(f, R[l * 4]), Y(f, R[l * 4 + 1] + R[l * 4 + 3]), R[l * 4 + 2] * f.k, R[l * 4 + 3] * f.k); }
+        if (sim.belt.length) { const w = Math.max(3, f.k * 1.7); g.fillStyle = '#d2ab78'; for (const x of totes(sim, t)) g.fillRect(X(f, x) - w / 2, Y(f, -9.8) - w / 2, w, w); }
         sim.trucks.forEach((p, j) => { const h = s.hints[100 + j] || (s.hints[100 + j] = {}), a = at(p, t, h); g.fillStyle = a.state === 3 ? '#55506e' : '#9887ef'; g.strokeStyle = '#0e0f11'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(X(f, a.x) - r * 1.1, Y(f, a.y) - r * 1.1, r * 2.2, r * 2.2, 2); g.fill(); g.stroke(); });
         sim.paths.forEach((p, j) => {
           const h = s.hints[j] || (s.hints[j] = {}), a = at(p, t, h), x = X(f, a.x), y = Y(f, a.y);
@@ -65,5 +72,5 @@ const VIEW2D = (() => {
     }
     return { resize, setBuilding, draw, pick };
   }
-  return { create, at, footprint };
+  return { create, at, footprint, totes };
 })();

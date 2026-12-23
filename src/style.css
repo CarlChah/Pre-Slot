@@ -65,3 +65,7 @@ dialog table { margin-top: 6px; } dialog td { white-space: normal; vertical-alig
   main { padding: 10px 12px 24px; } .stage { height: 92vw; min-height: 0; max-height: 560px; } .stage.pair { height: 165vw; max-height: 760px; } .tiles { grid-template-columns: repeat(2, 1fr); } .amount { grid-template-columns: 1fr; } .legend { margin-left: 0; } .bar.play { flex-wrap: wrap; } .bar.play input { flex-basis: 50%; } .seg button { padding: 9px 11px; } select, input[type=number], input[type=search] { font-size: 16px; } .card, .card.left { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 70%; } .tools input[type=search] { width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) { .setup button, .choice, .btn { transition: background .12s, border-color .12s; } }
+
+.seg.wrap { display: flex; flex-wrap: wrap; margin-top: 8px; } .seg.wrap button { flex: 1; }
+.link { border: 0; background: none; padding: 2px 0; margin-left: 10px; font-size: 12.5px; color: #84b9f3; text-decoration: underline; text-underline-offset: 2px; } .link:first-child { margin-left: 0; }
+.cmp th { vertical-align: bottom; min-width: 128px; } .cmp th:first-child { min-width: 150px; } .cmp th b { display: block; font: 600 15px/1.2 var(--display); color: var(--ink); } .cmp th small { display: block; font-weight: 400; white-space: normal; max-width: 170px; margin-left: auto; } .cmp th span { display: block; margin-top: 3px; } .cmp .best { color: var(--good); font-weight: 600; } .scroll.wide { max-height: none; }

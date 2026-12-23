@@ -33,6 +33,27 @@ test('fast sellers get a second slot only when it saves work, and it halves thei
   const lone = Int32Array.from(start), wide = Int32Array.from(start); lone.fill(-1); lone[m.item] = m.from; wide.set(lone); wide[P.nI + m.item] = m.to; assert.ok(Math.abs(E.judge(P, wide).refills * 2 - E.judge(P, lone).refills) < 1e-6);
   const off = E.improve({ ...P, rules: { ...P.rules, secondSlots: false } }, start, { ms: 4000 }); assert.ok(!off.steps.some(x => x.second));
 });
+const zoned = (seed, over, ...n) => { const t = tiny(seed, { method: 'zones', pickers: 3, ...over }, ...n), at = E.fill(t.P, 'abc'); E.useZones(t.P, at); return { ...t, at }; };
+test('zones share out every aisle once, and no other cut has a lighter busiest zone', () => {
+  const { P, B, at } = zoned(6), Z = P.zones; assert.equal(Z.n, 3); assert.equal(Z.first[0], 0); assert.equal(Z.last[2], B.aisles.length - 1); for (let z = 1; z < 3; z++) assert.equal(Z.first[z], Z.last[z - 1] + 1);
+  const one = E.zonesFor(P, at, B.aisles.length); assert.equal(one.n, 5); assert.equal(E.zonesFor(P, at, 40).n, 5, 'never more zones than aisles');
+  const alone = B.aisles.map((_, a) => { const only = Int32Array.from(at, l => l >= 0 && B.aisle[l] === a ? l : -1), j = E.judge({ ...P, zones: one }, only); return j.zones[a]; }), cost = cuts => Math.max(...cuts.slice(1).map((c, i) => alone.slice(cuts[i], c).reduce((a, b) => a + b, 0)));
+  let best = Infinity; for (let a = 1; a < 4; a++) for (let b = a + 1; b < 5; b++) best = Math.min(best, cost([0, a, b, 5])); assert.ok(cost([0, Z.first[1], Z.first[2], 5]) <= best * 1.06);
+});
+test('in zones, the walk is as long as the optimizer thinks and nobody leaves their aisles', () => {
+  for (const routing of ['short', 's', 'return']) { const { P, at } = zoned(3, { routing }), feet = E.router(P), Z = P.zones;
+    for (const t of P.trips) { const total = feet(t, at), part = [...feet.part]; let sum = 0; for (let z = 0; z < Z.n; z++) { if (!part[z]) continue; const pts = E.route(P, t, at, Z, z); let d = 0; for (let i = 1; i < pts.length; i++) d += Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y); assert.ok(Math.abs(d + P.rules.passSec * E.SPEED - part[z]) < .05); sum += part[z]; } assert.ok(Math.abs(sum - total) < .05); } }
+});
+test('in zones, moves keep every limit, save what they say and even out the work', () => {
+  const { P, at: start } = zoned(8, { horizonDays: 400 }), r = E.improve(P, start, { ms: 4000 }); assert.ok(r.steps.length > 3); valid(P, r.at); let at = start, before = E.judge(P, at); const first = before;
+  for (const m of r.steps) { at = E.after(at, [m], 1); const now = E.judge(P, at); assert.ok(Math.abs(before.total - now.total - m.gain) < .05, `said ${m.gain}, saved ${before.total - now.total}`); before = now; }
+  assert.ok(before.sec.wait < first.sec.wait);
+});
+test('the zone day picks every line, one person to a zone, and waits about as long as estimated', () => {
+  const { P, B, at } = zoned(4, { trucks: 1 }, 60, 600), r = E.simulate(P, at, 'day 1'), j = E.judge({ ...P, trips: P.trips.filter(t => t.day === 'day 1'), days: 1, walkDays: 1, lines: P.lines, units: P.units }, at); assert.equal(r.lines, P.trips.filter(t => t.day === 'day 1').reduce((a, t) => a + t.lines, 0)); assert.equal(r.paths.length, 3);
+  r.paths.forEach((p, z) => { for (let i = 0; i < p.length; i += 4) { if (i) assert.ok(p[i] >= p[i - 4] - .01); if (p[i + 3] === 1 && p[i + 2] > 0) { const a = B.aisles.findIndex(q => Math.abs(q.x - p[i + 1]) < .01); assert.equal(P.zones.of[a], z); } } });
+  for (let i = 0; i < r.belt.length; i += 4) assert.ok(r.belt[i + 2] >= r.belt[i]); assert.ok(Math.abs(r.wait - j.sec.wait) < .12 * r.work, `${r.wait} against ${j.sec.wait}`);
+});
 test('locked items stay put', () => {
   const { P } = tiny(8, { horizonDays: 400 }), start = E.fill(P, 'abc'), free = E.improve(P, start, { ms: 4000 }), locked = new Set(free.steps.slice(0, 4).flatMap(m => [m.item, m.swap]).filter(s => s >= 0)), r = E.improve(P, start, { ms: 4000, locked }); for (const s of locked) assert.equal(r.at[s], start[s]);
 });
@@ -56,6 +77,12 @@ test('the sample plan beats today on days it has not seen, in both starting poin
   const p = W.plan({ ...base, start: 'today' }), l = W.look({ n: p.steps.length, manual: [], day: null }); assert.ok(p.unseen); assert.equal(p.notes.length, 0); assert.ok(l.plan.total < l.today.total * .97, `${l.plan.total} against ${l.today.total}`); valid({ ...E.problem(E.building(p.slots), data.items, data.orders, E.RULES) }, l.at);
   assert.ok(Math.abs(l.simPlan.rate / l.plan.rate - 1) < .06, 'the simulation and the estimate agree');
   const e = W.plan({ ...base, start: 'empty' }), k = W.look({ n: 0, manual: [], day: null }); assert.equal(e.unplaced.length, 0); assert.ok(k.plan.total < k.today.total * .97);
+});
+test('a busier day takes longer, and more pickers finish it sooner', () => {
+  const { P } = tiny(4, { pickers: 4 }, 60, 300), at = E.fill(P, 'smart'), end = o => E.simulate(P, at, 'day 1', { quiet: true, ...o }).end; assert.equal(end({}), E.simulate(P, at, 'day 1').end); assert.ok(end({ volume: 1.5 }) > end({}) * 1.3); assert.ok(end({ volume: 2 }) > end({ volume: 1.5 })); assert.ok(end({ pickers: 8 }) < end({}));
+});
+test('order volume adds whole orders to every day', () => {
+  const { items, orders } = tiny(2, {}, 60, 600), up = W.outlook(orders, items, {}, 150), down = W.outlook(orders, items, {}, 50), per = (list, d) => list.filter(o => o.day === d).length; assert.ok(Math.abs(up.length / orders.length - 1.5) < .06); assert.ok(Math.abs(down.length / orders.length - .5) < .06); for (const d of ['day 0', 'day 1', 'day 2']) assert.ok(per(up, d) > per(orders, d)); const known = new Set(orders); assert.ok(up.every(o => known.has(o))); assert.equal(W.outlook(orders, items, {}, 100), orders);
 });
 test('demand outlook changes the lines of that family only', () => {
   const { items, orders } = tiny(2, {}, 60, 600), count = list => list.reduce((m, o) => { o.lines.forEach(l => { m[items[l[0]].family]++; }); return m; }, { F0: 0, F1: 0, F2: 0 }), a = count(orders), b = count(W.outlook(orders, items, { F0: 100, F1: -50 })); assert.equal(b.F0, 2 * a.F0); assert.ok(Math.abs(b.F1 / a.F1 - .5) < .1); assert.equal(b.F2, a.F2);
