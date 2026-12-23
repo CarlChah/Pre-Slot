@@ -10,12 +10,13 @@ Which slot should every item in a warehouse sit in, and which items are worth mo
 
 - **Re-slot a running warehouse.** Get a ranked move list. A slider shows what the first 10, 50 or 300 moves would save, what they cost and when they pay back.
 - **Pre-slot an empty one.** Place every item from scratch and compare the result with the usual ABC plan, where fast movers simply go nearest packing.
-- **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down, and trucks refill them. In 3D you can ride along behind a picker.
+- **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down, and trucks refill them. In 3D you can ride along behind a picker, and a heat map shows where the footsteps go.
 - **Choose the building, crew, goal and rules.** Pallet positions, carton flow and shelving; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; hazmat kept in its zone; time standards and wages.
 - **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs.
+- **Take the tour.** "Show me around" walks a new visitor through the page in six stops.
 - **Compare plans.** Save several and read them side by side, or let the page try all five goals.
 - **Question the plan.** Click any slot to see why an item goes there, try it somewhere else, or lock it in place.
-- **Use your own data.** Load an Excel workbook or .csv files. The page lists what is needed, offers a filled-in [template](templates/pre-slot-template.xlsx), and reports problems by sheet and row. Files never leave your browser.
+- **Use your own data.** Load an Excel workbook or .csv files. The page lists what is needed, offers a filled-in [template](templates/pre-slot-template.xlsx), and reports problems by sheet and row. Files never leave your browser. Tried with 10,000 items and a million order lines.
 
 ## How it works
 
@@ -29,7 +30,7 @@ Orders are grouped into the trips a picker walks. A plan is judged by the second
 | Waiting | Time lost when two pickers need the same bay. In zone picking, the time people stand idle because another zone has more to do |
 | Passing | Zone picking only: taking a tote off the conveyor and putting it back |
 
-The optimizer tries single moves and swaps and always takes the one that saves the most after paying for the move. Every candidate is measured on the actual trips it changes, so items that are ordered together end up near each other without a separate rule. A fast seller can also take a second slot beside its first when the saved refills are worth it. An empty building starts from an ABC plan and is then improved by a longer search. Size, weight, zone and lift-height limits are never broken.
+The optimizer tries single moves and swaps and always takes the one that saves the most after paying for the move. Every candidate is measured on the actual trips it changes, so items that are ordered together end up near each other without a separate rule. The walk is judged partly on what a slot adds to an ordinary trip, so the plan does not lean too hard on the trips it happened to see. A fast seller can also take a second slot beside its first when the saved refills are worth it. An empty building starts from an ABC plan and is then improved by a longer search. Size, weight, zone and lift-height limits are never broken.
 
 **Results are checked on days the plan has not seen.** The last few days of orders are held back and the savings on the page come from those days, not from the days used to make the plan.
 
@@ -49,7 +50,7 @@ node build.js    # writes index.html and the template
 npm test         # Node 20 or newer, no packages to install
 ```
 
-The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan.
+The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan.
 
 | File | What it holds |
 |---|---|

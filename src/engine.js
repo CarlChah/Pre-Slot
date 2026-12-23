@@ -134,6 +134,7 @@ const PRESLOT = (() => {
       const every = P.trips.length / maxTrips, kept = []; for (let i = 0; i < maxTrips; i++) kept.push(P.trips[Math.floor(i * every)]);
       P.walkDays = P.days * maxTrips / P.trips.length; P.allTrips = P.trips.length; P.trips = kept; P.tripsOf = items.map(() => []); kept.forEach((t, i) => t.items.forEach(s => P.tripsOf[s].push(i)));
     } else P.allTrips = P.trips.length;
+    P.seen = new Float64Array(nI); for (const t of P.trips) t.items.forEach((s, k) => { P.seen[s] += t.picks[k][0] / P.walkDays; });   // lines a day in the trips kept
     // Costs and limits by item and kind of slot, looked up millions of times by the optimizer.
     const nK = P.nK = B.kinds.length; P.ok = new Uint8Array(nI * nK); P.tReach = new Float32Array(nI * nK); P.tRefill = new Float32Array(nI * nK); P.nRefill = new Float32Array(nI * nK);
     for (let s = 0; s < nI; s++) B.kinds.forEach((l, k) => {
@@ -188,7 +189,7 @@ const PRESLOT = (() => {
       return { A, Y, start, spots, trip: i => feetOf(A, Y, start[i], start[i + 1]), put(s, l) { const a = B.aisle[l], y = B.y[l], list = spots[s]; for (let j = 0; j < list.length; j += 2) { A[list[j]] = a; Y[list[j]] = y; } } };
     }
     const one = { A: new Uint16Array(4096), Y: new Float32Array(4096) };
-    function tripFeet(trip, at) { const n = trip.items.length; if (n > one.A.length) { one.A = new Uint16Array(n); one.Y = new Float32Array(n); } for (let k = 0; k < n; k++) { const l = at[trip.items[k]]; one.A[k] = l < 0 ? NONE : B.aisle[l]; one.Y[k] = l < 0 ? 0 : B.y[l]; } return feetOf(one.A, one.Y, 0, n); }
+    function tripFeet(trip, at, extra = -1) { let n = trip.items.length; if (n >= one.A.length) { one.A = new Uint16Array(n + 1); one.Y = new Float32Array(n + 1); } for (let k = 0; k < n; k++) { const l = at[trip.items[k]]; one.A[k] = l < 0 ? NONE : B.aisle[l]; one.Y[k] = l < 0 ? 0 : B.y[l]; } if (extra >= 0) { one.A[n] = B.aisle[extra]; one.Y[n++] = B.y[extra]; } return feetOf(one.A, one.Y, 0, n); }
     tripFeet.ledger = ledger; tripFeet.part = part; return tripFeet;   // part: the feet of the last trip, zone by zone
   }
   // The same trip as stops in walking order, for the live view. Feet match tripFeet. In zone picking, only the part in zone z.
@@ -260,7 +261,7 @@ const PRESLOT = (() => {
     const sec = { base, walk: walkFeet / SPEED, reach, refill, wait, pass };
     const pickSec = sec.base + sec.walk + sec.reach + sec.wait + sec.pass;
     return { sec, total: pickSec + refill, pickSec, walkFeet, lines: P.totalLines, trips: P.allTrips / P.days, zones: loads && [...loads], stops: stops / Math.max(1, P.trips.length), refills: nRefill, refillType, linesType, wide, often: often.length, oftenItems: often, aisleLines: [...aisleLines], bands, golden: golden / Math.max(1e-9, P.totalLines), heavyBad, placed, alikes: alikePairs(P, at),
-      cost: (pickSec + refill) / 3600 * r.wage, rate: P.totalLines / (pickSec / 3600) };
+      cost: (pickSec + refill) / 3600 * r.wage, rate: P.totalLines / Math.max(1e-9, pickSec / 3600) };
   }
   function alikePairs(P, at) {
     const seen = new Map(); let n = 0;
@@ -289,6 +290,13 @@ const PRESLOT = (() => {
     return at;
   }
 
+  // Feet one more pick in each slot would add to an ordinary trip. Looks at a few hundred trips and one depth for each bay.
+  function extraFeet(P, at) {
+    const { B } = P, feet = router(P), n = Math.min(P.trips.length, 240), sum = new Float64Array(B.nBays), rep = new Int32Array(B.nBays).fill(-1); for (let l = 0; l < P.nS; l++) if (rep[B.bayKey[l]] < 0) rep[B.bayKey[l]] = l;
+    for (let i = 0; i < n; i++) { const t = P.trips[Math.floor((i + .5) * P.trips.length / n)], base = feet(t, at); for (let k = 0; k < rep.length; k++) if (rep[k] >= 0) sum[k] += feet(t, at, rep[k]) - base; }
+    return Float32Array.from(B.bayKey, k => sum[k] / Math.max(1, n));
+  }
+
   /* ---------- the optimizer ---------- */
   // Works through single moves and swaps, always taking the one that saves the most work after paying for itself.
   // Every step is judged on the real trips it changes, so items ordered together drift together without a separate rule.
@@ -298,6 +306,9 @@ const PRESLOT = (() => {
     at.set(start); const held = new Uint8Array(P.nS);   // slots of an item that has two: they stay as they are
     for (let s = 0; s < P.nI; s++) { if (at[s] >= 0) who[at[s]] = s; const l2 = at[P.nI + s]; if (l2 >= 0) { who[l2] = s; held[l2] = held[at[s]] = 1; } }
     const book = feet.ledger(at), tripFeet = Float64Array.from(P.trips, (_, i) => book.trip(i)), bays = baySharesOf(P, at), wf = waitFactor(P), Z = P.zones, perFoot = 1 / SPEED / P.walkDays;
+    // The trips kept are only a sample of what will be ordered next. So the walk is judged partly on them and partly on what
+    // each slot adds to an ordinary trip, which also covers items that are not in any trip kept.
+    const trust = 1 - (opts.prior ?? (opts.free ? 0.5 : 0.25)), usual = Float64Array.from({ length: P.nI }, (_, s) => (P.lines[s] - trust * P.seen[s]) / SPEED); let adds = extraFeet(P, at);
     const locked = opts.locked || new Set(), free = !!opts.free, near = access(P);
     const moveSec = (s, l) => free ? 0 : Math.max(rules.moveMin[B.slots[at[s]].type], rules.moveMin[B.slots[l].type]) * 60 / rules.horizonDays;
     const mark = new Uint32Array(P.trips.length); let stamp = 0;
@@ -326,7 +337,7 @@ const PRESLOT = (() => {
         if (other) for (let j = 0; j < other.length; j += 2) { const k = other[j], i = other[j + 1]; if (mark[i] !== stamp) continue; A[k] = a0; Y[k] = y0; d += tryTrip(i); A[k] = a1; Y[k] = y1; }
       }
       D.walk = d * perFoot; if (Z) D.wait = uneven(zNew) - zNow;
-      return w.walk * D.walk + w.reach * D.reach + w.refill * D.refill + w.wait * D.wait + D.nudge + D.moves;
+      return w.walk * (trust * D.walk + (usual[s] - (t >= 0 ? usual[t] : 0)) * (adds[l] - adds[from])) + w.reach * D.reach + w.refill * D.refill + w.wait * D.wait + D.nudge + D.moves;
     }
     function apply(s, l) {
       const from = at[s], t = who[l], k0 = B.bayKey[from], k1 = B.bayKey[l];
@@ -343,8 +354,8 @@ const PRESLOT = (() => {
     // For each item, a short list of slots that look better on paper, plus a few at random.
     const paper = (s, l) => own(P, s, l) + w.walk * P.lines[s] * near[l] * 0.25;
     const movable = []; for (let s = 0; s < P.nI; s++) if (at[s] >= 0 && !locked.has(s) && P.lines[s] > 0) movable.push(s);
-    const okSlots = movable.length ? new Map() : null;
-    const placesFor = s => { let v = okSlots.get(s); if (!v) { v = []; for (let l = 0; l < P.nS; l++) if (fits(P, s, l)) v.push(l); okSlots.set(s, v); } return v; };
+    const okSlots = new Map();   // items that fit the same kinds of slot share one list
+    const placesFor = s => { const k = P.ok.subarray(s * P.nK, (s + 1) * P.nK).join(''); let v = okSlots.get(k); if (!v) { v = []; for (let l = 0; l < P.nS; l++) if (fits(P, s, l)) v.push(l); okSlots.set(k, v = Int32Array.from(v)); } return v; };
     function bestFor(s, tries) {
       const list = placesFor(s); let best = 0, bl = -1; if (list.length < 2) return [0, -1];
       const n = Math.min(list.length, tries * 4), step = list.length / n, pool = []; let o = rnd() * step;
@@ -354,14 +365,14 @@ const PRESLOT = (() => {
       for (const [, l] of cand) { const c = change(s, l); if (c < best) { best = c; bl = l; } }
       return [best, bl];
     }
-    const steps = [], best = new Map(), tries = opts.tries || 28, floor = opts.floor || 0.4, take = (s, l) => {
+    const steps = [], ready = new Uint8Array(P.nI), gain = new Float64Array(P.nI), goal = new Int32Array(P.nI).fill(-1), note = (s, [v, l]) => { ready[s] = 1; gain[s] = v; goal[s] = l; }, drop = s => { ready[s] = 0; gain[s] = 0; }, tries = opts.tries || 28, floor = opts.floor || 0.4, take = (s, l) => {
       const c = change(s, l), t = who[l]; steps.push({ item: s, from: at[s], to: l, swap: t, gain: -(D.walk + D.reach + D.refill + D.wait), walk: -D.walk, reach: -D.reach, refill: -D.refill, wait: -D.wait, score: -c, workMin: (t >= 0 ? 2 : 1) * Math.max(rules.moveMin[B.slots[at[s]].type], rules.moveMin[B.slots[l].type]) });
       apply(s, l);
     };
-    for (const s of movable) best.set(s, bestFor(s, tries));
+    for (const s of movable) { note(s, bestFor(s, tries)); if (clock() - t0 > limit * .5) break; }
     // Busy lanes and shelves can take over the slot beside them. Whoever sits there goes to a free slot.
     const spreadMin = s => 2 * rules.moveMin[B.slots[at[s]].type], paid = min => free ? 0 : min * 60 / rules.horizonDays, hope = new Map();
-    const wish = s => { const l = at[s]; if (at[P.nI + s] >= 0 || B.slots[l].type === 'pallet' || rules.secondSlots === false) return 0; return w.refill * refillSec(P, s, l) / 2 - paid(spreadMin(s) / 2); };
+    const wish = s => { const l = at[s]; if (at[P.nI + s] >= 0 || B.slots[l].type === 'pallet' || rules.secondSlots === false || !fits(P, s, l)) return 0; return w.refill * refillSec(P, s, l) / 2 - paid(spreadMin(s) / 2); };
     const wishAll = () => { hope.clear(); for (let s = 0; s < P.nI; s++) if (at[s] >= 0) { const v = wish(s); if (v > floor) hope.set(s, v); } };
     function widen(s) {   // the best way to give item s a second slot: [gain, slot, where its occupant goes]
       let top = [0, -1, -1]; const v = wish(s) + paid(spreadMin(s) / 2);
@@ -374,34 +385,34 @@ const PRESLOT = (() => {
     }
     function takeBeside(s, l, e) {
       const t = who[l], save = refillSec(P, s, at[s]) / 2; let g = { walk: 0, reach: 0, refill: save, wait: 0, min: spreadMin(s) / 2 };
-      if (t >= 0) { change(t, e); g = { walk: -D.walk, reach: -D.reach, refill: save - D.refill, wait: -D.wait, min: g.min + Math.max(rules.moveMin[B.slots[l].type], rules.moveMin[B.slots[e].type]) }; apply(t, e); best.delete(t); }
-      at[P.nI + s] = l; who[l] = s; held[l] = held[at[s]] = 1; best.delete(s); hope.delete(s);
+      if (t >= 0) { change(t, e); g = { walk: -D.walk, reach: -D.reach, refill: save - D.refill, wait: -D.wait, min: g.min + Math.max(rules.moveMin[B.slots[l].type], rules.moveMin[B.slots[e].type]) }; apply(t, e); drop(t); }
+      at[P.nI + s] = l; who[l] = s; held[l] = held[at[s]] = 1; drop(s); hope.delete(s);
       steps.push({ item: s, from: at[s], to: l, swap: t, swapTo: e, second: true, gain: g.walk + g.reach + g.refill + g.wait, walk: g.walk, reach: g.reach, refill: g.refill, wait: g.wait, score: g.walk + g.reach + g.refill + g.wait, workMin: g.min });
     }
     const moved = new Set(), maxSteps = opts.maxSteps || Infinity; let dry = 0, evals = 0; wishAll();
     // Best first. A stored gain can be out of date, so the front runner is checked again before it is taken.
     while (steps.length < maxSteps && clock() - t0 < limit) {
-      let top = -1, tv = -floor; for (const [s, [v]] of best) if (v < tv) { tv = v; top = s; }
-      let ws = -1, wv = -tv; for (const [s, v] of hope) if (v > wv && !(best.has(s) && best.get(s)[0] < -floor)) { wv = v; ws = s; }   // an item finds its place before it spreads out
+      let top = -1, tv = -floor; for (let s = 0; s < P.nI; s++) if (gain[s] < tv) { tv = gain[s]; top = s; }
+      let ws = -1, wv = -tv; for (const [s, v] of hope) if (v > wv && gain[s] >= -floor) { wv = v; ws = s; }   // an item finds its place before it spreads out
       if (ws >= 0) { const [g, l, e] = widen(ws); if (g > -tv && g > wv * 0.9) { takeBeside(ws, l, e); continue; } if (g > floor && g < wv) hope.set(ws, g); else hope.delete(ws); continue; }
       if (top < 0) {
         wishAll();
         if (++dry > (opts.rounds || 1)) break;
-        for (const s of movable) if (free || !moved.has(s)) { if (clock() - t0 > limit) break; best.set(s, held[at[s]] ? [0, -1] : bestFor(s, tries * 2)); }
+        for (const s of movable) if (free || !moved.has(s)) { if (clock() - t0 > limit) break; note(s, held[at[s]] ? [0, -1] : bestFor(s, tries * 2)); }
         continue;
       }
-      const l = best.get(top)[1], v = possible(top, l) ? change(top, l) : 0; evals++;
-      if (v > tv * 0.98) { best.set(top, v < -floor && evals % 3 ? [v, l] : bestFor(top, tries)); continue; }
+      const l = goal[top], v = possible(top, l) ? change(top, l) : 0; evals++;
+      if (v > tv * 0.98) { note(top, v < -floor && evals % 3 ? [v, l] : bestFor(top, tries)); continue; }
       const t = who[l]; take(top, l); moved.add(top); for (const i of [top, t]) if (i >= 0) { const v = wish(i); if (v > floor) hope.set(i, v); else hope.delete(i); }
-      if (free) best.set(top, bestFor(top, tries)); else best.delete(top);   // one planned trip per item; it can still be swapped out of the way
-      if (t >= 0 && best.has(t)) best.set(t, bestFor(t, tries));
+      if (free) note(top, bestFor(top, tries)); else drop(top);   // one planned trip per item; it can still be swapped out of the way
+      if (t >= 0 && ready[t]) note(t, bestFor(t, tries));
       if (opts.progress && steps.length % 25 === 0) opts.progress(steps.length);
     }
     const finished = clock() - t0 < limit;
     // An empty building has no move list to keep in order, so the search can also climb out of dead ends: swaps that cost a
     // little are accepted now and then, less and less often, and the best plan seen is kept.
     if (opts.annealMs) {
-      const t1 = clock(), best = Int32Array.from(at), diff = new Set(); let now = 0, low = 0, T = 1;
+      adds = extraFeet(P, at); const t1 = clock(), best = Int32Array.from(at), diff = new Set(); let now = 0, low = 0, T = 1;
       for (let n = 0; ; n++) {
         if (n % 256 === 0) { const f = (clock() - t1) / opts.annealMs; if (f >= 1) break; T = 6 * Math.pow(0.02, f); if (opts.progress && n % 16384 === 0) opts.progress(steps.length, f); }
         const s = movable[Math.floor(rnd() * movable.length)], places = placesFor(s); if (places.length < 2 || held[at[s]]) continue;
@@ -482,9 +493,9 @@ const PRESLOT = (() => {
     const sum = k => people.reduce((a, p) => a + p[k], 0), setup = sum('set') + launch, work = sum('walk') + sum('pick') + sum('wait') + setup, end = Math.max(...people.map(p => p.end));
     log.sort((a, b) => a[0] - b[0]); belt.sort((a, b) => a[0] - b[0]);
     return { end, paths: people.map(p => Float32Array.from(p.path)), trucks: trucks.map(v => Float32Array.from(v.path)), picks: Float32Array.from(log.flat()), belt: Float32Array.from(belt.flat()), walk: sum('walk'), pick: sum('pick'), wait: sum('wait'), setup,
-      lines: sum('lines'), work, rate: sum('lines') / (work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
+      lines: sum('lines'), work, rate: sum('lines') / Math.max(1e-9, work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
   }
 
-  return { TYPES, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, building, capacity, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, improve, after, simulate, access, zonesFor, useZones };
+  return { TYPES, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, building, capacity, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, improve, after, simulate, access, extraFeet, zonesFor, useZones };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT;

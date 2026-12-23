@@ -14,6 +14,7 @@
 <body>
 <header class="top">
   <div class="brand"><h1>Pre-Slot</h1><p>Where every item should go, and which moves are worth making</p></div>
+  <button class="btn" id="openTour">Show me around</button>
   <button class="btn" id="openUpload">Use my data</button>
   <button class="btn primary" id="savePlan">Download the plan</button>
 </header>
@@ -27,7 +28,7 @@
       <div class="seg" id="show" role="group" aria-label="Plans shown"><button data-v="both">Side by side</button><button data-v="today">Today</button><button data-v="plan">New plan</button></div>
       <div class="seg" id="dim" role="group" aria-label="View"><button data-v="2d">2D</button><button data-v="3d">3D</button></div>
       <div class="seg" id="cams" role="group" aria-label="Camera" hidden><button data-v="corner">Corner</button><button data-v="ride">Ride along</button><button data-v="aisle">Aisle</button><button data-v="top">Above</button></div>
-      <label class="field">Color by <select id="color"><option value="speed">How often picked</option><option value="reach">Reach</option><option value="refill">Refills a day</option><option value="moves">What moves</option></select></label>
+      <label class="field">Color by <select id="color"><option value="speed">How often picked</option><option value="reach">Reach</option><option value="refill">Refills a day</option><option value="moves">What moves</option><option value="steps">Footsteps</option></select></label>
       <div class="legend" id="legend"></div>
     </div>
     <div class="stage" id="stage">
@@ -38,7 +39,7 @@
     <div class="bar play">
       <button class="btn round" id="play" aria-label="Pause"></button><b class="clock" id="clock"></b>
       <input type="range" id="time" min="0" max="1000" value="0" aria-label="Time of day">
-      <label class="field">Speed <select id="speed"><option value="20">20×</option><option value="60">60×</option><option value="180">180×</option><option value="600">600×</option></select></label>
+      <label class="field">Speed <select id="speed"><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option><option value="180">180×</option><option value="600">600×</option></select></label>
       <label class="field">Orders of <select id="day"></select></label>
     </div>
   </section>
@@ -51,6 +52,7 @@
   </section>
   <p class="foot" id="foot"></p>
 </main>
+<aside class="tour" id="tour" role="dialog" aria-label="Tour" hidden></aside>
 <dialog id="upload"></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <script id="engine">

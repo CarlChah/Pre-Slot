@@ -84,6 +84,19 @@ test('a busier day takes longer, and more pickers finish it sooner', () => {
 test('order volume adds whole orders to every day', () => {
   const { items, orders } = tiny(2, {}, 60, 600), up = W.outlook(orders, items, {}, 150), down = W.outlook(orders, items, {}, 50), per = (list, d) => list.filter(o => o.day === d).length; assert.ok(Math.abs(up.length / orders.length - 1.5) < .06); assert.ok(Math.abs(down.length / orders.length - .5) < .06); for (const d of ['day 0', 'day 1', 'day 2']) assert.ok(per(up, d) > per(orders, d)); const known = new Set(orders); assert.ok(up.every(o => known.has(o))); assert.equal(W.outlook(orders, items, {}, 100), orders);
 });
+test('a second slot from the file counts when it is beside the first, and is refilled half as often', () => {
+  const { items, orders, slots } = tiny(15, {}, 60, 200), i = slots.findIndex(s => s.type === 'flow' && s.pos === 0), j = slots.findIndex(s => s.type === 'flow' && s.pos === 1 && s.aisle === slots[i].aisle && s.bay === slots[i].bay && s.side === slots[i].side && s.level === slots[i].level), far = slots.findIndex(s => s.type === 'flow' && s.bay === slots[i].bay + 3);
+  const small1 = { ...items[0], l: 10, w: 8, h: 6, wt: 8, zone: '' }, run = slot2 => { const data = { items: [{ ...small1, slot: slots[i].id, slot2 }, ...items.slice(1)], orders, slots: null }, p = W.plan({ data, building: small, rules: rules({}), start: 'today', ms: 200 }); return { p, r: W.look({ n: 0, manual: [], day: null }).today }; };
+  const one = run(''), two = run(slots[j].id), bad = run(slots[far].id); assert.equal(two.p.base[60], j); assert.equal(two.r.wide, 1); assert.ok(two.r.refills < one.r.refills); assert.equal(bad.p.base[60], -1); assert.equal(bad.p.notes.find(n => n.kind === 'apart').n, 1);
+});
+test('odd setups still give a legal plan and real numbers', () => {
+  const { items, orders, slots } = tiny(15, {}, 60, 200), homes = items.map((it, i) => ({ ...it, slot: slots[(i * 7) % slots.length].id })), data = { items: homes, orders, slots: null };   // today's slots break some limits
+  for (const [building, over, more] of [[small, { method: 'zones', pickers: 30 }, { start: 'today' }], [{ ...small, aisles: { pallet: 1, flow: 0, shelf: 0 } }, { pickers: 1, trucks: 1 }, { start: 'empty', volume: 50 }], [small, { horizonDays: 1000, ordersPerTrip: 12 }, { start: 'today', growth: { F0: -80, F1: -80, F2: -80 } }], [{ ...small, hazmatBays: 6 }, { method: 'zones', routing: 's' }, { start: 'empty', volume: 250 }]]) {
+    const p = W.plan({ data, building, rules: rules(over), ms: 500, ...more }), l = W.look({ n: p.steps.length, manual: [], day: null }), P = E.problem(E.building(p.slots), homes, orders, rules(over)), used = new Set();
+    l.at.forEach((s, i) => { if (s < 0) return; assert.ok(!used.has(s)); used.add(s); assert.ok(E.fits(P, i % items.length, s) || p.base[i] === s, 'only a slot that was already wrong may stay wrong'); }); for (const v of [l.plan.total, l.plan.rate, l.today.rate, l.simPlan.end, l.simPlan.rate, W.limitOf({ at: l.at }).orders]) assert.ok(Number.isFinite(v));
+  }
+  const one = { items: homes.slice(0, 1), orders: [{ id: 'a', day: 'd', lines: [[0, 1]] }], slots: null }; W.plan({ data: one, building: small, rules: rules({}), start: 'today', volume: 50 }); assert.equal(W.look({ n: 0, manual: [], day: null }).simPlan.lines, 1);
+});
 test('demand outlook changes the lines of that family only', () => {
   const { items, orders } = tiny(2, {}, 60, 600), count = list => list.reduce((m, o) => { o.lines.forEach(l => { m[items[l[0]].family]++; }); return m; }, { F0: 0, F1: 0, F2: 0 }), a = count(orders), b = count(W.outlook(orders, items, { F0: 100, F1: -50 })); assert.equal(b.F0, 2 * a.F0); assert.ok(Math.abs(b.F1 / a.F1 - .5) < .1); assert.equal(b.F2, a.F2);
 });
