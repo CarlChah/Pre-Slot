@@ -27,7 +27,7 @@ h1, h2, h3, p { margin: 0; } h1 { font: 700 27px/1 var(--display); letter-spacin
 .btn { border: 1px solid var(--line-2); background: rgba(255,255,255,.04); border-radius: 8px; padding: 7px 13px; font-weight: 600; font-size: 13px; line-height: 1.3; white-space: nowrap; } .btn:hover:not(:disabled) { border-color: rgba(255,255,255,.4); } .btn:disabled { opacity: .4; cursor: default; }
 .btn.primary { background: var(--ink); color: #0c0d0f; border-color: transparent; } .btn.small { padding: 4px 9px; font-size: 12.5px; }
 .field { font-size: 12.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
-select, input[type=number], input[type=search] { border: 1px solid var(--line-2); border-radius: 7px; background: var(--bg); padding: 5px 8px; font-size: 13px; }
+select, input[type=number], input[type=search], input[type=text] { border: 1px solid var(--line-2); border-radius: 7px; background: var(--bg); padding: 5px 8px; font-size: 13px; }
 input[type=range] { accent-color: var(--plan); } input[type=checkbox] { accent-color: var(--plan); width: 16px; height: 16px; margin: 0; flex: none; }
 .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; } .seg button { border: 0; background: transparent; padding: 6px 11px; font-size: 12.5px; font-weight: 500; color: var(--muted); white-space: nowrap; } .seg button:hover { color: var(--ink); } .seg button[aria-pressed=true] { background: rgba(255,255,255,.13); color: var(--ink); } .seg button:focus-visible { outline-offset: -2px; }
 
@@ -85,7 +85,7 @@ dialog table { margin-top: 6px; } dialog td { white-space: normal; vertical-alig
 @media (max-width: 700px) {
   .needs { grid-template-columns: 1fr; } .match { grid-template-columns: 1fr 1fr; } .ready { display: block; } .ready .btn { margin-top: 10px; } .drop.slim { flex-wrap: wrap; } dialog { padding: 16px 14px; }
   .top { padding: 11px 12px; flex-wrap: wrap; } .brand { flex-basis: 100%; flex-direction: column; gap: 3px; } .top .btn { flex: 1; padding: 10px; } .setup { margin: 0 12px; grid-template-columns: repeat(2, 1fr); } .setup button { border-top: 1px solid var(--line); border-left: 0; } .setup button:nth-child(-n+2) { border-top: 0; } .setup button:nth-child(even) { border-left: 1px solid var(--line); }
-  main { padding: 10px 12px 24px; } .stage { height: 92vw; min-height: 0; max-height: 560px; } .stage.pair { height: 165vw; max-height: 760px; } .tiles { grid-template-columns: repeat(2, 1fr); } .amount { grid-template-columns: 1fr; } .legend { margin-left: 0; } .bar.play { flex-wrap: wrap; } .bar.play input { flex-basis: 50%; } .seg button { padding: 9px 11px; } select, input[type=number], input[type=search] { font-size: 16px; } .card, .card.left { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 70%; } .tools input[type=search] { width: 100%; }
+  main { padding: 10px 12px 24px; } .stage { height: 92vw; min-height: 0; max-height: 560px; } .stage.pair { height: 165vw; max-height: 760px; } .tiles { grid-template-columns: repeat(2, 1fr); } .amount { grid-template-columns: 1fr; } .legend { margin-left: 0; } .bar.play { flex-wrap: wrap; } .bar.play input { flex-basis: 50%; } .seg button { padding: 9px 11px; } select, input[type=number], input[type=search], input[type=text] { font-size: 16px; } .card, .card.left { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 70%; } .tools input[type=search] { width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) { .setup button, .choice, .btn { transition: background .12s, border-color .12s; } }
 
@@ -103,6 +103,7 @@ body.touring main { padding-bottom: 300px; }
 .store { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 26px; } .store > div { min-width: 0; } .store .scroll { max-height: 560px; } .store h3 { margin: 14px 0 4px; } .store tr.on td { background: rgba(51,140,237,.14); } td.why { white-space: normal; min-width: 210px; color: var(--ink-2); font-size: 12.5px; line-height: 1.35; } .store .field input { margin-right: 2px; }
 .goto { display: flex; flex-wrap: wrap; border: 1px solid var(--plan); border-radius: 10px; background: rgba(51,140,237,.1); } .goto div { padding: 7px 12px 8px; border-left: 1px solid rgba(51,140,237,.35); } .goto div:first-child { border-left: 0; flex: 1 1 130px; } .goto small { display: block; font-size: 12px; color: var(--ink-2); } .goto b { font: 600 20px/1.1 var(--display); } .goto em { font-style: normal; font-size: 15px; font-weight: 500; }
 .face { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 12px; } .face svg { display: block; width: 100%; max-height: 190px; } .face dl, .store dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; font-size: 13px; } .face dt { color: var(--muted); } .face dd { margin: 0; text-align: right; }
+.newitem { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px; margin-top: 10px; } .newitem label { display: grid; gap: 3px; font-size: 12.5px; min-width: 0; } .newitem .full { grid-column: 1 / -1; } .newitem input, .newitem select { width: 100%; min-width: 0; } .newnote { font-size: 13px; color: var(--ink-2); margin: -2px 0 10px; } .newnote .link { margin: 0; font-size: inherit; }
 .says { margin: 0; padding-left: 17px; font-size: 13px; color: var(--ink-2); } .says li { margin-bottom: 4px; } .says .link { margin: 0; font-size: inherit; } .alts td { padding: 5px 6px; } .alts .this td { color: var(--ink); } .alts .up { color: var(--good); } .alts .down { color: var(--bad); } #spot .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
 @media (max-width: 1000px) { .store { grid-template-columns: minmax(0, 1fr); } .kinds { grid-template-columns: 1fr; } }
 </style>
@@ -124,7 +125,7 @@ body.touring main { padding-bottom: 300px; }
       <div class="seg" id="show" role="group" aria-label="Plans shown"><button data-v="both">Side by side</button><button data-v="today">Today</button><button data-v="plan">New plan</button></div>
       <div class="seg" id="dim" role="group" aria-label="View"><button data-v="2d">2D</button><button data-v="3d">3D</button></div>
       <div class="seg" id="cams" role="group" aria-label="Camera" hidden><button data-v="corner">Corner</button><button data-v="ride">Ride along</button><button data-v="aisle">Aisle</button><button data-v="top">Above</button></div>
-      <label class="field">Color by <select id="color"><option value="speed">How often picked</option><option value="reach">Reach</option><option value="refill">Refills a day</option><option value="moves">What moves</option><option value="steps">Footsteps</option></select></label>
+      <label class="field">Color by <select id="color"><option value="speed">How often picked</option><option value="reach">Reach</option><option value="refill">Refills a day</option><option value="moves">What moves</option><option value="family">One family</option><option value="steps">Footsteps</option></select></label>
       <div class="legend" id="legend"></div>
     </div>
     <div class="stage" id="stage">
@@ -188,7 +189,7 @@ const PRESLOT = (() => {
   };
   const RULES = {
     method: 'cart', passSec: 14, routing: 'short', ordersPerTrip: 4, pickers: 7, shiftHours: 8,
-    goldenLow: 28, goldenHigh: 62, heavyLb: 35, heavyMaxIn: 62, keepHeavyLow: true, secondSlots: true, separateAlikes: true, heavyFirst: true,
+    goldenLow: 28, goldenHigh: 62, heavyLb: 35, heavyMaxIn: 62, keepHeavyLow: true, secondSlots: true, separateAlikes: true, heavyFirst: true, keepFamilies: false, familySec: 6,
     pickSec: 9, unitSec: 1.6, reachSec: 3, farReachSec: 6, tripSec: 90, refillMin: { pallet: 3, double: 4.4, lane: 2.2, deck: 2.2, flow: 1.6, shelf: 1.2, bins: .8 },
     wage: 27, daysYear: 255, trucks: 3, moveMin: { pallet: 9, double: 13, lane: 14, deck: 7, flow: 7, shelf: 5, bins: 3 }, horizonDays: 90,
     bayCost: { pallet: 550, double: 1100, lane: 2600, deck: 800, flow: 1900, shelf: 320, bins: 480 },   // dollars for one 8 ft bay on one side of an aisle, installed
@@ -287,6 +288,13 @@ const PRESLOT = (() => {
 
   /* ---------- the problem: building, items, orders and rules put together ---------- */
   // orders: [{ day, lines: [[item index, quantity], ...] }]
+  // A truck that refills from the pick aisle closes the bay while it works there. Nobody picks under it. A picker waits, but
+  // no longer than PATIENCE seconds, and then works around it. Racks loaded from behind keep trucks out of the aisle.
+  const PATIENCE = 60, DRIVEN = 40, LINE = 30, inBay = (rules, type) => TYPES[type].rear ? 0 : Math.max(25, rules.refillMin[type] * 60 - DRIVEN);
+  // Seconds of waiting one refill causes for every pick a second that comes to its bay.
+  function inTheWay(rules, type) { const b = inBay(rules, type); return b > PATIENCE ? PATIENCE * (b - PATIENCE) + PATIENCE ** 2 / 2 : b * b / 2; }
+  const blockFactor = P => P.rules.trucks && !P.zones ? P.rules.pickers * .5 / (LINE * Math.max(1, P.totalLines)) : 0;   // picks a second in a bay, for each of its lines a day. Half, as in the simulated days: a truck is called by a pick, and the next one takes a while
+  function bayBlocksOf(P, at) { const v = new Float64Array(P.B.nBays); for (let s = 0; s < P.nI; s++) if (at[s] >= 0) v[P.B.bayKey[at[s]]] += P.tBlock[s * P.nK + P.B.kind[at[s]]] * (spread(P, at, s) ? .5 : 1); return v; }
   function problem(B, items, orders, rules, maxTrips = Infinity) {
     const nI = items.length, nS = B.slots.length, days = [...new Set(orders.map(o => o.day))];
     const P = { B, items, rules, nI, nS, days: Math.max(1, days.length), trips: [], tripsOf: Array.from({ length: nI }, () => []), lines: new Float64Array(nI), units: new Float64Array(nI) };
@@ -303,7 +311,7 @@ const PRESLOT = (() => {
     }
     P.totalLines = P.lines.reduce((a, b) => a + b, 0);
     P.cap = items.map(it => B.shapes.map(sh => capacity(it, sh)));
-    P.groups = items.map(it => it.alike || '');
+    P.groups = items.map(it => it.alike || ''); const fam = new Map(); P.family = Int32Array.from(items, it => { const f = it.family || ''; if (!fam.has(f)) fam.set(f, fam.size); return fam.get(f); }); P.nF = fam.size;
     P.heavy = Uint8Array.from(items, it => it.wt >= rules.heavyLb ? 1 : 0);
     P.reach = Float32Array.from(B.z, z => z >= rules.goldenLow && z <= rules.goldenHigh ? 0 : z < rules.goldenLow - 14 || z > rules.goldenHigh + 14 ? rules.farReachSec : rules.reachSec);
     P.along = Float32Array.from({ length: nS }, (_, i) => (B.aisle[i] + 0.5) / B.aisles.length);   // share of the way along a trip
@@ -316,13 +324,13 @@ const PRESLOT = (() => {
     } else P.allTrips = P.trips.length;
     P.seen = new Float64Array(nI); for (const t of P.trips) t.items.forEach((s, k) => { P.seen[s] += t.picks[k][0] / P.walkDays; });   // lines a day in the trips kept
     // Costs and limits by item and kind of slot, looked up millions of times by the optimizer.
-    const nK = P.nK = B.kinds.length; P.ok = new Uint8Array(nI * nK); P.tReach = new Float32Array(nI * nK); P.tRefill = new Float32Array(nI * nK); P.nRefill = new Float32Array(nI * nK);
+    const nK = P.nK = B.kinds.length; P.ok = new Uint8Array(nI * nK); P.tReach = new Float32Array(nI * nK); P.tRefill = new Float32Array(nI * nK); P.nRefill = new Float32Array(nI * nK); P.tBlock = new Float32Array(nI * nK);
     for (let s = 0; s < nI; s++) B.kinds.forEach((l, k) => {
       const i = s * nK + k, cap = P.cap[s][B.shape[l]], slot = B.slots[l];
       P.ok[i] = cap > 0 && (items[s].zone || '') === slot.zone && !(rules.keepHeavyLow && P.heavy[s] && (TYPES[slot.type].pallets ? slot.level > 0 : slot.z > rules.heavyMaxIn)) ? 1 : 0;
       P.tReach[i] = P.lines[s] * P.reach[l] * (P.heavy[s] ? 2 : 1);
       P.nRefill[i] = P.units[s] / perRefill(slot.type, cap);
-      P.tRefill[i] = P.nRefill[i] * rules.refillMin[slot.type] * 60;
+      P.tRefill[i] = P.nRefill[i] * rules.refillMin[slot.type] * 60; P.tBlock[i] = P.nRefill[i] * inTheWay(rules, slot.type);
     });
     return P;
   }
@@ -427,7 +435,7 @@ const PRESLOT = (() => {
     let stops = 0; const loads = P.zones && new Float64Array(P.zones.n);
     for (const t of P.trips) { walk += feet(t, at); if (loads) feet.part.forEach((v, z) => { if (v) { stops++; loads[z] += v / SPEED / P.walkDays; } }); }
     let wait = 0; if (loads) { for (let s = 0; s < P.nI; s++) if (at[s] >= 0) loads[P.zones.of[P.B.aisle[at[s]]]] += handling(P, s, at[s]); wait = uneven(loads); }
-    else { for (const v of baySharesOf(P, at)) wait += v * v; wait *= waitFactor(P); }
+    let blocked = 0; if (!loads) { const v = baySharesOf(P, at), b = bayBlocksOf(P, at); for (let k = 0; k < v.length; k++) { wait += v[k] * v[k]; blocked += v[k] * b[k]; } blocked *= blockFactor(P); wait = wait * waitFactor(P) + blocked; }
     const none = Object.fromEntries(KINDS.map(k => [k, 0])), refillType = { ...none }, linesType = { ...none }, itemsType = { ...none }, often = [], aisleLines = new Float64Array(P.B.aisles.length), bands = { good: 0, stretch: 0, far: 0 }; let wide = 0;
     for (let s = 0; s < P.nI; s++) {
       const l = at[s]; if (l < 0) continue; placed++;
@@ -440,9 +448,12 @@ const PRESLOT = (() => {
     const base = P.totalLines * r.pickSec + units * r.unitSec + P.allTrips / P.days * r.tripSec, pass = stops * r.passSec / P.walkDays, walkFeet = walk / P.walkDays - pass * SPEED;
     const sec = { base, walk: walkFeet / SPEED, reach, refill, wait, pass };
     const pickSec = sec.base + sec.walk + sec.reach + sec.wait + sec.pass;
-    return { sec, total: pickSec + refill, pickSec, walkFeet, lines: P.totalLines, trips: P.allTrips / P.days, zones: loads && [...loads], stops: stops / Math.max(1, P.trips.length), refills: nRefill, refillType, linesType, itemsType, wide, often: often.length, oftenItems: often, aisleLines: [...aisleLines], bands, golden: golden / Math.max(1e-9, P.totalLines), heavyBad, placed, alikes: alikePairs(P, at),
+    return { sec, blocked, total: pickSec + refill, pickSec, walkFeet, lines: P.totalLines, trips: P.allTrips / P.days, zones: loads && [...loads], stops: stops / Math.max(1, P.trips.length), refills: nRefill, refillType, linesType, itemsType, wide, often: often.length, oftenItems: often, aisleLines: [...aisleLines], bands, golden: golden / Math.max(1e-9, P.totalLines), heavyBad, placed, alikes: alikePairs(P, at), familyAisles: familyAisles(P, at),
       cost: (pickSec + refill) / 3600 * r.wage, rate: P.totalLines / Math.max(1e-9, pickSec / 3600) };
   }
+  // Picks a day of every family in every aisle, and how many aisles a family is spread over: 1 when all of it is picked in one.
+  function familiesOf(P, at) { const nA = P.B.aisles.length, v = new Float64Array(P.nF * nA), all = new Float64Array(P.nF); for (let s = 0; s < P.nI; s++) if (at[s] >= 0) { v[P.family[s] * nA + P.B.aisle[at[s]]] += P.lines[s]; all[P.family[s]] += P.lines[s]; } return { v, all }; }
+  function familyAisles(P, at) { const { v, all } = familiesOf(P, at), nA = P.B.aisles.length; let sum = 0, n = 0; for (let f = 0; f < P.nF; f++) { if (!(all[f] > 0)) continue; let sq = 0; for (let a = 0; a < nA; a++) sq += (v[f * nA + a] / all[f]) ** 2; sum += all[f] / sq; n += all[f]; } return n ? sum / n : 0; }
   function alikePairs(P, at) {
     const seen = new Map(); let n = 0;
     for (let s = 0; s < P.nI; s++) if (P.groups[s] && at[s] >= 0) { const k = P.groups[s] + '|' + P.B.bayKey[at[s]]; n += seen.get(k) || 0; seen.set(k, (seen.get(k) || 0) + 1); }
@@ -485,7 +496,7 @@ const PRESLOT = (() => {
     const { B, rules } = P, w = rules.weights, at = new Int32Array(2 * P.nI).fill(-1), who = new Int32Array(P.nS).fill(-1), feet = router(P), rnd = random(opts.seed || 7), clock = opts.now || (() => Date.now()), t0 = clock(), limit = opts.ms || 6000;
     at.set(start); const held = new Uint8Array(P.nS);   // slots of an item that has two: they stay as they are
     for (let s = 0; s < P.nI; s++) { if (at[s] >= 0) who[at[s]] = s; const l2 = at[P.nI + s]; if (l2 >= 0) { who[l2] = s; held[l2] = held[at[s]] = 1; } }
-    const book = feet.ledger(at), tripFeet = Float64Array.from(P.trips, (_, i) => book.trip(i)), bays = baySharesOf(P, at), wf = waitFactor(P), Z = P.zones, perFoot = 1 / SPEED / P.walkDays;
+    const book = feet.ledger(at), tripFeet = Float64Array.from(P.trips, (_, i) => book.trip(i)), bays = baySharesOf(P, at), wf = waitFactor(P), blocks = bayBlocksOf(P, at), bf = blockFactor(P), blockOf = (s, l) => P.tBlock[s * P.nK + B.kind[l]], Z = P.zones, perFoot = 1 / SPEED / P.walkDays;
     // The trips kept are only a sample of what will be ordered next. So the walk is judged partly on them and partly on what
     // each slot adds to an ordinary trip, which also covers items that are not in any trip kept.
     const trust = 1 - (opts.prior ?? (opts.free ? 0.5 : 0.25)), usual = Float64Array.from({ length: P.nI }, (_, s) => (P.lines[s] - trust * P.seen[s]) / SPEED); let adds = extraFeet(P, at);
@@ -496,6 +507,9 @@ const PRESLOT = (() => {
     const mark = new Uint32Array(P.trips.length); let stamp = 0;
     const alikeAt = new Map(); const ak = (s, l) => P.groups[s] + '|' + B.bayKey[l];
     if (rules.separateAlikes) for (let s = 0; s < P.nI; s++) if (P.groups[s] && at[s] >= 0) alikeAt.set(ak(s, at[s]), (alikeAt.get(ak(s, at[s])) || 0) + 1);
+    // Families together: every pick costs a few seconds of sorting later for the share of its family that stands in other aisles.
+    const nA = B.aisles.length, FS = rules.keepFamilies ? rules.familySec : 0, F = FS ? familiesOf(P, at) : null, grow = (i, a, p) => { const x = F.v[P.family[i] * nA + a]; return ((x + p) ** 2 - x ** 2) / Math.max(1e-9, F.all[P.family[i]]); };
+    function apart(s, t, a, b) { const same = t >= 0 && P.family[t] === P.family[s], p = P.lines[s] - (same ? P.lines[t] : 0); return -FS * (grow(s, b, p) + grow(s, a, -p) + (t >= 0 && !same ? grow(t, a, P.lines[t]) + grow(t, b, -P.lines[t]) : 0)); }
     // zone picking: the work in every zone, the feet of every trip in every zone, and both after the change being tried
     const nZ = Z ? Z.n : 0, zl = new Float64Array(nZ), zNew = new Float64Array(nZ), zFeet = new Float64Array(P.trips.length * nZ), zoneAt = l => Z.of[B.aisle[l]]; let zNow = 0;
     if (Z) { P.trips.forEach((_, i) => { book.trip(i); feet.part.forEach((v, z) => { zFeet[i * nZ + z] = v; zl[z] += v * perFoot; }); }); for (let s = 0; s < P.nI; s++) if (at[s] >= 0) zl[zoneAt(at[s])] += handling(P, s, at[s]); zNow = uneven(zl); }
@@ -509,8 +523,12 @@ const PRESLOT = (() => {
       D.reach = reachSec(P, s, l) - reachSec(P, s, from); D.refill = refillSec(P, s, l) - refillSec(P, s, from); D.nudge = packNudge(P, s, l) - packNudge(P, s, from); D.moves = moveSec(s, l, t);
       if (t >= 0) { D.reach += reachSec(P, t, from) - reachSec(P, t, l); D.refill += refillSec(P, t, from) - refillSec(P, t, l); D.nudge += packNudge(P, t, from) - packNudge(P, t, l); }
       if (rules.separateAlikes) for (const [i, a, b] of t >= 0 ? [[s, from, l], [t, l, from]] : [[s, from, l]]) if (P.groups[i] && B.bayKey[a] !== B.bayKey[b]) D.nudge += 0.5 * ((alikeAt.get(ak(i, b)) || 0) - (alikeAt.get(ak(i, a)) || 0) + 1);
+      if (FS && B.aisle[from] !== B.aisle[l]) D.nudge += apart(s, t, B.aisle[from], B.aisle[l]);
       const k0 = B.bayKey[from], k1 = B.bayKey[l], dl = P.lines[s] - (t >= 0 ? P.lines[t] : 0);
-      if (Z) { zNew.set(zl); const z0 = zoneAt(from), z1 = zoneAt(l); zNew[z0] -= handling(P, s, from); zNew[z1] += handling(P, s, l); if (t >= 0) { zNew[z1] -= handling(P, t, l); zNew[z0] += handling(P, t, from); } } else D.wait = k0 === k1 ? 0 : wf * ((bays[k1] + dl) ** 2 - bays[k1] ** 2 + (bays[k0] - dl) ** 2 - bays[k0] ** 2);
+      if (Z) { zNew.set(zl); const z0 = zoneAt(from), z1 = zoneAt(l); zNew[z0] -= handling(P, s, from); zNew[z1] += handling(P, s, l); if (t >= 0) { zNew[z1] -= handling(P, t, l); zNew[z0] += handling(P, t, from); } } else {
+        const b1 = blockOf(s, l) - (t >= 0 ? blockOf(t, l) : 0), b0 = (t >= 0 ? blockOf(t, from) : 0) - blockOf(s, from);
+        D.wait = k0 === k1 ? bf * bays[k0] * (b0 + b1) : wf * ((bays[k1] + dl) ** 2 - bays[k1] ** 2 + (bays[k0] - dl) ** 2 - bays[k0] ** 2) + bf * ((bays[k1] + dl) * (blocks[k1] + b1) - bays[k1] * blocks[k1] + (bays[k0] - dl) * (blocks[k0] + b0) - bays[k0] * blocks[k0]);
+      }
       let d = 0;
       if (B.aisle[from] !== B.aisle[l] || B.y[from] !== B.y[l]) {
         const { A, Y, spots } = book, a0 = B.aisle[from], y0 = B.y[from], a1 = B.aisle[l], y1 = B.y[l], mine = spots[s], other = t >= 0 ? spots[t] : null; stamp++;
@@ -525,10 +543,11 @@ const PRESLOT = (() => {
       const from = at[s], t = who[l], k0 = B.bayKey[from], k1 = B.bayKey[l];
       for (const [i, a, b] of t >= 0 ? [[s, from, l], [t, l, from]] : [[s, from, l]]) {
         if (rules.separateAlikes && P.groups[i]) { alikeAt.set(ak(i, a), alikeAt.get(ak(i, a)) - 1); alikeAt.set(ak(i, b), (alikeAt.get(ak(i, b)) || 0) + 1); }
+        if (FS) { F.v[P.family[i] * nA + B.aisle[a]] -= P.lines[i]; F.v[P.family[i] * nA + B.aisle[b]] += P.lines[i]; }
         at[i] = b; who[b] = i;
       }
       if (t < 0) who[from] = -1;
-      const dl = P.lines[s] - (t >= 0 ? P.lines[t] : 0); bays[k0] -= dl; bays[k1] += dl;
+      const dl = P.lines[s] - (t >= 0 ? P.lines[t] : 0); bays[k0] -= dl; bays[k1] += dl; for (const [i, a, b] of t >= 0 ? [[s, from, l], [t, l, from]] : [[s, from, l]]) { blocks[B.bayKey[a]] -= blockOf(i, a); blocks[B.bayKey[b]] += blockOf(i, b); }
       if (Z) for (const [i, a, b] of t >= 0 ? [[s, from, l], [t, l, from]] : [[s, from, l]]) { zl[zoneAt(a)] -= handling(P, i, a); zl[zoneAt(b)] += handling(P, i, b); }
       book.put(s, l); if (t >= 0) book.put(t, from);
       P.tripsOf[s].forEach(keepTrip); if (t >= 0) P.tripsOf[t].forEach(keepTrip); if (Z) zNow = uneven(zl);
@@ -568,6 +587,7 @@ const PRESLOT = (() => {
     function takeBeside(s, l, e) {
       const t = who[l], save = refillSec(P, s, at[s]) / 2; let g = { walk: 0, reach: 0, refill: save, wait: 0, min: spreadMin(s) / 2 };
       if (t >= 0) { change(t, e); g = { walk: -D.walk, reach: -D.reach, refill: save - D.refill, wait: -D.wait, min: g.min + Math.max(rules.moveMin[B.slots[l].type], rules.moveMin[B.slots[e].type]) }; apply(t, e); drop(t); }
+      { const k = B.bayKey[at[s]], half = blockOf(s, at[s]) / 2; g.wait += bf * bays[k] * half; blocks[k] -= half; }
       at[P.nI + s] = l; who[l] = s; held[l] = held[at[s]] = 1; drop(s); hope.delete(s);
       steps.push({ item: s, from: at[s], to: l, swap: t, swapTo: e, second: true, gain: g.walk + g.reach + g.refill + g.wait, walk: g.walk, reach: g.reach, refill: g.refill, wait: g.wait, score: g.walk + g.reach + g.refill + g.wait, workMin: g.min });
     }
@@ -618,9 +638,9 @@ const PRESLOT = (() => {
   // for trucks 0 drive, 1 refill, 3 parked), the pick log, totes as [from time, x, to time, x], and totals.
   // Options: volume 1.5 runs half as many trips again, taken from the other days; pickers; quiet leaves out the paths.
   function simulate(P, at, day, o = {}) {
-    const { B, rules } = P, Z = P.zones, crew = Z ? Z.n : o.pickers || rules.pickers, taken = new Float64Array(B.nBays), log = [], belt = [], dx = B.depot.x, dy = B.depot.y;
+    const { B, rules } = P, Z = P.zones, crew = Z ? Z.n : o.pickers || rules.pickers, taken = new Float64Array(B.nBays), closed = new Map(), log = [], belt = [], dx = B.depot.x, dy = B.depot.y;
     const own = P.trips.filter(t => day == null || t.day === day), rest = P.trips.filter(t => day != null && t.day !== day), pool = [...own, ...rest], nTrips = Math.round(own.length * (o.volume || 1)), queue = Array.from({ length: nTrips }, (_, i) => pool[i % pool.length]); let next = 0;
-    const people = Array.from({ length: crew }, (_, i) => ({ i, t: Z ? 0 : i * 25, path: [], pts: null, k: 0, walk: 0, pick: 0, wait: 0, set: 0, lines: 0, end: 0 }));
+    const people = Array.from({ length: crew }, (_, i) => ({ i, t: Z ? 0 : i * 25, path: [], pts: null, k: 0, walk: 0, pick: 0, wait: 0, blocked: 0, set: 0, lines: 0, end: 0 }));
     const trucks = Array.from({ length: rules.trucks }, (_, i) => { const x = B.width * (i + 1) / (rules.trucks + 1), y = B.length + CROSS + 5; return { t: 0, x, y, busy: 0, n: 0, path: [0, x, y, 3] }; });
     const full = Int32Array.from({ length: P.nI }, (_, s) => at[s] >= 0 ? P.cap[s][B.shape[at[s]]] * (spread(P, at, s) ? 2 : 1) : 0), left = Float64Array.from(full, (c, s) => Math.ceil(c * (.45 + .55 * ((s * 2654435761 >>> 0) / 4294967296)))), backAt = new Float64Array(P.nI).fill(-1);
     // Deep lanes take the next pallet as soon as there is room for it. Everything else is topped up when it runs low.
@@ -634,6 +654,7 @@ const PRESLOT = (() => {
       const go = (nx, ny) => { t += (Math.abs(nx - v.x) + Math.abs(ny - v.y)) / DRIVE; v.x = nx; v.y = ny; v.path.push(t, nx, ny, 0); };
       v.path.push(t, v.x, v.y, 0); if (v.x !== x) { go(v.x, back); go(x, back); } go(x, y);
       const end = Math.max(t + 25, t0 + rules.refillMin[B.slots[l].type] * 60); v.path.push(t, x, y, 1, end, x, y, 3); v.busy += end - t0; v.t = end; v.n++; backAt[s] = end; const was = left[s]; left[s] = top(s); level(end, s); left[s] = was;
+      if (!A.rear) { const k = B.bayKey[l], list = closed.get(k); if (list) list.push([t, end]); else closed.set(k, [[t, end]]); }
     };
     // One stop on a walk: the pick, if there is one, and the steps to the next stop.
     const stop = p => {
@@ -641,6 +662,7 @@ const PRESLOT = (() => {
       if (a.pick) {
         const { s, l, lines, qty } = a.pick, k = B.bayKey[l], late = taken[k] - p.t;
         if (late > 0.01) { put(p, p.t, a.x, a.y, 2); p.wait += late; p.t += late; }
+        const work = closed.get(k), shut = work && work.find(([from, to]) => p.t >= from && p.t < to); if (shut) { const d = Math.min(PATIENCE, shut[1] - p.t); put(p, p.t, a.x, a.y, 2); p.wait += d; p.blocked += d; p.t += d; }
         const dur = lines * (rules.pickSec + P.reach[l] * (P.heavy[s] ? 2 : 1)) + qty * rules.unitSec;
         put(p, p.t, a.x, a.y, 1);
         if (backAt[s] >= 0 && backAt[s] <= p.t) { left[s] = top(s); backAt[s] = -1; }
@@ -677,7 +699,7 @@ const PRESLOT = (() => {
     }
     const sum = k => people.reduce((a, p) => a + p[k], 0), setup = sum('set') + launch, work = sum('walk') + sum('pick') + sum('wait') + setup, end = Math.max(...people.map(p => p.end));
     stock.sort((a, b) => a[0] - b[0]); log.sort((a, b) => a[0] - b[0]); belt.sort((a, b) => a[0] - b[0]);
-    return { end, paths: people.map(p => Float32Array.from(p.path)), trucks: trucks.map(v => Float32Array.from(v.path)), picks: Float32Array.from(log.flat()), belt: Float32Array.from(belt.flat()), stock: Float32Array.from(stock.flat()), walk: sum('walk'), pick: sum('pick'), wait: sum('wait'), setup,
+    return { end, paths: people.map(p => Float32Array.from(p.path)), trucks: trucks.map(v => Float32Array.from(v.path)), picks: Float32Array.from(log.flat()), belt: Float32Array.from(belt.flat()), stock: Float32Array.from(stock.flat()), walk: sum('walk'), pick: sum('pick'), wait: sum('wait'), blocked: sum('blocked'), setup,
       lines: sum('lines'), work, rate: sum('lines') / Math.max(1e-9, work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
   }
 
@@ -5784,7 +5806,26 @@ const DATA = (() => {
       { name: 'Slots', headers: titles('Slots'), rows: slots.map(s => [s.id, s.type, s.aisle, s.bay, s.side ? 'R' : 'L', s.level + 1, s.pos + 1, s.w, s.d, s.h, s.base, s.maxW, s.zone]) },
     ];
   }
-  return { SHEETS, WORD, match, build, check, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
+  // Items that have no sales yet: each comes with the item it should sell like, and how much of that in percent. Its order
+  // lines go to other orders of the same days, picked at random, so it does not look as if it is always bought with that item.
+  function withNew(data, added) {
+    if (!added.length) return data;
+    const rnd = E.random(23), items = [...data.items], orders = [...data.orders], byDay = new Map(), mine = new Set();
+    orders.forEach((o, i) => { if (!byDay.has(o.day)) byDay.set(o.day, []); byDay.get(o.day).push(i); });
+    for (const { item, like, pct } of added) {
+      const s = items.push({ ...data.items[like], alike: '', slot: '', slot2: '', ...item }) - 1;
+      for (const o of data.orders) for (const [t, qty] of o.lines) {
+        if (t !== like) continue; const list = byDay.get(o.day);
+        for (let n = Math.floor(pct / 100) + (rnd() < pct / 100 % 1 ? 1 : 0); n > 0; n--) {
+          let i = 0; for (let tries = 0; tries < 20; tries++) { i = list[Math.floor(rnd() * list.length)]; if (!orders[i].lines.some(l => l[0] === s)) break; }
+          if (!mine.has(i)) { mine.add(i); orders[i] = { ...orders[i], lines: orders[i].lines.map(l => [...l]) }; }
+          const again = orders[i].lines.find(l => l[0] === s); if (again) again[1] += qty; else orders[i].lines.push([s, qty]);
+        }
+      }
+    }
+    return { ...data, items, orders, added };
+  }
+  return { SHEETS, WORD, match, build, check, withNew, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
 })();
 
 /* Small drawings of racks: an icon for every kind, and the front of one bay with one slot marked. */
@@ -6049,11 +6090,11 @@ const VIEW3D = (() => {
 const E = PRESLOT, $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n, d = 0) => !isFinite(n) ? '–' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }), money = n => (n < 0 ? '−$' : '$') + fmt(Math.abs(n)), pct = v => Math.round(v * 100) + '%', copy = o => JSON.parse(JSON.stringify(o));
 const plural = (n, w, many) => `${fmt(n)} ${Math.abs(n) === 1 ? w : many || w + 's'}`;
-const SPEEDS = ['#123a70', '#1b5db0', '#338ced', '#84b9f3', '#dcebfd'], REFILLS = ['#4a2410', '#8a3f17', '#e76624', '#f59a68', '#fcd3bb'], REACH = { good: '#00a888', stretch: '#d28e05', heavy: '#eb6263' }, DIM = '#33373c', TODAY = '#d28e05', PLAN = '#338ced';
+const SPEEDS = ['#123a70', '#1b5db0', '#338ced', '#84b9f3', '#dcebfd'], REFILLS = ['#4a2410', '#8a3f17', '#e76624', '#f59a68', '#fcd3bb'], REACH = { good: '#00a888', stretch: '#d28e05', heavy: '#eb6263' }, DIM = '#33373c', ONE = '#6aabf1', TODAY = '#d28e05', PLAN = '#338ced';
 const START_CLOCK = 7 * 3600;
 
 const S = { data: null, sample: true, start: 'today', building: copy(E.BUILDING), racks: {}, aisles: new Set(), rules: copy(E.RULES), goal: 'balanced', growth: {}, volume: 100, saved: [], busy: null, crewN: 2, crewH: 2, locked: new Set(), manual: [], n: null, day: null,
-  show: 'both', dim: '2d', color: 'speed', tab: 'store', t: 600, speed: 60, playing: true, plan: null, look: null, B: null, item: null, hover: null, placing: null, q: '' };
+  show: 'both', dim: '2d', color: 'speed', tab: 'store', t: 600, speed: 60, playing: true, plan: null, look: null, B: null, item: null, hover: null, placing: null, q: '', fam: '', base: null, added: [], next: null };
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) S.playing = false;
 if (innerWidth < 700) S.show = 'plan';
 
@@ -6071,10 +6112,10 @@ let planTimer = 0;
 function replan(keepMoves) { clearTimeout(planTimer); planTimer = setTimeout(() => doPlan(keepMoves), 250); working('Working out the plan…'); }
 async function doPlan(keepMoves) {
   if (busy) hire(); const token = busy = {};
-  const share = keepMoves && S.plan && S.plan.steps.length ? S.n / S.plan.steps.length : 1, msg = planOf(S); if (sent !== S.data) { msg.data = S.data; sent = S.data; }
+  const share = keepMoves && S.plan && S.plan.steps.length ? S.n / S.plan.steps.length : 1, msg = planOf(S), data = S.next ? S.next.data : S.data; if (sent !== data) { msg.data = data; sent = data; }
   try {
     const p = await ask(msg, k => { if (busy === token) working(`Working out the plan… ${plural(k, 'move')} so far`); }); if (busy !== token) return;
-    const n = S.wantN != null ? Math.min(S.wantN, p.steps.length) : Math.round(p.steps.length * share), look = await ask({ cmd: 'look', n, manual: S.manual.filter(m => m[1] < p.slots.length), day: S.day }); if (busy !== token) return; busy = null;
+    const n = S.wantN != null ? Math.min(S.wantN, p.steps.length) : Math.round(p.steps.length * share), look = await ask({ cmd: 'look', n, manual: S.manual.filter(m => m[1] < p.slots.length), day: S.day }); if (busy !== token) return; busy = null; if (S.next) { S.data = S.next.data; S.item = S.next.item; S.next = null; }
     S.plan = p; S.n = n; S.wantN = null; p.old = p.old || p.slots; S.slots = [p.old, p.slots]; S.B = E.building(p.slots, S.building.depot); S.Bs = [p.changed ? E.building(p.old, S.building.depot) : S.B, S.B]; S.B.aisles.forEach((a, i) => { a.fresh = p.changed && a.type !== S.Bs[0].aisles[i].type; }); S.out = new Set(p.out); S.lineRank = ranks(p.perItem.map(v => v[0])); S.placing = null; show(look); views.forEach(v => v && v.setBuilding(S.Bs)); drawSetup(); drawDays(); drawAll(); working(null);
   } catch (err) { if (busy === token) { busy = null; working(null); toast('The plan could not be worked out: ' + err.message); } }
 }
@@ -6106,15 +6147,20 @@ function slotColor(l, side) {
   const i = side.i, s = S.who[i][l], pl = S.placing; if (pl && i === 1) return l === S.look.at[pl.item] ? '#ffffff' : pl.ok[l] ? '#338ced' : DIM; if (s < 0) return null; const f = S.facts[i][s];
   if (S.color === 'reach') return f.good ? REACH.good : f.heavy ? REACH.heavy : REACH.stretch;
   if (S.color === 'refill') return REFILLS[f.refill > 2 ? 4 : f.refill > 1 ? 3 : f.refill > .5 ? 2 : f.refill > .15 ? 1 : 0];
-  if (S.color === 'steps') return '#2f3338';
-  if (S.color === 'moves') return moves(s) || (i && second(S.look.at, s) === l && second(S.plan.from, s) !== l) ? '#6aabf1' : DIM;
+  if (S.color === 'steps') return '#2f3338'; if (S.color === 'family') return S.data.items[s].family === famNow() ? ONE : DIM;
+  if (S.color === 'moves') return moves(s) || (i && second(S.look.at, s) === l && second(S.plan.from, s) !== l) ? ONE : DIM;
   const r = S.lineRank[s]; return SPEEDS[r > .92 ? 4 : r > .78 ? 3 : r > .55 ? 2 : r > .25 ? 1 : 0];
 }
 const LEGENDS = {
   speed: `<span>Rarely <i class="ramp" style="width:80px;background:linear-gradient(90deg,${SPEEDS})"></i> often picked</span>`, refill: `<span>Rarely <i class="ramp" style="width:80px;background:linear-gradient(90deg,${REFILLS})"></i> twice a day or more</span>`,
-  reach: `<span><i style="background:${REACH.good}"></i>Easy reach</span><span><i style="background:${REACH.stretch}"></i>Bend or stretch</span><span><i style="background:${REACH.heavy}"></i>Heavy, out of reach</span>`, moves: `<span><i style="background:#6aabf1"></i>Moves</span><span><i style="background:${DIM}"></i>Stays</span>`,
+  reach: `<span><i style="background:${REACH.good}"></i>Easy reach</span><span><i style="background:${REACH.stretch}"></i>Bend or stretch</span><span><i style="background:${REACH.heavy}"></i>Heavy, out of reach</span>`, moves: `<span><i style="background:${ONE}"></i>Moves</span><span><i style="background:${DIM}"></i>Stays</span>`,
   steps: `<span>Few steps <i class="ramp" style="width:80px;background:linear-gradient(90deg,${VIEW2D.HEAT.slice(1)})"></i> many</span>` };
-const drawLegend = () => { $('#legend').innerHTML = LEGENDS[S.color] + '<span><i class="dot" style="background:#fff"></i>Picker</span><span><i class="dot" style="background:#dc3c3d"></i>Waiting</span><span><i style="background:#9887ef"></i>Refill truck</span>' + (S.plan && S.plan.zones ? '<span><i style="background:#d2ab78"></i>Tote</span>' : ''); };
+// One product family against everything else. More colors than that cannot be told apart on a floor plan.
+const families = () => { if (S.famFor !== S.stamp) { S.famFor = S.stamp; const m = new Map(); S.data.items.forEach((it, s) => m.set(it.family, (m.get(it.family) || 0) + S.plan.perItem[s][0])); S.fams = [...m].sort((a, b) => b[1] - a[1]).map(x => x[0]); } return S.fams; };
+const famNow = () => { const f = families(); return f.includes(S.fam) ? S.fam : f[0]; };
+function spreadOf(i, fam) { const m = new Map(); let all = 0; S.data.items.forEach((it, s) => { const q = it.family === fam && slotAt(i, s), n = S.plan.perItem[s][0]; if (q && n > 0) { m.set(q.aisle, (m.get(q.aisle) || 0) + n); all += n; } }); let sq = 0; for (const n of m.values()) sq += (n / all) ** 2; return all ? 1 / sq : 0; }   // in how many aisles it is, counting an aisle for as much as it is picked from
+const famLegend = () => { const f = famNow(), n = [0, 1].map(i => Math.max(1, Math.round(spreadOf(i, f)))), aisles = `mostly in ${plural(n[0], 'aisle')} ${S.start === 'today' ? 'today' : 'in the ABC plan'}, ${n[1]} in the new plan`; return `<span><i style="background:${ONE}"></i><select id="fam" aria-label="Product family">${families().map(x => `<option ${x === f ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>${aisles}</span>`; };
+const drawLegend = () => { $('#legend').innerHTML = (S.color === 'family' ? S.plan ? famLegend() : '' : LEGENDS[S.color]) + '<span><i class="dot" style="background:#fff"></i>Picker</span><span><i class="dot" style="background:#dc3c3d"></i>Waiting</span><span><i style="background:#9887ef"></i>Refill truck</span>' + (S.plan && S.plan.zones ? '<span><i style="background:#d2ab78"></i>Tote</span>' : ''); };
 const clock = t => { const m = Math.floor((START_CLOCK + t) / 60), h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const endTime = () => S.look ? Math.max(S.look.simToday.end, S.look.simPlan.end) + 60 : 1;
 let last = 0, visible = true; new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(stage);
@@ -6122,7 +6168,7 @@ function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (S.look && visible && !document.hidden) {
     if (S.playing && !S.dragging) { S.t += dt * S.speed; if (S.t >= endTime()) { S.t = endTime(); S.playing = false; drawPlay(); } }
-    const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.draw(sides(), S.t, { key: S.color + (S.placing ? 'p' + S.placing.item : ''), color: slotColor, steps: S.color === 'steps', top: S.color === 'steps' ? Math.max(...[S.look.simToday, S.look.simPlan].map((s, i) => VIEW2D.footsteps(S.Bs[i], s, s.steps ? s.steps.t : 0).top)) : 1, select: s => marks(s.i) });
+    const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.draw(sides(), S.t, { key: S.color + (S.color === 'family' ? famNow() : '') + (S.placing ? 'p' + S.placing.item : ''), color: slotColor, steps: S.color === 'steps', top: S.color === 'steps' ? Math.max(...[S.look.simToday, S.look.simPlan].map((s, i) => VIEW2D.footsteps(S.Bs[i], s, s.steps ? s.steps.t : 0).top)) : 1, select: s => marks(s.i) });
     if (S.dim === '3d') drawLabels(); $('#clock').textContent = clock(S.t); if (!S.dragging) $('#time').value = S.t / endTime() * 1000;
   }
   requestAnimationFrame(frame);
@@ -6177,7 +6223,7 @@ const slotCount = b => b.racks.reduce((a, t) => a + b.bays * 2 * b.levels[t] * b
 const SETUP = {
   data: ['Your data', () => S.data.name], start: ['Starting point', () => S.start === 'today' ? "Today's slots" : 'Empty building'], building: ['Building', () => `${S.plan ? S.plan.slots.length.toLocaleString() : fmt(slotCount(S.building))} slots, ${S.plan ? S.B.aisles.length : ''} aisles`],
   racks: ['Rack types', () => { const n = Object.keys(S.racks).length; const k = countOf(kindsNow()); return n ? `${plural(n, 'aisle')} changed` : k.length > 1 ? `${k.length} kinds of rack` : k.length ? E.TYPES[k[0][0]].name : ''; }],
-  goal: ['Goal', () => E.GOALS[S.goal].name], crew: ['Crew and demand', () => `${plural(S.rules.pickers, 'picker')}${S.rules.method === 'zones' ? ' in zones' : ''}${season() !== 'Normal' ? ', ' + season().toLowerCase() : ''}`], rules: ['Rules and costs', () => `$${S.rules.wage} an hour, ${[S.rules.keepHeavyLow, S.rules.separateAlikes, S.rules.heavyFirst, S.rules.secondSlots].filter(Boolean).length} rules on`],
+  goal: ['Goal', () => E.GOALS[S.goal].name], crew: ['Crew and demand', () => `${plural(S.rules.pickers, 'picker')}${S.rules.method === 'zones' ? ' in zones' : ''}${season() !== 'Normal' ? ', ' + season().toLowerCase() : ''}`], rules: ['Rules and costs', () => `$${S.rules.wage} an hour, ${[S.rules.keepHeavyLow, S.rules.separateAlikes, S.rules.keepFamilies, S.rules.heavyFirst, S.rules.secondSlots].filter(Boolean).length} rules on`],
 };
 let open = null;
 function drawSetup() { $('#setup').innerHTML = Object.entries(SETUP).map(([k, [n, v]]) => `<button data-k="${k}" aria-haspopup="dialog" aria-expanded="${open === k}"><span>${n}</span><b>${esc(v())}</b></button>`).join(''); }
@@ -6201,7 +6247,7 @@ const POPS = {
     + '<h3>How orders are picked</h3>' + pickOne('rules.method', [['cart', 'Cart, whole building', 'Each picker walks a few orders from start to finish.'], ['zones', 'Zones, pick and pass', 'Each picker keeps to a few aisles, and totes ride a conveyor from zone to zone. The day lasts as long as the busiest zone, so the plan also evens out the zones.']])
     + '<h3>How they walk</h3>' + pickOne('rules.routing', [['short', 'Shortest way', 'Walk through or turn back, whichever is shorter in each aisle.'], ['s', 'S-shape', 'Walk every aisle end to end.'], ['return', 'In and out', 'Always leave an aisle the way you came in.']])
     + '<h3>Demand outlook</h3><p>Plan for a season, a promotion or growth.</p>' + (S.sample ? `<div class="seg wrap" id="season">${SAMPLE.SEASONS.map(([n]) => `<button data-season="${n}" aria-pressed="${season() === n}">${n}</button>`).join('')}</div>` : '') + slide('volume', 'Order volume', 50, 250, 10, reg('volume', v => sign(v - 100))) + [...new Set(S.data.items.map(i => i.family))].slice(0, 14).map((f, i) => { FAM[i] = f; const v = S.growth[f] || 0; return `<label class="row"><span>${esc(f)}</span><output>${sign(v)}</output><input type="range" data-g="${i}" min="-80" max="200" step="10" value="${v}"></label>`; }).join(''),
-  rules: () => tick('rules.keepHeavyLow', 'Keep heavy items low', `Items of ${S.rules.heavyLb} lb or more never go above ${S.rules.heavyMaxIn} in.`) + tick('rules.separateAlikes', 'Keep look-alikes apart', 'Items in the same look-alike group avoid sharing a bay.') + tick('rules.heavyFirst', 'Heavy first, fragile last', 'So orders are packed bottom up along the trip.') + tick('rules.secondSlots', 'Second slots for fast sellers', 'Busy lanes and shelves may take over the slot beside them.')
+  rules: () => tick('rules.keepHeavyLow', 'Keep heavy items low', `Items of ${S.rules.heavyLb} lb or more never go above ${S.rules.heavyMaxIn} in.`) + tick('rules.separateAlikes', 'Keep look-alikes apart', 'Items in the same look-alike group avoid sharing a bay.') + tick('rules.keepFamilies', 'Keep product families together', 'So an order leaves the floor sorted by family, ready to put away in a store.') + tick('rules.heavyFirst', 'Heavy first, fragile last', 'So orders are packed bottom up along the trip.') + tick('rules.secondSlots', 'Second slots for fast sellers', 'Busy lanes and shelves may take over the slot beside them.')
     + '<h3>Costs</h3>' + field('rules.wage', 'Labor cost, $ an hour', 1, 200, 1) + field('rules.daysYear', 'Working days a year', 1, 366, 1) + field('rules.horizonDays', 'A move must pay back within, days', 5, 1000, 5)
     + '<h3>Time standards</h3>' + field('rules.pickSec', 'Seconds for each line', 1, 120, .5) + field('rules.unitSec', 'Seconds for each unit', 0, 60, .1) + field('rules.reachSec', 'Extra to bend or stretch, seconds', 0, 60, .5) + field('rules.farReachSec', 'Extra for floor or overhead, seconds', 0, 60, .5) + field('rules.tripSec', 'Start and drop-off for each trip, seconds', 0, 900, 5) + (S.rules.method === 'zones' ? field('rules.passSec', 'Take a tote and pass it on, seconds', 0, 120, 1) : '')
     + '<h3>Racks in use</h3><div class="grid4"><span></span><span>Refill, min</span><span>Move, min</span><span>Price of a bay, $</span>' + E.KINDS.filter(t => !S.B || S.B.aisles.some(a => a.type === t) || S.Bs[0].aisles.some(a => a.type === t)).map(t => `<span>${E.TYPES[t].name}</span>${[['refillMin', .1, 60, .1], ['moveMin', .5, 120, .5], ['bayCost', 0, 50000, 10]].map(([k, a, b, st]) => `<input type="number" data-p="rules.${k}.${t}" min="${a}" max="${b}" step="${st}" value="${S.rules[k][t]}" aria-label="${E.TYPES[t].name}: ${{ refillMin: 'minutes to refill', moveMin: 'minutes to move an item', bayCost: 'dollars for one bay' }[k]}">`).join('')}`).join('') + '</div>'
@@ -6275,13 +6321,13 @@ const PANES = {
   labor: () => `<div class="two even"><div><h2>Where the hours go</h2><p class="lead">Hours of work on an average day, picking and refilling together.</p>${CHARTS.pairs([['Picking', 'base'], ['Walking', 'walk'], ['Refilling', 'refill'], ['Bending and stretching', 'reach'], ['Waiting', 'wait'], ...(S.plan.zones ? [['Passing totes on', 'pass']] : [])].map(([n, k]) => [n, S.look.today.sec[k] / HOURS, S.look.plan.sec[k] / HOURS]), v => `${fmt(v, 1)} h`)}</div><div><h2>The simulated day</h2><p class="lead">${plural(S.rules.pickers, 'picker')} and ${plural(S.rules.trucks, 'refill truck')} working the orders of ${dayName(S.day)}.</p>${simTable()}</div></div>`,
   reach: () => { const { today: a, plan: b } = S.look, L = a.lines, M = b.lines; return `<div class="two even"><div><h2>How far people reach</h2><p class="lead">Share of picks by height. Easy reach is ${S.rules.goldenLow} to ${S.rules.goldenHigh} inches off the floor.</p>${CHARTS.pairs([['Easy reach', a.bands.good / L * 100, b.bands.good / M * 100], ['Bend or stretch', a.bands.stretch / L * 100, b.bands.stretch / M * 100], ['Floor or overhead', a.bands.far / L * 100, b.bands.far / M * 100]], v => `${fmt(v)}%`)}</div><div><h2>Heavy items out of easy reach</h2><p class="lead">Picks a day of ${S.rules.heavyLb} lb or more, below or above easy reach: ${fmt(b.heavyBad)} in the new plan, ${fmt(a.heavyBad)} ${S.start === 'today' ? 'today' : 'with ABC'}.</p>${list(1, s => S.facts[1][s] && S.facts[1][s].heavy && !S.facts[1][s].good && S.plan.perItem[s][0] > 0, s => S.plan.perItem[s][0], [['Slot', s => slotName(S.look.at[s])], ['Weight', s => `${fmt(S.data.items[s].wt)} lb`, 1], ['Height', s => `${fmt(S.plan.slots[S.look.at[s]].z)} in`, 1], ['Picks a day', s => fmt(S.plan.perItem[s][0], 1), 1]], 'No heavy item is out of easy reach.')}</div></div>`; },
   refills: () => { const { today: a, plan: b } = S.look, ty = Object.fromEntries(E.KINDS.map(k => [k, E.TYPES[k].short])); return `<div class="two even"><div><h2>Refills by slot type</h2><p class="lead">Trips a day to restock, from what each slot really holds.</p>${CHARTS.pairs(Object.keys(ty).filter(k => a.linesType[k] || b.linesType[k]).map(k => [ty[k], a.refillType[k], b.refillType[k]]), v => fmt(v))}</div><div><h2>Items refilled more than once a day</h2><p class="lead">${b.wide ? `${plural(b.wide, 'item has', 'items have')} a second slot already. ` : ''}For the pallet items here, ship large orders straight from reserve, or try double-deep racks.</p>${list(1, s => S.facts[1][s] && S.facts[1][s].refill > 1, s => S.facts[1][s].refill, [['Slot', s => slotName(S.look.at[s])], ['Units a day', s => fmt(S.plan.perItem[s][1]), 1], ['Slot holds', s => fmt(S.facts[1][s].cap), 1], ['Refills a day', s => fmt(S.facts[1][s].refill, 1), 1]], 'No item needs more than one refill a day.')}</div></div>`; },
-  traffic: () => S.plan.zones ? zonePane() : `<h2>Picks a day in each aisle</h2><p class="lead">Fast movers packed into one aisle save steps until pickers start to queue. In the simulated day they wait ${fmt(S.look.simPlan.wait / 60)} minutes in the new plan, against ${fmt(S.look.simToday.wait / 60)} ${S.start === 'today' ? 'today' : 'with ABC'}.</p>${CHARTS.aisles()}`,
+  traffic: () => S.plan.zones ? zonePane() : `<h2>Picks a day in each aisle</h2><p class="lead">Fast movers packed into one aisle save steps until pickers start to queue. In the simulated day they wait ${fmt(S.look.simPlan.wait / 60)} minutes in the new plan, ${fmt(S.look.simPlan.blocked / 60)} of them for a refill truck, against ${fmt(S.look.simToday.wait / 60)} and ${fmt(S.look.simToday.blocked / 60)} ${S.start === 'today' ? 'today' : 'with ABC'}. Racks loaded from behind keep the trucks out of the aisle.</p>${CHARTS.aisles()}`,
   busy: () => busyPane(),
   compare: () => comparePane(),
   store: () => storePane(),
 };
 const list = (i, keep, by, cols, none) => { const r = S.data.items.map((_, s) => s).filter(keep).sort((a, b) => by(b) - by(a)); return r.length ? `<div class="scroll" style="max-height:230px"><table><tr><th>Item</th>${cols.map(c => `<th class="${c[2] ? 'num' : ''}">${c[0]}</th>`).join('')}</tr>${r.slice(0, 100).map(s => itemRow(s, cols.map(c => `<td class="${c[2] ? 'num' : ''}">${c[1](s)}</td>`).join(''))).join('')}</table></div>` : `<p class="lead">${none}</p>`; };
-function simTable() { const a = S.look.simToday, b = S.look.simPlan, rows = [['Last order picked', clock(a.end), clock(b.end)], ['Lines per picker hour', fmt(a.rate), fmt(b.rate)], ['Hours walking', fmt(a.walk / HOURS, 1), fmt(b.walk / HOURS, 1)], S.plan.zones ? ['Hours waiting for totes', fmt(a.wait / HOURS, 1), fmt(b.wait / HOURS, 1)] : ['Minutes waiting for a bay', fmt(a.wait / 60), fmt(b.wait / 60)], ['Refills done', fmt(a.refills), fmt(b.refills)], ['Picks from a slot that had run dry', fmt(a.shorts), fmt(b.shorts)]]; return `<table><tr><th></th><th class="num">${baseName()}</th><th class="num">New plan</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td></tr>`).join('')}</table>`; }
+function simTable() { const a = S.look.simToday, b = S.look.simPlan, rows = [['Last order picked', clock(a.end), clock(b.end)], ['Lines per picker hour', fmt(a.rate), fmt(b.rate)], ['Hours walking', fmt(a.walk / HOURS, 1), fmt(b.walk / HOURS, 1)], S.plan.zones ? ['Hours waiting for totes', fmt(a.wait / HOURS, 1), fmt(b.wait / HOURS, 1)] : ['Minutes waiting for a bay', fmt(a.wait / 60), fmt(b.wait / 60)], ...(S.plan.zones ? [] : [['of these, for a refill truck', fmt(a.blocked / 60), fmt(b.blocked / 60)]]), ['Refills done', fmt(a.refills), fmt(b.refills)], ['Picks from a slot that had run dry', fmt(a.shorts), fmt(b.shorts)]]; return `<table><tr><th></th><th class="num">${baseName()}</th><th class="num">New plan</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td></tr>`).join('')}</table>`; }
 const tipAttr = t => `data-tip="${esc(t)}"`;
 const CHARTS = {
   keys: () => `<div class="keys"><span><i style="background:${TODAY}"></i>${baseName()}</span><span><i style="background:${PLAN}"></i>New plan</span></div>`,
@@ -6315,7 +6361,7 @@ $('#tab').addEventListener('change', e => { const k = { crewN: 'crewN', crewH: '
 
 /* ---------- where to store it ---------- */
 // Every item with its place in the racks and the reason, and one item in detail.
-const F = S.filter = { kind: '', aisle: '', only: false, more: 200 }, plainId = q => ({ aisle: q.aisle, bay: q.bay, side: q.side ? 'right' : 'left', level: q.level + 1, pos: q.pos + 1 });
+const F = S.filter = { kind: '', aisle: '', only: false, more: 200, form: null }, plainId = q => ({ aisle: q.aisle, bay: q.bay, side: q.side ? 'right' : 'left', level: q.level + 1, pos: q.pos + 1 });
 const cube = s => { const it = S.data.items[s]; return S.plan.perItem[s][1] * it.l * it.w * it.h / 1728; }, daysOf = s => { const u = S.plan.perItem[s][1]; return u > 0 ? S.facts[1][s].cap / u : Infinity; };
 // How far down the building a slot is, as a share of all slots: 0 is right at packing.
 function nearness() { if (S.near && S.near.b === S.B) return S.near; const d = S.slots[1].map((q, l) => Math.abs(S.B.aisles[S.B.aisle[l]].x - S.B.depot.x) * .7 + S.B.y[l]), order = [...d].sort((a, b) => a - b); S.near = { b: S.B, v: d.map(x => { let lo = 0, hi = order.length; while (lo < hi) { const m = lo + hi >> 1; if (order[m] < x) lo = m + 1; else hi = m; } return lo / order.length; }) }; return S.near; }
@@ -6333,21 +6379,46 @@ function storePane() {
   const all = storeList(), kinds = countOf(S.B.aisles.map(a => a.type)), pick = (id, name, opts, v) => `<label class="field">${name} <select id="${id}">${opts.map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
   if (F.kind && !kinds.some(k => k[0] === F.kind)) F.kind = ''; if (F.aisle && !S.B.aisles.some(a => a.name === F.aisle)) F.aisle = '';
   const shown = S.item != null ? S.item : all.length ? all[0] : null;
-  return `<div class="store"><div id="spot">${shown == null ? '' : spotCard(shown)}</div><div><div class="tools"><input type="search" id="q" placeholder="Find an item, SKU, family or slot" value="${esc(S.q)}" aria-label="Find an item, SKU, family or slot">${pick('fKind', 'Rack', [['', 'All'], ...kinds.map(([t]) => [t, E.TYPES[t].name])], F.kind)}${pick('fAisle', 'Aisle', [['', 'All'], ...S.B.aisles.map(a => [a.name, a.name])], F.aisle)}${S.plan.free ? '' : `<label class="field"><input type="checkbox" id="fOnly" ${F.only ? 'checked' : ''}> Only what moves</label>`}<span class="hint">${plural(all.length, 'item')}, most picked first</span></div>
+  return `<div class="store"><div id="spot">${F.form ? newForm() : shown == null ? '' : spotCard(shown)}</div><div><div class="tools"><input type="search" id="q" placeholder="Find an item, SKU, family or slot" value="${esc(S.q)}" aria-label="Find an item, SKU, family or slot">${pick('fKind', 'Rack', [['', 'All'], ...kinds.map(([t]) => [t, E.TYPES[t].name])], F.kind)}${pick('fAisle', 'Aisle', [['', 'All'], ...S.B.aisles.map(a => [a.name, a.name])], F.aisle)}${S.plan.free ? '' : `<label class="field"><input type="checkbox" id="fOnly" ${F.only ? 'checked' : ''}> Only what moves</label>`}<button class="btn small" data-new="open">Add a new item</button><span class="hint">${plural(all.length, 'item')}, most picked first</span></div>
     ${all.length ? `<div class="scroll"><table><tr><th>Item</th><th class="num">Picks a day</th><th>Store it in</th><th>Aisle</th><th>Bay</th><th>Level</th><th>Slot</th><th>Why there</th></tr>${all.slice(0, F.more).map(s => { const a = slotAt(1, s), p = a && plainId(a); return `<tr class="go${s === shown ? ' on' : ''}" data-s="${s}"><td class="name">${esc(S.data.items[s].name)} <small>${esc(S.data.items[s].id)}</small></td><td class="num">${fmt(S.plan.perItem[s][0], 1)}</td><td>${a ? `<i class="sw" style="background:${COLORS[a.type]}"></i>${kindOf(a).short}` : '–'}</td><td>${a ? esc(p.aisle) : ''}</td><td>${a ? `${p.bay} ${p.side}` : ''}</td><td>${a ? p.level : ''}</td><td>${a ? esc(a.id) : ''}${a && moves(s) && !S.plan.free ? ' <small>new</small>' : ''}</td><td class="why">${reason(s)}</td></tr>`; }).join('')}</table></div>${all.length > F.more ? `<p class="hint">Showing ${fmt(F.more)} of ${fmt(all.length)}. <button class="link" data-s-more="1">Show more</button> or download the plan for all of them.</p>` : ''}` : '<p class="lead">No item matches. Clear the search or the filters.</p>'}</div></div>`;
 }
+// A product that is about to arrive has no sales yet. It borrows them from an item like it, and gets a place like any other.
+const isNew = s => s >= S.base.items.length, titleOf = it => it.name === it.id ? it.id : `${it.name} (${it.id})`;
+const newNote = s => { if (!isNew(s)) return ''; const a = S.data.added[s - S.base.items.length]; return `<p class="newnote">New item, expected to sell ${fmt(a.pct)}% as much as ${esc(S.base.items[a.like].name)}. <button class="link" data-new="drop" data-s="${s}">Remove it</button></p>`; };
+function newForm() {
+  const f = F.form, like = S.base.items[f.like], num = (k, name, step) => `<label><span>${name}</span><input type="number" data-n="${k}" value="${f[k] ?? ''}" min="0" step="${step}" placeholder="${like ? like[k] : ''}"></label>`, zones = [...new Set(S.base.items.map(i => i.zone).filter(Boolean))];
+  return `<h2>Add a new item</h2><p class="lead">A product without sales yet gets a place too. Say which item it will sell like, and leave a size empty when it is the same as that one.</p>
+    <div class="newitem"><label class="full"><span>Name</span><input type="text" data-n="name" value="${esc(f.name)}" placeholder="New item ${S.added.length + 1}"></label><label class="full"><span>It will sell like</span><input type="text" data-n="likeText" value="${esc(f.likeText)}" list="likes" placeholder="Type a name or SKU" autocomplete="off"><datalist id="likes">${likes(f.likeText)}</datalist></label>
+    <label><span>As much as that, %</span><input type="number" data-n="pct" value="${f.pct}" min="1" max="1000"></label>${num('wt', 'Weight, lb', .1)}${num('l', 'Length, in', .1)}${num('w', 'Width, in', .1)}${num('h', 'Height, in', .1)}${zones.length ? `<label><span>Zone</span><select data-n="zone"><option value="">None</option>${zones.map(z => `<option ${z === f.zone ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select></label>` : ''}</div>
+    <div class="acts"><button class="btn small primary" data-new="add">Find its place</button><button class="btn small" data-new="close">Cancel</button></div>`;
+}
+function likes(text) { const q = (text || '').trim().toLowerCase(), out = []; for (const it of S.base.items) { if (!q || titleOf(it).toLowerCase().includes(q)) out.push(`<option value="${esc(titleOf(it))}"></option>`); if (out.length === 40) break; } return out.join(''); }
+function findLike(text) { const q = text.trim().toLowerCase(), I = S.base.items; let i = I.findIndex(it => titleOf(it).toLowerCase() === q || it.id.toLowerCase() === q); if (i < 0) i = I.findIndex(it => it.name.toLowerCase() === q); if (i < 0 && q) { const m = I.map((it, k) => k).filter(k => titleOf(I[k]).toLowerCase().includes(q)); if (m.length === 1) i = m[0]; } return i; }
+function withAdded(list, item) { S.added = list; S.next = { data: DATA.withNew(S.base, list), item }; const old = S.base.items.length; S.manual = S.manual.filter(m => m[0] < old); for (const s of [...S.locked]) if (s >= old) S.locked.delete(s); replan(true); }
+$('#tab').addEventListener('click', e => {
+  const b = e.target.closest('[data-new]'); if (!b) return; const k = b.dataset.new;
+  if (k === 'open') { const s = S.item != null ? S.item : storeList()[0] ?? 0, like = isNew(s) ? S.data.added[s - S.base.items.length].like : s, it = S.base.items[like]; F.form = { name: '', like, likeText: titleOf(it), pct: 100, zone: it.zone }; drawTab(); if (!wide()) $('#spot').scrollIntoView({ block: 'start' }); $('#spot [data-n=name]').focus({ preventScroll: true }); }
+  if (k === 'close') { F.form = null; drawTab(); } if (k === 'drop') { const a = S.data.added[+b.dataset.s - S.base.items.length]; withAdded(S.added.filter(x => x !== a), null); }
+  if (k === 'add') {
+    const f = F.form, like = findLike(f.likeText), pct = +f.pct, taken = new Set([...S.base.items, ...S.added.map(a => a.item)].map(i => i.id)); if (like < 0) { toast('Pick the item it will sell like from the list.'); return $('#spot [data-n=likeText]').focus(); } if (!(pct > 0 && pct <= 1000)) { toast('How much it will sell needs a number from 1 to 1000.'); return $('#spot [data-n=pct]').focus(); }
+    const item = { name: f.name.trim() || `New item ${S.added.length + 1}`, zone: f.zone || '' }; let n = 1; while (taken.has('NEW-' + n)) n++; item.id = 'NEW-' + n; for (const d of ['l', 'w', 'h', 'wt']) if (+f[d] > 0) item[d] = +f[d]; if (item.l || item.w || item.h || item.wt) item.perPallet = 0;
+    F.form = null; S.q = ''; F.kind = F.aisle = ''; F.only = false; withAdded([...S.added, { item, like, pct }], S.base.items.length + S.added.length); drawTab();
+  }
+});
+$('#tab').addEventListener('input', e => { const k = e.target.dataset.n; if (!k || !F.form) return; F.form[k] = e.target.value; if (k === 'likeText') { const i = findLike(e.target.value); $('#likes').innerHTML = likes(e.target.value); if (i >= 0 && i !== F.form.like) { F.form.like = i; for (const d of ['l', 'w', 'h', 'wt']) $(`#spot [data-n=${d}]`).placeholder = S.base.items[i][d]; } } });
+$('#tab').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.newitem')) $('#spot [data-new=add]').click(); });
 const SPOT = new Map();   // answers of the worker for the plan on screen
 function spotCard(s) {
   const it = S.data.items[s], a = slotAt(1, s), old = slotAt(0, s), key = S.stamp + '|' + s, more = SPOT.get(key); if (!more && a) askSpot(s, key);
-  const head = `<h2>${esc(it.name)}</h2><p class="lead">${esc(it.id)} · ${esc(it.family)} · ${fmt(it.l, it.l % 1 ? 1 : 0)} × ${fmt(it.w, it.w % 1 ? 1 : 0)} × ${fmt(it.h, it.h % 1 ? 1 : 0)} in, ${fmt(it.wt, it.wt % 1 ? 1 : 0)} lb</p>`; if (!a) return head + '<p><b>No slot fits it.</b> Its size, weight or zone rules out every slot in this building. Try another kind of rack under Rack types.</p>';
+  const head = `<h2>${esc(it.name)}</h2><p class="lead">${esc(it.id)} · ${esc(it.family)} · ${fmt(it.l, it.l % 1 ? 1 : 0)} × ${fmt(it.w, it.w % 1 ? 1 : 0)} × ${fmt(it.h, it.h % 1 ? 1 : 0)} in, ${fmt(it.wt, it.wt % 1 ? 1 : 0)} lb</p>${newNote(s)}`; if (!a) return head + '<p><b>No slot fits it.</b> Its size, weight or zone rules out every slot in this building. Try another kind of rack under Rack types.</p>';
   const p = plainId(a), f = S.facts[1][s], two = second(S.look.at, s), was = S.start === 'today' && moves(s) && old;
   return head + `<div class="goto"><div><small>Store it in</small><b>${kindOf(a).name}</b></div><div><small>Aisle</small><b>${esc(p.aisle)}</b></div><div><small>Bay</small><b>${p.bay} <em>${p.side}</em></b></div><div><small>Level</small><b>${p.level}</b></div><div><small>Position</small><b>${p.pos}${two >= 0 ? ` + ${S.slots[1][two].pos + 1}` : ''}</b></div></div>
     <div class="face">${RACKS.front(S.slots[1], S.at[1][s], [[S.at[1][s], PLAN], ...(two >= 0 ? [[two, PLAN]] : [])], l => S.who[1][l] < 0 ? `${S.slots[1][l].id}: empty` : `${S.slots[1][l].id}: ${S.data.items[S.who[1][l]].name}`)}
-    <dl><dt>Slot</dt><dd>${esc(a.id)}${two >= 0 ? ` and ${esc(S.slots[1][two].id)}` : ''}</dd>${was ? `<dt>Today in</dt><dd>${esc(old.id)}, ${kindOf(old).short.toLowerCase()}</dd>` : ''}<dt>Picks a day</dt><dd>${fmt(S.plan.perItem[s][0], 1)}</dd><dt>Units a day</dt><dd>${fmt(S.plan.perItem[s][1], 1)}, ${fmt(cube(s), 1)} cu ft</dd><dt>Slot holds</dt><dd>${fmt(f.cap)}${isFinite(daysOf(s)) ? `, ${fmt(Math.min(daysOf(s), 999), daysOf(s) < 10 ? 1 : 0)} days` : ''}</dd><dt>Refills a day</dt><dd>${fmt(f.refill, f.refill < .95 ? 2 : 1)}</dd><dt>Pick height</dt><dd>${fmt(a.z)} in, ${f.good ? 'easy' : a.z < S.rules.goldenLow ? 'bend' : 'stretch'}</dd></dl></div>
+    <dl><dt>Slot</dt><dd>${esc(a.id)}${two >= 0 ? ` and ${esc(S.slots[1][two].id)}` : ''}</dd>${was ? `<dt>${isNew(s) ? 'Best free slot now' : 'Today in'}</dt><dd>${esc(old.id)}, ${kindOf(old).short.toLowerCase()}</dd>` : isNew(s) && S.start === 'today' ? '<dt>Today</dt><dd>free</dd>' : ''}<dt>Picks a day</dt><dd>${fmt(S.plan.perItem[s][0], 1)}</dd><dt>Units a day</dt><dd>${fmt(S.plan.perItem[s][1], 1)}, ${fmt(cube(s), 1)} cu ft</dd><dt>Slot holds</dt><dd>${fmt(f.cap)}${isFinite(daysOf(s)) ? `, ${fmt(Math.min(daysOf(s), 999), daysOf(s) < 10 ? 1 : 0)} days` : ''}</dd><dt>Refills a day</dt><dd>${fmt(f.refill, f.refill < .95 ? 2 : 1)}</dd><dt>Pick height</dt><dd>${fmt(a.z)} in, ${f.good ? 'easy' : a.z < S.rules.goldenLow ? 'bend' : 'stretch'}</dd></dl></div>
     <h3>Why there</h3>${more ? whyList(s, more) : `<p class="lead">${reason(s)}.</p><p class="hint">Checking the other racks…</p>`}
     <div class="acts"><button class="btn small" data-spot="see">See it in 3D</button><button class="btn small" data-spot="place">Try another slot</button>${S.plan.free ? '' : `<button class="btn small" data-spot="lock">${S.locked.has(s) ? 'Unlock' : 'Never move it'}</button>`}</div>`;
 }
-async function askSpot(s, key) { if (SPOT.has(key) || busy) return; SPOT.set(key, null); try { const r = await ask({ cmd: 'where', item: s, at: S.look.at }); if (SPOT.size > 400) SPOT.clear(); SPOT.set(key, r); if (S.tab === 'store' && key.startsWith(S.stamp + '|') && $('#spot')) { const now = S.item != null ? S.item : storeList()[0]; if (now === s) $('#spot').innerHTML = spotCard(s); } } catch (e) { SPOT.delete(key); } }
+async function askSpot(s, key) { if (SPOT.has(key) || busy) return; SPOT.set(key, null); try { const r = await ask({ cmd: 'where', item: s, at: S.look.at }); if (SPOT.size > 400) SPOT.clear(); SPOT.set(key, r); if (S.tab === 'store' && key.startsWith(S.stamp + '|') && $('#spot')) { const now = S.item != null ? S.item : storeList()[0]; if (now === s && !F.form) $('#spot').innerHTML = spotCard(s); } } catch (e) { SPOT.delete(key); } }
 function whyList(s, m) {
   const a = slotAt(1, s), T = kindOf(a), f = S.facts[1][s], min = x => Math.abs(x) / 60, say = [], near = m.closer, picks = S.plan.perItem[s][0];
   if (picks > 0) say.push(`Picked ${fmt(picks, 1)} times a day, more often than ${fmt(Math.floor(Math.min(.999, S.lineRank[s]) * 100))}% of the items that sell. ${near < .01 ? 'No slot is closer to packing.' : near < .5 ? `Only ${fmt(near * 100)}% of the slots are closer to packing.` : `${fmt(near * 100)}% of the slots are closer to packing, and they earn more with faster items.`}`);
@@ -6387,19 +6458,19 @@ function busyPane() {
   return `<div class="two even"><div><h2>${plural(crew, 'picker')} can finish ${fmt(y)} orders a day in the new plan</h2><p class="lead">With ${was} it is ${fmt(x)}${Math.abs(d) >= .005 ? `, so the plan ${d > 0 ? 'adds' : 'costs'} ${fmt(Math.abs(d) * 100)}% of capacity without adding people` : ''}. The shift is ${S.rules.shiftHours} hours.</p>${CHARTS.finish(b)}</div>
     <div><h2>${S.plan.zones ? 'When the last order is picked' : 'Pickers needed to finish in the shift'}</h2><p class="lead">Busier days are filled with orders from the other check days.</p><table><tr><th>Day</th><th class="num">Orders</th><th class="num">${baseName()}</th><th class="num">New plan</th></tr>${b.rows.map(r => `<tr><td>${r.v === 1 ? dayName(S.plan.check[S.plan.check.length - 1]) : `${fmt((r.v - 1) * 100)}% busier`}</td><td class="num">${fmt(r[0].orders)}</td><td class="num">${need(r[0])}</td><td class="num">${need(r[1])}</td></tr>`).join('')}</table>${S.plan.zones ? '<p class="hint" style="margin-top:10px">A zone plan is made for one crew size. Change the pickers under Crew and demand to plan for another.</p>' : ''}</div></div>`;
 }
-const MOST = 5, METRICS = [['Saved a year', m => money(Math.round(m.year / 100) * 100), m => m.year], ['Labor cost a year', m => money(Math.round(m.spend / 1000) * 1000), m => -m.spend], ['One-time cost', m => m.cost ? money(m.cost) : '–'], ['Paid back in', m => m.cost ? isFinite(m.back) ? m.back < 1 ? `${fmt(m.back * 12, 1)} months` : `${fmt(m.back, 1)} years` : 'never' : '–', m => m.cost ? -m.back : 0], ['Labor a day', m => `${fmt(m.labor, 1)} h`, m => -m.labor], ['Lines per picker hour', m => fmt(m.rate), m => m.rate], ['Walking per line', m => `${fmt(m.walk)} ft`, m => -m.walk], ['Refills a day', m => fmt(m.refills), m => -m.refills], ['Picks in easy reach', m => pct(m.golden), m => m.golden], ['Waiting a day', m => `${fmt(m.wait, 1)} h`, m => -m.wait], ['Pick area', m => `${fmt(m.area / 1000, 1)}k sq ft`, m => -m.area]];
+const MOST = 5, METRICS = [['Saved a year', m => money(Math.round(m.year / 100) * 100), m => m.year], ['Labor cost a year', m => money(Math.round(m.spend / 1000) * 1000), m => -m.spend], ['One-time cost', m => m.cost ? money(m.cost) : '–'], ['Paid back in', m => m.cost ? isFinite(m.back) ? m.back < 1 ? `${fmt(m.back * 12, 1)} months` : `${fmt(m.back, 1)} years` : 'never' : '–', m => m.cost ? -m.back : 0], ['Labor a day', m => `${fmt(m.labor, 1)} h`, m => -m.labor], ['Lines per picker hour', m => fmt(m.rate), m => m.rate], ['Walking per line', m => `${fmt(m.walk)} ft`, m => -m.walk], ['Refills a day', m => fmt(m.refills), m => -m.refills], ['Picks in easy reach', m => pct(m.golden), m => m.golden], ['Waiting a day', m => `${fmt(m.wait, 1)} h`, m => -m.wait], ['Pick area', m => `${fmt(m.area / 1000, 1)}k sq ft`, m => -m.area], ['Aisles per family', m => fmt(m.families, 1), m => -m.families, cols => cols.some(c => c.set.rules.keepFamilies)]];
 const areaOf = B => (B.width + 8) * (B.length + 2 * E.CROSS);
-function measure(c, plan, look, n) { const a = look.today, b = look.plan, work = plan.free ? 0 : plan.moveOut + plan.steps.slice(0, n).reduce((x, m) => x + m.workMin, 0) / 60 + c.manual.length * .25, racks = plan.changed ? rackCost(plan.slots, c.racks, c.rules) : 0; return { year: (a.cost - b.cost) * c.rules.daysYear, cost: work * c.rules.wage + racks, back: a.cost - b.cost > 0 ? (work * c.rules.wage + racks) / (a.cost - b.cost) / c.rules.daysYear : Infinity, labor: b.total / HOURS, rate: b.rate, walk: b.walkFeet / b.lines, refills: b.refills, golden: b.golden, wait: b.sec.wait / HOURS, spend: b.cost * c.rules.daysYear, area: areaOf(E.building(plan.slots, c.building.depot)), lines: Math.round(b.lines) }; }
-const keep = c => ({ start: c.start, goal: c.goal, building: copy(c.building), racks: { ...c.racks }, rules: copy(c.rules), growth: { ...c.growth }, volume: c.volume, locked: [...c.locked], manual: copy(c.manual) });
-function describe(c, n, all) { const r = c.rules, g = Object.values(c.growth).some(Boolean); return [c.start === 'today' ? n < all ? `${fmt(n)} moves` : 'Every move that pays' : 'Empty building', `${plural(r.pickers, 'picker')}${r.method === 'zones' ? ' in zones' : ''}`, `${plural(r.ordersPerTrip, 'order')} together`, S.data.slots ? '' : `${fmt(slotCount(c.building))} slots`, Object.keys(c.racks || {}).length ? rackNote(c.racks) : '', c.volume !== 100 || g ? `demand ${c.volume !== 100 ? sign(c.volume - 100) : 'mix changed'}` : ''].filter(Boolean).join(', '); }
+function measure(c, plan, look, n) { const a = look.today, b = look.plan, work = plan.free ? 0 : plan.moveOut + plan.steps.slice(0, n).reduce((x, m) => x + m.workMin, 0) / 60 + c.manual.length * .25, racks = plan.changed ? rackCost(plan.slots, c.racks, c.rules) : 0; return { year: (a.cost - b.cost) * c.rules.daysYear, cost: work * c.rules.wage + racks, back: a.cost - b.cost > 0 ? (work * c.rules.wage + racks) / (a.cost - b.cost) / c.rules.daysYear : Infinity, labor: b.total / HOURS, rate: b.rate, walk: b.walkFeet / b.lines, refills: b.refills, golden: b.golden, wait: b.sec.wait / HOURS, spend: b.cost * c.rules.daysYear, area: areaOf(E.building(plan.slots, c.building.depot)), families: b.familyAisles, lines: Math.round(b.lines) }; }
+const keep = c => ({ added: (c.added || []).length, start: c.start, goal: c.goal, building: copy(c.building), racks: { ...c.racks }, rules: copy(c.rules), growth: { ...c.growth }, volume: c.volume, locked: [...c.locked], manual: copy(c.manual) });
+function describe(c, n, all) { const r = c.rules, g = Object.values(c.growth).some(Boolean); return [c.start === 'today' ? n < all ? `${fmt(n)} moves` : 'Every move that pays' : 'Empty building', `${plural(r.pickers, 'picker')}${r.method === 'zones' ? ' in zones' : ''}`, `${plural(r.ordersPerTrip, 'order')} together`, S.data.slots ? '' : `${fmt(slotCount(c.building))} slots`, Object.keys(c.racks || {}).length ? rackNote(c.racks) : '', r.keepFamilies ? 'families together' : '', c.volume !== 100 || g ? `demand ${c.volume !== 100 ? sign(c.volume - 100) : 'mix changed'}` : ''].filter(Boolean).join(', '); }
 const rackNote = racks => E.KINDS.map(t => [t, Object.keys(racks).filter(n => racks[n] === t)]).filter(x => x[1].length).map(([t, n]) => `${E.TYPES[t].name.toLowerCase()} in ${n.length > 1 ? 'aisles' : 'aisle'} ${n.join(', ')}`).join('; ');
 const column = () => ({ name: E.GOALS[S.goal].name, note: describe(S, S.n, S.plan.steps.length), set: { ...keep(S), n: S.n }, m: measure(S, S.plan, S.look, S.n) });
 let trying = null;
 function comparePane() {
-  const now = column(), cols = [...S.saved, { ...now, name: 'On screen', goal: now.name, now: true }], mixed = new Set(cols.map(c => JSON.stringify([c.set.volume, Object.entries(c.set.growth).filter(x => x[1]).sort()]))).size > 1, full = S.saved.filter(c => !c.tried).length >= MOST;
+  const now = column(), cols = [...S.saved, { ...now, name: 'On screen', goal: now.name, now: true }], mixed = new Set(cols.map(c => JSON.stringify([c.set.volume, c.set.added, Object.entries(c.set.growth).filter(x => x[1]).sort()]))).size > 1, full = S.saved.filter(c => !c.tried).length >= MOST;
   return `<div class="tools"><button class="btn small" data-c="save" ${full ? 'disabled' : ''}>Save the plan on screen</button><button class="btn small" data-c="goals" ${trying ? 'disabled' : ''}>${trying || 'Try all five goals'}</button><button class="btn small" data-c="racks" ${trying ? 'disabled' : ''}>Try other racks</button>${S.data.slots ? '' : `<button class="btn small" data-c="buildings" ${trying ? 'disabled' : ''}>Try other buildings</button>`}<span class="hint">${full ? `You have saved ${MOST} plans. Remove one to save another.` : 'Change the setup and save again to see plans next to each other.'}</span></div>
     <div class="scroll wide"><table class="cmp"><tr><th></th>${cols.map((c, i) => `<th class="num"><b>${esc(c.name)}</b><small>${c.now ? `${esc(c.goal)}. ` : ''}${esc(c.note)}</small>${c.now ? '' : `<span><button class="link" data-c="open" data-i="${i}">Open</button><button class="link" data-c="drop" data-i="${i}">Remove</button></span>`}</th>`).join('')}</tr>
-    ${METRICS.map(([n, show, by]) => { const v = by ? cols.map(c => by(c.m)) : [], top = Math.max(...v), best = i => by && cols.length > 1 && v[i] >= top - Math.abs(top) * 1e-9 && show(cols[i].m) !== show(cols[v.indexOf(Math.min(...v))].m); return `<tr><td>${n}</td>${cols.map((c, i) => `<td class="num${best(i) ? ' best' : ''}">${show(c.m)}</td>`).join('')}</tr>`; }).join('')}</table></div>
+    ${METRICS.filter(x => !x[3] || x[3](cols)).map(([n, show, by]) => { const v = by ? cols.map(c => by(c.m)) : [], top = Math.max(...v), best = i => by && cols.length > 1 && v[i] >= top - Math.abs(top) * 1e-9 && show(cols[i].m) !== show(cols[v.indexOf(Math.min(...v))].m); return `<tr><td>${n}</td>${cols.map((c, i) => `<td class="num${best(i) ? ' best' : ''}">${show(c.m)}</td>`).join('')}</tr>`; }).join('')}</table></div>
     <p class="hint" style="margin-top:8px">The best number in each row is in green.${mixed ? ' These plans do not all carry the same orders, so compare the per-line numbers first.' : ''} Savings are against ${cols.some(c => c.set.start !== cols[0].set.start) ? "today's slots, or against the ABC plan for an empty building" : S.start === 'today' ? "today's slots" : 'the ABC plan'}.</p>`;
 }
 async function tryAll(what, list, finish = x => x) {   // on helpers of their own, so the plan on screen stays usable
@@ -6436,7 +6507,7 @@ $('#tab').addEventListener('click', e => { const h = e.target.closest('[data-n]'
 $('#tab').addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; F.more = 200; if (S.q) S.item = null; drawCard(); drawTab(); const q = $('#q'); q.focus(); q.setSelectionRange(S.q.length, S.q.length); } });
 const float = document.createElement('div'); float.className = 'tip'; float.id = 'float'; float.hidden = true; document.body.append(float);
 document.addEventListener('pointermove', e => { const t = e.target.closest && e.target.closest('[data-tip]'); float.hidden = !t; if (t) { float.textContent = t.dataset.tip; float.style.left = Math.min(innerWidth - float.offsetWidth - 8, e.clientX + 14) + 'px'; float.style.top = e.clientY - float.offsetHeight - 10 + 'px'; } });
-function drawFoot() { const p = S.plan, m = p.notes.find(n => n.kind === 'misfits'), h = p.notes.find(n => n.kind === 'homeless'), two = p.notes.find(n => n.kind === 'apart'); $('#foot').textContent = `${p.unseen ? `Results are measured on ${p.check.map(dayName).join(', ')}, days the plan was not made from.` : 'There are too few days of orders to check the plan on unseen days, so results may look a little better than they will be.'}${m ? ` ${plural(m.n, 'item breaks', 'items break')} a size, weight or zone rule today.` : ''}${h && h.n ? ` ${plural(h.n, 'item')} had no slot in this building and got the best free one.` : ''}${p.changed ? ` ${plural(p.out.length, 'item')} ${p.out.length === 1 ? 'comes' : 'come'} out of the aisles that change.` : ''}${two ? ` ${plural(two.n, 'second slot is', 'second slots are')} not beside the first and ${two.n === 1 ? 'was' : 'were'} left out.` : ''}${p.unplaced.length ? ` ${plural(p.unplaced.length, 'item')} fit no free slot and are left out.` : ''}${p.finished ? '' : ' The search reached its time limit, so a few smaller moves may be missing.'} ${p.zones && S.rules.pickers > p.zones.n ? `There are only ${p.zones.n} aisles, so ${p.zones.n} of the ${S.rules.pickers} pickers have a zone. ` : ''}These are estimates from the time standards under Rules and costs. Your data stays in this browser.`; }
+function drawFoot() { const p = S.plan, m = p.notes.find(n => n.kind === 'misfits'), h = p.notes.filter(n => n.kind === 'homeless').map(n => ({ n: Math.max(0, n.n - (S.data.added || []).length) }))[0], two = p.notes.find(n => n.kind === 'apart'); $('#foot').textContent = `${p.unseen ? `Results are measured on ${p.check.map(dayName).join(', ')}, days the plan was not made from.` : 'There are too few days of orders to check the plan on unseen days, so results may look a little better than they will be.'}${m ? ` ${plural(m.n, 'item breaks', 'items break')} a size, weight or zone rule today.` : ''}${h && h.n ? ` ${plural(h.n, 'item')} had no slot in this building and got the best free one.` : ''}${p.changed ? ` ${plural(p.out.length, 'item')} ${p.out.length === 1 ? 'comes' : 'come'} out of the aisles that change.` : ''}${two ? ` ${plural(two.n, 'second slot is', 'second slots are')} not beside the first and ${two.n === 1 ? 'was' : 'were'} left out.` : ''}${p.unplaced.length ? ` ${plural(p.unplaced.length, 'item')} fit no free slot and are left out.` : ''}${p.finished ? '' : ' The search reached its time limit, so a few smaller moves may be missing.'} ${p.zones && S.rules.pickers > p.zones.n ? `There are only ${p.zones.n} aisles, so ${p.zones.n} of the ${S.rules.pickers} pickers have a zone. ` : ''}These are estimates from the time standards under Rules and costs. Your data stays in this browser.`; }
 function drawDays() { $('#day').innerHTML = S.plan.days.map(d => `<option value="${esc(d)}" ${d === S.day ? 'selected' : ''}>${esc(dayName(d))}${S.plan.unseen && S.plan.check.includes(d) ? ' (check day)' : ''}</option>`).join(''); }
 function drawAll() { $('#show [data-v=today]').textContent = baseName(); drawAmount(); drawTiles(); drawTabs(); drawTab(); drawCard(); drawFoot(); drawLegend(); drawTour(); }
 let toastTimer = 0; function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 5200); }
@@ -6445,7 +6516,7 @@ function working(t) { $('#working').hidden = !t; if (t) $('#working').textConten
 /* ---------- upload and download ---------- */
 // About how many people it takes to pick these orders in one shift. People change it under Crew and demand.
 function crewFor(d, slots) { const days = new Set(d.orders.map(o => o.day)).size || 1, lines = d.orders.reduce((a, o) => a + o.lines.length, 0) / days, sec = 14 + .4 * Math.sqrt(slots), n = Math.ceil(lines * sec / 3600 / (S.rules.shiftHours * .85)); return Math.max(1, Math.min(60, n)); }
-function useData(d, sample) { S.data = d; S.sample = !!sample; S.locked.clear(); S.manual = []; S.growth = {}; S.volume = 100; S.saved = []; S.wantN = null; S.item = null; S.placing = null; S.day = null; S.plan = null; S.look = null; S.t = 600; S.building = sample || d.slots || d.items.some(i => i.slot) ? copy(E.BUILDING) : E.suggest(d.items, d.orders, copy(E.BUILDING)); S.rules.pickers = sample ? E.RULES.pickers : crewFor(d, (d.slots || E.slotsFromSettings(S.building)).length); S.rules.trucks = sample ? E.RULES.trucks : Math.max(1, Math.min(30, Math.ceil(S.rules.pickers * .4))); S.racks = {}; S.aisles.clear(); S.B = S.Bs = null; S.start = d.items.some(i => i.slot) ? 'today' : 'empty'; drawSetup(); replan(false); }
+function useData(d, sample) { S.data = S.base = d; S.added = []; S.next = null; F.form = null; S.fam = ''; S.sample = !!sample; S.locked.clear(); S.manual = []; S.growth = {}; S.volume = 100; S.saved = []; S.wantN = null; S.item = null; S.placing = null; S.day = null; S.plan = null; S.look = null; S.t = 600; S.building = sample || d.slots || d.items.some(i => i.slot) ? copy(E.BUILDING) : E.suggest(d.items, d.orders, copy(E.BUILDING)); S.rules.pickers = sample ? E.RULES.pickers : crewFor(d, (d.slots || E.slotsFromSettings(S.building)).length); S.rules.trucks = sample ? E.RULES.trucks : Math.max(1, Math.min(30, Math.ceil(S.rules.pickers * .4))); S.racks = {}; S.aisles.clear(); S.B = S.Bs = null; S.start = d.items.some(i => i.slot) ? 'today' : 'empty'; drawSetup(); replan(false); }
 /* The "Use my data" dialog: what is needed, reading the files, and a place to check and correct how they were understood. */
 let up = null;   // { files: [{ name, maps }], opt, result, wide } while the dialog is open
 const NEED = { Orders: ['Needed', 'An order history, two weeks or more. One row per order line.', 'Order ID, Item ID', 'Date, Quantity'], Items: ['Recommended', 'Your item list. Without it, sizes are only a guess.', 'Item ID', 'Length, Width, Height, Weight, and Current slot to compare with today'], Slots: ['Optional', 'Your pick slots. Without them you get a building sized for your items, and can change it.', 'Slot ID', 'Type, Aisle, Bay, Level, or IDs like 04-12-B2 that say where they are'] };
@@ -6522,9 +6593,9 @@ async function save(name, sheets) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 function savePlan() {
-  const { plan: p, look: k } = S, v = savings(), nights = schedule(p.steps.slice(0, S.n)), I = S.data.items, id = l => l < 0 ? '' : p.slots[l].id, was = s => slotAt(0, s) ? slotAt(0, s).id : '', r2 = x => Math.round(x * 100) / 100, both = (n, a, b) => [n, r2(a), r2(b)];
+  const { plan: p, look: k } = S, v = savings(), nights = schedule(p.steps.slice(0, S.n)), I = S.data.items, id = l => l < 0 ? '' : p.slots[l].id, was = s => isNew(s) ? 'new item' : slotAt(0, s) ? slotAt(0, s).id : '', r2 = x => Math.round(x * 100) / 100, both = (n, a, b) => [n, r2(a), r2(b)];
   const sheets = [{ name: 'Summary', headers: ['Measure, average day', baseName(), 'New plan'], widths: [38, 16, 16], rows: [both('Labor hours', k.today.total / 3600, k.plan.total / 3600), both('Labor cost, $', k.today.cost, k.plan.cost), both('Lines per picker hour', k.today.rate, k.plan.rate), both('Walking per line, ft', k.today.walkFeet / k.today.lines, k.plan.walkFeet / k.plan.lines), both('Refills', k.today.refills, k.plan.refills), both('Picks in easy reach, %', k.today.golden * 100, k.plan.golden * 100), both('Heavy picks out of easy reach', k.today.heavyBad, k.plan.heavyBad), ['Saved a year, $', '', r2(v.year)], ['One-time cost of the moves, $', '', r2(v.cost)], ['Measured on', '', p.check.join(', ')], ['Goal', '', E.GOALS[S.goal].name], ['Setup', '', describe(S, S.n, p.steps.length)]] }];
-  if (!p.free) sheets.push({ name: 'Moves', headers: ['Night', 'Order', 'Item ID', 'Name', 'From', 'To', 'Item that was there', 'Goes to', 'Saves, min a day', 'Work, min'], widths: [8, 8, 14, 34, 16, 14, 18, 14, 16, 12], rows: [...p.steps.slice(0, S.n).map((m, i) => [nights.of[i] + 1, i + 1, I[m.item].id, I[m.item].name, m.second ? 'second slot' : S.out.has(m.item) ? was(m.item) : id(m.from), id(m.to), m.swap >= 0 ? I[m.swap].id : '', m.swap >= 0 ? id(m.second ? m.swapTo : m.from) : '', r2(m.gain / 60), m.workMin]), ...S.manual.map((m, i) => ['', S.n + i + 1, I[m[0]].id, I[m[0]].name, 'your change', id(m[1]), '', '', '', ''])] });
+  if (!p.free) sheets.push({ name: 'Moves', headers: ['Night', 'Order', 'Item ID', 'Name', 'From', 'To', 'Item that was there', 'Goes to', 'Saves, min a day', 'Work, min'], widths: [8, 8, 14, 34, 16, 14, 18, 14, 16, 12], rows: [...p.steps.slice(0, S.n).map((m, i) => [nights.of[i] + 1, i + 1, I[m.item].id, I[m.item].name, m.second ? 'second slot' : S.out.has(m.item) || isNew(m.item) ? was(m.item) : id(m.from), id(m.to), m.swap >= 0 ? I[m.swap].id : '', m.swap >= 0 ? id(m.second ? m.swapTo : m.from) : '', r2(m.gain / 60), m.workMin]), ...S.manual.map((m, i) => ['', S.n + i + 1, I[m[0]].id, I[m[0]].name, 'your change', id(m[1]), '', '', '', ''])] });
   if (p.changed) sheets.push({ name: 'Racks that change', headers: ['Aisle', 'Rack today', 'New rack', 'Items that come out'], widths: [10, 26, 26, 20], rows: S.B.aisles.map((a, i) => [a, S.Bs[0].aisles[i]]).filter(([a]) => a.fresh).map(([a, b]) => [a.name, E.TYPES[b.type].name, E.TYPES[a.type].name, [...S.out].filter(s => slotAt(0, s) && slotAt(0, s).aisle === a.name).length]) });
   sheets.push({ name: 'Where to store it', headers: ['Item ID', 'Name', 'Family', 'Rack', 'Aisle', 'Bay', 'Side', 'Level', 'Position', 'Slot', 'Second slot', baseName() === 'Today' ? 'Slot today' : 'Slot in ABC plan', 'Moves', 'Picks a day', 'Units a day', 'Slot holds', 'Days of sales in it', 'Refills a day', 'Why there'], widths: [14, 34, 18, 22, 8, 8, 8, 8, 10, 14, 14, 14, 9, 12, 12, 12, 16, 14, 64], rows: I.map((it, s) => { const a = slotAt(1, s), q = a && plainId(a), f = S.facts[1][s]; return [it.id, it.name, it.family, a ? kindOf(a).name : 'No slot fits', ...(a ? [q.aisle, q.bay, q.side, q.level, q.pos, a.id, id(second(k.at, s))] : ['', '', '', '', '', '', '']), was(s), !p.free && moves(s) ? 'Yes' : '', r2(p.perItem[s][0]), r2(p.perItem[s][1]), f ? f.cap : '', f && isFinite(daysOf(s)) ? r2(daysOf(s)) : '', f ? r2(f.refill) : '', reason(s)]; }) });
   save('pre-slot-plan.xlsx', sheets);
@@ -6596,12 +6667,12 @@ addEventListener('scroll', () => { if (live()) settle(); }, { passive: true }); 
 /* ---------- live view controls ---------- */
 const seg = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { press(id, b.dataset.v); f(b.dataset.v); } });
 const setShow = v => { S.show = v; press('#show', v); stage.classList.toggle('pair', v === 'both'); }; seg('#show', setShow); seg('#dim', setDim); seg('#cams', setCam); $('#cams button').setAttribute('aria-pressed', 'true');
-$('#color').addEventListener('change', e => { S.color = e.target.value; drawLegend(); }); $('#speed').value = S.speed; $('#speed').addEventListener('change', e => { S.speed = +e.target.value; }); $('#day').addEventListener('change', e => { S.day = e.target.value; S.t = 600; refresh(); });
+$('#color').addEventListener('change', e => { S.color = e.target.value; drawLegend(); }); $('#legend').addEventListener('change', e => { if (e.target.id === 'fam') { S.fam = e.target.value; drawLegend(); $('#fam').focus(); } }); $('#speed').value = S.speed; $('#speed').addEventListener('change', e => { S.speed = +e.target.value; }); $('#day').addEventListener('change', e => { S.day = e.target.value; S.t = 600; refresh(); });
 $('#play').addEventListener('click', () => { S.playing = !S.playing; if (S.playing && S.t >= endTime() - 1) S.t = 0; drawPlay(); });
 $('#time').addEventListener('input', e => { S.dragging = true; S.t = e.target.value / 1000 * endTime(); }); $('#time').addEventListener('change', () => { S.dragging = false; });
 
 window.PRESLOT_APP = { S, refresh, useData };   // for tests
-S.data = SAMPLE.build(); hire(); setShow(S.show); press('#dim', S.dim); drawPlay(); drawLegend(); drawSetup(); drawTabs(); views[0].resize(); requestAnimationFrame(frame); doPlan(false); working('Working out the plan…'); welcome();
+S.data = S.base = SAMPLE.build(); hire(); setShow(S.show); press('#dim', S.dim); drawPlay(); drawLegend(); drawSetup(); drawTabs(); views[0].resize(); requestAnimationFrame(frame); doPlan(false); working('Working out the plan…'); welcome();
 })();
 
 </script>
