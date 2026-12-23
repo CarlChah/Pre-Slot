@@ -19,7 +19,7 @@ Which slot should every item in a warehouse sit in, and which items are worth mo
 - **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down before your eyes, and trucks refill them. In 3D you can ride along behind a picker, and a heat map shows where the footsteps go.
 - **Choose the building, crew, goal and rules.** Aisles, bays, levels and slots of every rack; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; hazmat kept in its zone; time standards and wages.
 - **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs.
-- **Take the tour.** "Show me around" walks a new visitor through the page in six stops.
+- **Learn it in a few minutes.** "Show me around" is a hands-on walk through the page. Each of the ten stops points at one control, says what it is for and lets you try it, up to loading your own files.
 - **Compare plans.** Save several and read them side by side, or let the page try all five goals, or buildings with a few aisles changed.
 - **Question the plan.** Click any slot to see why an item goes there, try it somewhere else, or lock it in place.
 - **Use your own data.** Drop the files your system exports. An order history is enough to start, and an item list and a slot list make it exact. Nothing leaves your browser.
@@ -80,6 +80,6 @@ The tests check, among other things, that every listed move saves what it says, 
 | `src/data.js` | Turning files into items, orders and slots, with every problem listed |
 | `src/view2d.js`, `src/view3d.js` | The two live views |
 | `src/racks.js` | Drawings of the rack types and of one bay from the front |
-| `src/app.js`, `src/upload.js`, `src/page.html`, `src/style.css` | The page and its upload window |
+| `src/app.js`, `src/upload.js`, `src/tour.js`, `src/page.html`, `src/style.css` | The page, its upload window and the walk-through |
 | `src/sample.js` | The sample distributor |
 | `vendor/three.min.js` | three.js (MIT), used for the 3D view |

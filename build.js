@@ -9,7 +9,8 @@ page = put(page, '/*@@STYLE@@*/', '\n' + read('src/style.css'));
 page = put(page, '/*@@ENGINE@@*/', ['engine.js', 'worker.js'].map(part).join('\n'));   // also the worker's code
 page = put(page, '/*@@THREE@@*/', read('vendor/three.min.js').trim());
 page = put(page, '/*@@APP@@*/', ['sample.js', 'xlsx.js', 'files.js', 'match.js', 'data.js', 'racks.js', 'view2d.js', 'view3d.js', 'app.js'].map(part).join('\n'));
-page = put(page, '/*@@UPLOAD@@*/', part('upload.js'));   // shares the page's helpers
+page = put(page, '/*@@UPLOAD@@*/', part('upload.js'));
+page = put(page, '/*@@TOUR@@*/', part('tour.js'));   // shares the page's helpers
 fs.writeFileSync(path.join(__dirname, 'index.html'), page);
 const E = require('./src/engine.js'), book = require('./src/data.js').workbook(require('./src/sample.js').build(), E.slotsFromSettings(E.BUILDING));
 fs.mkdirSync(path.join(__dirname, 'templates'), { recursive: true });
