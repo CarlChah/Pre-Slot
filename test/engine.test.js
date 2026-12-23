@@ -9,7 +9,7 @@ function tiny(seed, over = {}, nItems = 60, nOrders = 90) {   // a small random 
   const orders = Array.from({ length: nOrders }, (_, i) => ({ id: 'O' + i, day: 'day ' + i % 3, lines: [...new Set(Array.from({ length: 1 + r() * 6 | 0 }, () => r() * r() * nItems | 0))].map(s => [s, 1 + (r() * 4 | 0)]) }));
   const P = E.problem(B, items, orders, rules(over)); return { P, B, slots, items, orders };
 }
-const valid = (P, at) => { const seen = new Set(); at.forEach((l, s) => { if (l < 0) return; assert.ok(!seen.has(l), 'two items in one slot'); seen.add(l); assert.ok(E.fits(P, s, l), 'a limit is broken'); }); };
+const valid = (P, at) => { const seen = new Set(); at.forEach((l, s) => { if (l < 0) return; assert.ok(!seen.has(l), 'two items in one slot'); seen.add(l); assert.ok(E.fits(P, s % P.nI, l), 'a limit is broken'); if (s >= P.nI) assert.ok(P.B.beside[at[s - P.nI]].includes(l), 'a second slot is not beside the first'); }); };
 
 test('the route a picker walks is as long as the length the optimizer uses', () => {
   for (const routing of ['short', 's', 'return']) { const { P } = tiny(3, { routing }), at = E.fill(P, 'abc'), feet = E.router(P);
@@ -22,11 +22,16 @@ test('the shortest-way rule is never longer than the simple rules', () => {
 test('moves can be done in order, keep every limit, and save what they say', () => {
   const { P } = tiny(8, { horizonDays: 400 }), start = E.fill(P, 'abc'), r = E.improve(P, start, { ms: 4000 }); assert.ok(r.steps.length > 3); valid(P, start); valid(P, r.at);
   let at = start, before = E.judge(P, at);
-  for (const m of r.steps) { assert.equal(at[m.item], m.from); assert.equal(at.indexOf(m.to), m.swap); at = E.after(at, [m], 1); valid(P, at); const now = E.judge(P, at); assert.ok(Math.abs(before.total - now.total - m.gain) < .05, `said ${m.gain}, saved ${before.total - now.total}`); before = now; }
+  for (const m of r.steps) { assert.equal(at[m.item], m.from); assert.equal(at.indexOf(m.to), m.swap); if (m.second && m.swap >= 0) assert.equal(at.indexOf(m.swapTo), -1); at = E.after(at, [m], 1); valid(P, at); const now = E.judge(P, at); assert.ok(Math.abs(before.total - now.total - m.gain) < .05, `said ${m.gain}, saved ${before.total - now.total}`); before = now; }
   assert.deepEqual([...at], [...r.at]);
 });
 test('no listed move takes longer to pay back than allowed', () => {
   const { P } = tiny(9, { horizonDays: 60 }), start = E.fill(P, 'abc'), r = E.improve(P, start, { ms: 4000 }); for (const m of r.steps) assert.ok(m.score > 0);
+});
+test('fast sellers get a second slot only when it saves work, and it halves their refills', () => {
+  const { P } = tiny(8, { horizonDays: 400 }), start = E.fill(P, 'abc'), r = E.improve(P, start, { ms: 4000 }), m = r.steps.find(x => x.second); assert.ok(m, 'the test case has one'); for (const x of r.steps.filter(y => y.second)) assert.ok(x.score > 0);
+  const lone = Int32Array.from(start), wide = Int32Array.from(start); lone.fill(-1); lone[m.item] = m.from; wide.set(lone); wide[P.nI + m.item] = m.to; assert.ok(Math.abs(E.judge(P, wide).refills * 2 - E.judge(P, lone).refills) < 1e-6);
+  const off = E.improve({ ...P, rules: { ...P.rules, secondSlots: false } }, start, { ms: 4000 }); assert.ok(!off.steps.some(x => x.second));
 });
 test('locked items stay put', () => {
   const { P } = tiny(8, { horizonDays: 400 }), start = E.fill(P, 'abc'), free = E.improve(P, start, { ms: 4000 }), locked = new Set(free.steps.slice(0, 4).flatMap(m => [m.item, m.swap]).filter(s => s >= 0)), r = E.improve(P, start, { ms: 4000, locked }); for (const s of locked) assert.equal(r.at[s], start[s]);
