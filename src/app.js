@@ -420,30 +420,13 @@ function savePlan() {
 }
 $('#savePlan').addEventListener('click', () => { if (S.look) savePlan(); });
 
-/* ---------- the tour ---------- */
-// Six stops that drive the page itself, with the numbers of whatever plan is on it.
-let stopNo = -1;
+/* ---------- cameras, and the tour ---------- */
 // Riding along is only pleasant at a walking pace, so it slows the clock and puts it back afterwards.
 let pace = 0;
 function setCam(v) { S.cam = v; press('#cams', v); if (views[1]) views[1].view(v); if (v === 'ride') { if (S.speed > 5) { pace = S.speed; setSpeed(5); } } else unride(); }
 function unride() { if (pace) { if (S.speed === 5) setSpeed(pace); pace = 0; } }
 const setColor = c => { S.color = c; $('#color').value = c; drawLegend(); }, setSpeed = v => { S.speed = v; $('#speed').value = v; }, setTab = t => { S.tab = t; drawTabs(); drawTab(); }, play = t => { if (t != null) S.t = t; S.playing = true; drawPlay(); };
-const TOUR = [
-  { go() { setShow(innerWidth < 700 ? 'plan' : 'both'); setDim('2d'); setColor('speed'); setSpeed(60); play(600); }, text: () => ['One building, two plans', `Every square is a slot, and the brighter it is, the more often it is picked. ${plural(S.plan.zones ? S.plan.zones.n : S.rules.pickers, 'picker')} work ${S.show === 'both' ? `the same orders on both sides: ${S.start === 'today' ? "today's slots" : 'a simple ABC plan'} and the new plan.` : `the orders of one day on the new plan. Tap "${baseName()}" to see the same day before.`}`] },
-  { go() { setDim('2d'); setColor('steps'); setSpeed(600); play(0); }, text: () => { const a = S.look.today, b = S.look.plan, x = a.walkFeet / a.lines, y = b.walkFeet / b.lines; return ['Watch the footsteps build up', `The floor glows where people walk most. In the new plan a picker walks ${fmt(y)} feet for each line, against ${fmt(x)} ${S.start === 'today' ? 'today' : 'with ABC'}.`]; } },
-  { go() { setColor('speed'); setSpeed(60); setDim('3d'); setCam('ride'); play(5400); }, text: () => ['Stand in the aisle', S.show === 'both' ? 'You are walking behind one picker on each plan. They walk, reach and wait for each other while trucks refill the slots.' : 'You are walking behind one picker. People walk, reach and wait for each other while trucks refill the slots.'] },
-  { go() { setDim('2d'); setColor('moves'); setSpeed(60); setTab('moves'); if (!S.plan.free) { S.n = shiftMoves(); refresh(); } }, at: '#amount', text: () => { if (S.plan.free) return ['Where everything goes', 'The put-away list below says which slot each item goes in, in aisle order.']; const v = savings(); return ['Start with the moves that matter', `The list is ranked by what each move saves. ${plural(S.n, 'move')}, about one shift of work, ${v.year > 0 ? `already save ${money(Math.round(v.year / 100) * 100)} a year` : 'are a start'}. Drag the slider to do more or less.`]; } },
-  { go() { if (!S.plan.free) { S.n = S.plan.steps.length; refresh(); } setColor('speed'); setTab('busy'); }, at: '.panel', text: () => ['See when it breaks', 'This runs busier and busier days on both plans, to find the most orders the crew can finish in a shift and the people a peak needs.'] },
-  { go() { setTab('moves'); scrollTo({ top: 0, behavior: 'smooth' }); }, text: () => ['Now try your own', 'Change the building, the goal, the crew or the rules along the top and everything is worked out again. "Use my data" takes an Excel or CSV file, which stays in your browser.'] },
-];
-function drawTour() {
-  const el = $('#tour'); el.hidden = stopNo < 0; document.body.classList.toggle('touring', stopNo >= 0); if (stopNo < 0 || !S.look) return; const [h, p] = TOUR[stopNo].text(), had = el.contains(document.activeElement);
-  el.innerHTML = `<button class="x" data-t="end" aria-label="Close the tour">×</button><h2>${h}</h2><p>${p}</p><div><span>${stopNo + 1} of ${TOUR.length}</span>${stopNo ? '<button class="btn small" data-t="back">Back</button>' : ''}<button class="btn small primary" data-t="${stopNo === TOUR.length - 1 ? 'end' : 'next'}">${stopNo === TOUR.length - 1 ? 'Done' : 'Next'}</button></div>`; if (had) el.querySelector('.primary').focus({ preventScroll: true });
-}
-function goTo(i) { const s = TOUR[i]; if (!s) { stopNo = -1; drawTour(); return; } if (!S.look || busy) return; closePop(); S.item = null; S.placing = null; drawCard(); stopNo = i; s.go(); drawTour(); (s.at ? $(s.at) : $('.live')).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: s.at ? 'start' : 'center' }); }
-function endTour() { stopNo = -1; drawTour(); setDim('2d'); setColor('speed'); setSpeed(60); if (S.plan && !S.plan.free && S.n !== S.plan.steps.length) { S.n = S.plan.steps.length; refresh(); } $('#openTour').focus({ preventScroll: true }); }
-$('#openTour').addEventListener('click', () => { goTo(0); const b = $('#tour .primary'); if (b) b.focus({ preventScroll: true }); });
-$('#tour').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'end') endTour(); else goTo(stopNo + (b.dataset.t === 'next' ? 1 : -1)); });
+/*@@TOUR@@*/
 
 /* ---------- live view controls ---------- */
 const seg = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { press(id, b.dataset.v); f(b.dataset.v); } });
@@ -453,5 +436,5 @@ $('#play').addEventListener('click', () => { S.playing = !S.playing; if (S.playi
 $('#time').addEventListener('input', e => { S.dragging = true; S.t = e.target.value / 1000 * endTime(); }); $('#time').addEventListener('change', () => { S.dragging = false; });
 
 window.PRESLOT_APP = { S, refresh, useData };   // for tests
-S.data = SAMPLE.build(); hire(); setShow(S.show); press('#dim', S.dim); drawPlay(); drawLegend(); drawSetup(); drawTabs(); views[0].resize(); requestAnimationFrame(frame); doPlan(false); working('Working out the plan…');
+S.data = SAMPLE.build(); hire(); setShow(S.show); press('#dim', S.dim); drawPlay(); drawLegend(); drawSetup(); drawTabs(); views[0].resize(); requestAnimationFrame(frame); doPlan(false); working('Working out the plan…'); welcome();
 })();
