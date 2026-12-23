@@ -43,7 +43,7 @@ const PRESLOT_WORKER = (() => {
   function fullDays(days, orders) { const n = new Map(days.map(d => [d, 0])); for (const o of orders) n.set(o.day, n.get(o.day) + o.lines.length); const mid = [...n.values()].sort((a, b) => a - b)[days.length >> 1], full = days.filter(d => n.get(d) >= mid * .4); return full.length >= 4 ? full : days; }
   // racks is { aisle: kind } for the aisles that get another kind of rack. From today's slots only the new plan has them;
   // from an empty building both plans do.
-  function plan({ data, building, racks, rules, start, growth, volume, locked, ms, prior }, progress) {
+  function plan({ data, building, racks, rules, start, growth, volume, locked, ms, prior, annealMs }, progress) {
     const old = data.slots || E.slotsFromSettings(building), today = start === 'today', slots = racks && Object.keys(racks).length ? E.reRack(old, racks, building) : old, changed = today && slots.some((s, i) => s !== old[i]), B = E.building(slots, building.depot), orders = outlook(data.orders, data.items, growth, volume);
     const days = [...new Set(orders.map(o => o.day))].sort(), nCheck = days.length >= 4 ? Math.max(1, Math.min(3, Math.floor(days.length / 4))) : 0, unseen = new Set(fullDays(days, orders).slice(-nCheck || Infinity));
     const past = nCheck ? orders.filter(o => !unseen.has(o.day)) : orders, check = nCheck ? orders.filter(o => unseen.has(o.day)) : orders, problems = B => [E.problem(B, data.items, past, rules, MAX_TRIPS), E.problem(B, data.items, check, rules)];
@@ -58,7 +58,7 @@ const PRESLOT_WORKER = (() => {
     } else { base = from = E.fill(P, 'abc'); each(base, (l, s) => { if (l < 0) unplaced.push(s); }); }
     if (!today || changed) { E.useZones(P, from); E.useZones(Q, null, P); }
     const free = !today, big = Math.max(1, Math.min(3, nI / 3500));   // large files get more time
-    const r = E.improve(P, from, { free, locked: lock, loose: new Set(out), prior, ms: ms || big * 9000, tries: 16, annealMs: free ? big * 2500 : 0, progress });
+    const r = E.improve(P, from, { free, locked: lock, loose: new Set(out), prior, ms: ms || big * 9000, tries: 16, annealMs: free ? annealMs || big * 2500 : 0, progress });
     const steps = free ? [] : r.steps;
     W = { B, P, Q, now, orders, slots, base, from, steps, best: free ? r.at : null, days, check: [...new Set(check.map(o => o.day))], free };
     const jb = E.judge(now.Q, base), curve = [];

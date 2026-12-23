@@ -25,13 +25,28 @@ const planOf = c => ({ cmd: 'plan', building: c.building, racks: c.racks, rules:
 let planTimer = 0;
 function replan(keepMoves) { clearTimeout(planTimer); planTimer = setTimeout(() => doPlan(keepMoves), 250); working('Working out the plan…'); }
 async function doPlan(keepMoves) {
-  if (busy) hire(); const token = busy = {};
+  if (hunting) hunting.end(); if (busy) hire(); const token = busy = {};
   const share = keepMoves && S.plan && S.plan.steps.length ? S.n / S.plan.steps.length : 1, msg = planOf(S), data = S.next ? S.next.data : S.data; if (sent !== data) { msg.data = data; sent = data; }
   try {
     const p = await ask(msg, k => { if (busy === token) working(`Working out the plan… ${plural(k, 'move')} so far`); }); if (busy !== token) return;
     const n = S.wantN != null ? Math.min(S.wantN, p.steps.length) : Math.round(p.steps.length * share), look = await ask({ cmd: 'look', n, manual: S.manual.filter(m => m[1] < p.slots.length), day: S.day }); if (busy !== token) return; busy = null; if (S.next) { S.data = S.next.data; S.item = S.next.item; S.next = null; }
-    S.plan = p; S.n = n; S.wantN = null; p.old = p.old || p.slots; S.slots = [p.old, p.slots]; S.B = E.building(p.slots, S.building.depot); S.Bs = [p.changed ? E.building(p.old, S.building.depot) : S.B, S.B]; S.B.aisles.forEach((a, i) => { a.fresh = p.changed && a.type !== S.Bs[0].aisles[i].type; }); S.out = new Set(p.out); S.lineRank = ranks(p.perItem.map(v => v[0])); S.placing = null; show(look); views.forEach(v => v && v.setBuilding(S.Bs)); drawSetup(); drawDays(); drawAll(); working(null);
+    adopt(p, n, look); working(null);
   } catch (err) { if (busy === token) { busy = null; working(null); toast('The plan could not be worked out: ' + err.message); } }
+}
+// Puts a finished plan on the page.
+function adopt(p, n, look) {
+  S.plan = p; S.n = n; S.wantN = null; p.old = p.old || p.slots; S.slots = [p.old, p.slots]; S.B = E.building(p.slots, S.building.depot); S.Bs = [p.changed ? E.building(p.old, S.building.depot) : S.B, S.B]; S.B.aisles.forEach((a, i) => { a.fresh = p.changed && a.type !== S.Bs[0].aisles[i].type; }); S.out = new Set(p.out); S.lineRank = ranks(p.perItem.map(v => v[0])); S.placing = null; show(look); views.forEach(v => v && v.setBuilding(S.Bs)); drawSetup(); drawDays(); drawAll();
+}
+// An empty building can be searched for longer. A second helper does it while this plan stays in use, and its plan is
+// taken only when it needs less work on the check days.
+const HUNT = 60; let hunting = null;
+async function hunt() {
+  if (hunting || busy || !S.plan || !S.plan.free) return; const h = helper(), plan = S.plan, data = S.data, t0 = Date.now(), still = () => hunting && hunting.h === h && S.plan === plan;
+  hunting = { h, end() { clearInterval(tick); h.end(); hunting = null; } }; const say = () => { const b = $('#hunt'); if (b) { b.disabled = true; b.textContent = `Searching, ${Math.max(0, Math.ceil(HUNT - (Date.now() - t0) / 1000))} s left`; } }, tick = setInterval(say, 500); say();
+  try {
+    const p = await h.ask({ ...planOf(S), data, annealMs: HUNT * 1000 }); if (!still()) return; const manual = S.manual, look = await h.ask({ cmd: 'look', n: 0, manual, day: S.day }); if (!still()) return; const less = S.look.plan.total - look.plan.total; clearInterval(tick); hunting = null; p.hunted = Math.max(0, less);
+    if (less > 0 && !busy) { worker.end(); worker = h; sent = data; adopt(p, 0, look); } else { h.end(); plan.hunted = 0; drawAmount(); }
+  } catch (e) { if (still()) { hunting.end(); drawAmount(); toast('The longer search stopped: ' + e.message); } }
 }
 let looking = false, again = false;
 async function refresh() {
@@ -208,7 +223,7 @@ function workOf(n) { let m = 0; for (let i = 0; i < n; i++) m += S.plan.steps[i]
 function savings() { const { today, plan } = S.look, day = today.cost - plan.cost, work = S.plan.free ? 0 : S.plan.moveOut + workOf(S.n) + S.manual.length * .25, racks = rackCost(), cost = work * S.rules.wage + racks; return { day, year: day * S.rules.daysYear, work, racks, cost, days: day > 0 ? cost / day : Infinity }; }
 function drawAmount() {
   const el = $('#amount'), p = S.plan, v = savings();
-  if (p.free) { el.innerHTML = `<b>${fmt(S.look.plan.placed)} of ${fmt(S.data.items.length)} items placed</b><p class="wide">Compared with a simple ABC plan for the same building. Download the plan for the put-away list.${p.unplaced.length ? ` <span style="color:var(--bad)">${plural(p.unplaced.length, 'item has', 'items have')} no slot that fits.</span>` : ''}</p>`; return; }
+  if (p.free) { el.innerHTML = `<b>${fmt(S.look.plan.placed)} of ${fmt(S.data.items.length)} items placed</b>${p.hunted == null ? `<button class="btn small" id="hunt" title="The page stays usable meanwhile">Search ${HUNT} more seconds</button>` : ''}<p class="wide">Compared with a simple ABC plan for the same building. Download the plan for the put-away list.${p.hunted == null ? '' : p.hunted > 60 ? ` The longer search saved another ${p.hunted < 3600 ? plural(Math.round(p.hunted / 60), 'minute') : `${fmt(p.hunted / HOURS, 1)} hours`} a day.` : ' The longer search found nothing better, so this plan is close to the best there is.'}${p.unplaced.length ? ` <span style="color:var(--bad)">${plural(p.unplaced.length, 'item has', 'items have')} no slot that fits.</span>` : ''}</p>`; return; }
   const N = p.steps.length; if (!N && !p.changed) { el.innerHTML = '<b>No move pays back in time</b><p class="wide">Today\'s slots already suit these orders. Allow a longer payback under Rules and costs to see more.</p>'; return; }
   if (!el.querySelector('input') || +el.dataset.n !== N) { el.dataset.n = N; el.innerHTML = `<div><b id="amtN"></b><p id="amtP"></p></div><input type="range" id="amt" min="0" max="${N}" aria-label="Moves to make, best first"><div class="seg" id="amtSet"><button data-v="shift">One shift of work</button><button data-v="half">Best quarter</button><button data-v="all">All that pay back</button></div>`; }
   $('#amt').value = S.n; $('#amtN').textContent = `${S.n === N ? 'All ' : ''}${plural(S.n, 'move')}`; const all = { shift: shiftMoves(), half: Math.round(N / 4), all: N }; document.querySelectorAll('#amtSet button').forEach(b => b.setAttribute('aria-pressed', all[b.dataset.v] === S.n));
@@ -217,7 +232,7 @@ function drawAmount() {
 const longTime = d => d < 250 ? plural(Math.max(1, Math.ceil(d)), 'working day') : `${fmt(d / S.rules.daysYear, 1)} years`;
 function shiftMoves() { let m = 0, i = 0; for (; i < S.plan.steps.length; i++) { m += S.plan.steps[i].workMin; if (m > S.rules.shiftHours * 60) break; } return i; }
 $('#amount').addEventListener('input', e => { if (e.target.id === 'amt') { S.n = +e.target.value; refresh(); } });
-$('#amount').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { S.n = { shift: shiftMoves(), half: Math.round(S.plan.steps.length / 4), all: S.plan.steps.length }[b.dataset.v]; refresh(); } });
+$('#amount').addEventListener('click', e => { if (e.target.id === 'hunt') return hunt(); const b = e.target.closest('[data-v]'); if (b) { S.n = { shift: shiftMoves(), half: Math.round(S.plan.steps.length / 4), all: S.plan.steps.length }[b.dataset.v]; refresh(); } });
 function drawTiles() {
   const { today: a, plan: b } = S.look, v = savings(), was = baseName().toLowerCase() === 'today' ? 'today' : 'with ABC', d = (x, y, low, unit = '') => { const c = x ? (y - x) / x : 0; return Math.abs(c) < .005 ? 'no change' : `<span style="display:inline;font-size:inherit" class="${(c < 0) === low ? 'up' : 'down'}">${c < 0 ? '−' : '+'}${fmt(Math.abs(c) * 100, Math.abs(c) < .1 ? 1 : 0)}%</span>${unit}`; };
   const tile = (n, val, sub) => `<div class="tile"><span>${n}</span><b>${val}</b><small>${sub}</small></div>`;
