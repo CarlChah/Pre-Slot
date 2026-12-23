@@ -57,6 +57,8 @@ const SAMPLE = (() => {
     items.forEach((it, s) => { it.slot = at[s] >= 0 ? slots[at[s]].id : ''; });
     return { name: 'Sample distributor', items, orders, slots: null };
   }
-  return { build, DAYS };
+  // What a season does to this distributor: order volume in percent, and the change in demand by family in percent.
+  const SEASONS = [['Normal', 100, {}], ['Summer', 120, { Beverages: 60, Snacks: 20, Baking: -40 }], ['Back to school', 110, { Snacks: 60, 'Personal care': 20, 'Paper goods': 20 }], ['Holidays', 140, { Baking: 90, Household: 50, Beverages: 20, 'Paper goods': 30 }]];
+  return { build, DAYS, SEASONS };
 })();
 if (typeof module !== 'undefined') module.exports = SAMPLE;

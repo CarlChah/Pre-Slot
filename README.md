@@ -11,7 +11,9 @@ Which slot should every item in a warehouse sit in, and which items are worth mo
 - **Re-slot a running warehouse.** Get a ranked move list. A slider shows what the first 10, 50 or 300 moves would save, what they cost and when they pay back.
 - **Pre-slot an empty one.** Place every item from scratch and compare the result with the usual ABC plan, where fast movers simply go nearest packing.
 - **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down, and trucks refill them. In 3D you can ride along behind a picker.
-- **Choose the building, crew, goal and rules.** Pallet positions, carton flow and shelving; routing; orders on a cart; heavy items kept low; look-alikes kept apart; hazmat kept in its zone; time standards and wages; more or less demand for a product family.
+- **Choose the building, crew, goal and rules.** Pallet positions, carton flow and shelving; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; hazmat kept in its zone; time standards and wages.
+- **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs.
+- **Compare plans.** Save several and read them side by side, or let the page try all five goals.
 - **Question the plan.** Click any slot to see why an item goes there, try it somewhere else, or lock it in place.
 - **Use your own data.** Load an Excel workbook or .csv files. The page lists what is needed, offers a filled-in [template](templates/pre-slot-template.xlsx), and reports problems by sheet and row. Files never leave your browser.
 
@@ -24,7 +26,8 @@ Orders are grouped into the trips a picker walks. A plan is judged by the second
 | Walking | The length of every trip under the chosen routing rule |
 | Reaching | Extra time for picks below or above easy reach, doubled for heavy items |
 | Refilling | Trips to restock each slot, from how many units really fit in it |
-| Waiting | Time lost when two pickers need the same bay |
+| Waiting | Time lost when two pickers need the same bay. In zone picking, the time people stand idle because another zone has more to do |
+| Passing | Zone picking only: taking a tote off the conveyor and putting it back |
 
 The optimizer tries single moves and swaps and always takes the one that saves the most after paying for the move. Every candidate is measured on the actual trips it changes, so items that are ordered together end up near each other without a separate rule. A fast seller can also take a second slot beside its first when the saved refills are worth it. An empty building starts from an ABC plan and is then improved by a longer search. Size, weight, zone and lift-height limits are never broken.
 
@@ -35,6 +38,7 @@ The optimizer tries single moves and swaps and always takes the one that saves t
 - The sample distributor is made up. Its time standards and costs are planning assumptions you can change, not quotes.
 - An item can have one or two pick slots. The second is always next to the first, so the walk stays the same.
 - Pickers walk a building with one front and one back cross-aisle.
+- Zones are cut once, around the plan you start from, and both plans use them. A zone plan is made for one crew size.
 
 ## Run it
 
@@ -45,7 +49,7 @@ node build.js    # writes index.html and the template
 npm test         # Node 20 or newer, no packages to install
 ```
 
-The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that no two pickers ever share a bay, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan.
+The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan.
 
 | File | What it holds |
 |---|---|
