@@ -78,3 +78,8 @@ test('location codes with a letter for the aisle, and left and right inside', ()
   assert.deepEqual(read(all((a, b, s, l, p) => p === 1 ? `${a}-${b}-${s}-${l}` : '').filter(Boolean), 'C-12-L-2'), { aisle: 'C', bay: 12, side: 1, level: 2, pos: 1 });
   assert.deepEqual(read(['A1', 'A2', 'B1'].flatMap(a => Array.from({ length: 30 }, (_, b) => [1, 2, 3].map(l => `${a}-${String(b + 1).padStart(2, '0')}-${l}`)).flat()), 'A2-05-2').aisle, 'A2');   // zone and aisle stay one name
 });
+test('kinds of rack in other languages', async () => {
+  const kinds = { Palette: 'pallet', Palettier: 'pallet', Palettenregal: 'pallet', Rayonnage: 'shelf', Fachbodenregal: 'shelf', Dynamique: 'flow', 'Durchlaufregal': 'flow', 'Behälter': 'bins', 'Double profondeur': 'double', 'Pallet flow': 'lane', 'Carton flow': 'flow', Shelving: 'shelf', 'Static bin shelving': 'bins' }, names = Object.keys(kinds);
+  const slots = [['Slot ID', 'Type', 'Aisle', 'Bay', 'Level'], ...names.flatMap((k, a) => Array.from({ length: 6 }, (_, b) => [`${a + 10}-${b + 1}-1`, k, a + 10, b + 1, 1]))], r = D.check([{ name: 'Slots', rows: slots }, { name: 'Items', rows: [['Item ID', 'Length', 'Width', 'Height', 'Weight', 'Current slot'], ...names.map((_, a) => ['I' + a, 10, 8, 6, 5, `${a + 10}-1-1`])] }, { name: 'Orders', rows: [['Order ID', 'Item ID', 'Quantity'], ...names.map((_, a) => ['O' + a, 'I' + a, 1])] }], 'x.xlsx');
+  for (const [a, k] of names.entries()) assert.equal(r.data.slots.find(s => s.id === `${a + 10}-1-1`).type, kinds[k], k);
+});

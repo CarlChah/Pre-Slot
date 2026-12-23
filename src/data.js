@@ -51,7 +51,7 @@ const DATA = (() => {
   }
 
   /* ---------- slots ---------- */
-  const TYPE = [[/double|2.?deep|two.?deep|drive.?in|push.?back/i, 'double'], [/pallet.?(flow|lane|live)|\bpfl?\b/i, 'lane'], [/case.?rack|deck|hand.?stack|long.?span/i, 'deck'], [/flow|lane|gravity|live|\bcfr?\b/i, 'flow'], [/\bbins?\b|drawer|tote|small.?part/i, 'bins'], [/shel|static|clip|regal/i, 'shelf'], [/pal|plt|rack|floor|full|select/i, 'pallet']];
+  const TYPE = [[/double|2.?deep|two.?deep|drive.?in|push.?back|doppelt|doble/i, 'double'], [/pallet.?(flow|lane|live)|\bpfl?\b|palettes? dynami|palettendurchlauf|paletas din/i, 'lane'], [/case.?rack|deck|hand.?stack|long.?span|weitspann/i, 'deck'], [/flow|lane|gravity|live|\bcfr?\b|dynami|dinami|durchlauf/i, 'flow'], [/\bbins?\b|drawer|tote|small.?part|\bbacs?\b|tiroir|kasten|behalter|cajon|gaveta/i, 'bins'], [/palettenregal|palett?ier/i, 'pallet'], [/shel|stati|clip|regal|rayon|tablette|fachboden|estant/i, 'shelf'], [/pal|plt|rack|floor|full|select/i, 'pallet']];
   const RESERVE = /reserv|over.?stock|buffer|stag|dock|ship|receiv|door|quarant|damag|return|virtual|transit|not.?pick/i;
   // Without a type, the size of a slot tells it, and otherwise how many levels and places a bay has.
   function kindOf(list) {
@@ -91,7 +91,7 @@ const DATA = (() => {
       const b = odd ? Math.ceil(b0 / 2) : b0; out.push({ ...s, aisle: String(a), bay: Math.floor(b), side: sided ? right.has(s.side.toUpperCase()) ? 1 : 0 : odd ? b0 % 2 ? 0 : 1 : noBay && c ? c.side - 1 : 0, level: Math.max(1, Math.floor(hasLevel ? level(s.level) : c ? c.level : 1) || 1), pos: Math.max(1, Math.floor(hasPos ? pos(s.pos) : c ? c.pos : 1) || 1) });
     });
     // What kind of rack it is, by the word used for it, or by aisle where there is none.
-    const groups = new Map(), taken = new Set(items.flatMap(i => [i.slot, i.slot2]).filter(Boolean).map(loose)), told = new Set(); for (const s of out) { const t = TYPE.find(([re]) => re.test(s.kind)); if (t) { s.type = t[1]; continue; } const k = s.kind ? 'w' + s.kind : 'a' + s.aisle; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+    const groups = new Map(), taken = new Set(items.flatMap(i => [i.slot, i.slot2]).filter(Boolean).map(loose)), told = new Set(); for (const s of out) { const plain = s.kind.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), t = TYPE.find(([re]) => re.test(plain)); if (t) { s.type = t[1]; continue; } const k = s.kind ? 'w' + s.kind : 'a' + s.aisle; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
     for (const [k, g] of groups) { const t = kindOf(g); for (const s of g) s.type = t; if (k[0] === 'w') say(sheet, 0, `The type "${g[0].kind}" is read as ${E.TYPES[t].name.toLowerCase()}. Write the kind of rack in the Type column if that is wrong.`); else told.add(t); }
     if (told.size) say(sheet, 0, `No rack types are given, so the racks are read as ${[...told].map(t => E.TYPES[t].name.toLowerCase()).join(' and ')} from the slots in them. Add a Type column if that is wrong.`);
     // High levels of pallet racks are reserve, unless items are picked there.
