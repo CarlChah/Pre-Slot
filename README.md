@@ -4,6 +4,8 @@
 
 Which slot should every item in a warehouse sit in, and which items are worth moving? Pre-Slot answers both from real orders. It runs the day on today's plan and on a better one, side by side, and lists the moves that pay for themselves, best first. Everything runs in the browser.
 
+![Riding along behind a picker on today's plan and on the new one, then the footsteps of the whole day building up on both](docs/preview.gif)
+
 ![Two floor plans of the same warehouse with pickers working the same orders, and the savings below](docs/screenshot.jpg)
 
 ## What you can do
