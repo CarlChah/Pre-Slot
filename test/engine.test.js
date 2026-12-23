@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const E = require('../src/engine.js'), W = require('../src/worker.js'), SAMPLE = require('../src/sample.js');
-const small = { ...E.BUILDING, aisles: { pallet: 2, flow: 2, shelf: 1 }, bays: 6, hazmatBays: 1 };
+const small = { ...E.BUILDING, racks: ['pallet', 'pallet', 'flow', 'flow', 'shelf'], bays: 6, hazmatBays: 1 };
 const rules = o => ({ ...E.RULES, ...o });
 
 function tiny(seed, over = {}, nItems = 60, nOrders = 90) {   // a small random warehouse
@@ -92,7 +92,7 @@ test('a second slot from the file counts when it is beside the first, and is ref
 });
 test('odd setups still give a legal plan and real numbers', () => {
   const { items, orders, slots } = tiny(15, {}, 60, 200), homes = items.map((it, i) => ({ ...it, slot: slots[(i * 7) % slots.length].id })), data = { items: homes, orders, slots: null };   // today's slots break some limits
-  for (const [building, over, more] of [[small, { method: 'zones', pickers: 30 }, { start: 'today' }], [{ ...small, aisles: { pallet: 1, flow: 0, shelf: 0 } }, { pickers: 1, trucks: 1 }, { start: 'empty', volume: 50 }], [small, { horizonDays: 1000, ordersPerTrip: 12 }, { start: 'today', growth: { F0: -80, F1: -80, F2: -80 } }], [{ ...small, hazmatBays: 6 }, { method: 'zones', routing: 's' }, { start: 'empty', volume: 250 }]]) {
+  for (const [building, over, more] of [[small, { method: 'zones', pickers: 30 }, { start: 'today' }], [{ ...small, racks: ['pallet'] }, { pickers: 1, trucks: 1 }, { start: 'empty', volume: 50 }], [small, { horizonDays: 1000, ordersPerTrip: 12 }, { start: 'today', growth: { F0: -80, F1: -80, F2: -80 } }], [{ ...small, hazmatBays: 6 }, { method: 'zones', routing: 's' }, { start: 'empty', volume: 250 }]]) {
     const p = W.plan({ data, building, rules: rules(over), ms: 500, ...more }), l = W.look({ n: p.steps.length, manual: [], day: null }), P = E.problem(E.building(p.slots), homes, orders, rules(over)), used = new Set();
     l.at.forEach((s, i) => { if (s < 0) return; assert.ok(!used.has(s)); used.add(s); assert.ok(E.fits(P, i % items.length, s) || p.base[i] === s, 'only a slot that was already wrong may stay wrong'); }); for (const v of [l.plan.total, l.plan.rate, l.today.rate, l.simPlan.end, l.simPlan.rate, W.limitOf({ at: l.at }).orders]) assert.ok(Number.isFinite(v));
   }
@@ -100,4 +100,23 @@ test('odd setups still give a legal plan and real numbers', () => {
 });
 test('demand outlook changes the lines of that family only', () => {
   const { items, orders } = tiny(2, {}, 60, 600), count = list => list.reduce((m, o) => { o.lines.forEach(l => { m[items[l[0]].family]++; }); return m; }, { F0: 0, F1: 0, F2: 0 }), a = count(orders), b = count(W.outlook(orders, items, { F0: 100, F1: -50 })); assert.equal(b.F0, 2 * a.F0); assert.ok(Math.abs(b.F1 / a.F1 - .5) < .1); assert.equal(b.F2, a.F2);
+});
+test('another kind of rack changes only its own aisle, and keeps the bays and the hazmat area', () => {
+  const b = { ...small, hazmatBays: 2 }, old = E.slotsFromSettings(b), now = E.reRack(old, { 2: 'flow', 5: 'bins' }, b), of = (list, a) => list.filter(s => s.aisle === a); for (const a of ['1', '3', '4']) assert.deepEqual(of(now, a), of(old, a)); assert.equal(E.reRack(old, { 1: 'pallet' }, b).length, old.length);
+  assert.equal(of(now, '2').length, 6 * 2 * b.levels.flow * b.perLevel.flow); assert.ok(of(now, '2').every(s => s.type === 'flow')); assert.equal(new Set(now.map(s => s.id)).size, now.length); assert.deepEqual([...new Set(of(now, '5').filter(s => s.zone).map(s => s.bay))], [5, 6]);
+});
+test('racks loaded from behind have an aisle behind them, shared by two in a row', () => {
+  const B = E.building(E.slotsFromSettings({ ...small, racks: ['pallet', 'flow', 'flow', 'lane'] })), A = B.aisles, T = E.TYPES; assert.equal(A[1].x0 - A[0].x1, T.flow.rear); assert.equal(A[2].x0 - A[1].x1, T.flow.rear); assert.equal(A[3].x0 - A[2].x1, T.lane.rear); assert.ok(B.width > A[3].x1);
+});
+test('deep racks hold more pallets, and a refill brings one or two of them', () => {
+  const it = { l: 12, w: 10, h: 8, wt: 10, perPallet: 50 }, cap = type => E.capacity(it, { type, w: 46, d: E.TYPES[type].slotD, h: 60, maxW: E.TYPES[type].maxW }); assert.deepEqual(['pallet', 'double', 'lane'].map(cap), [50, 100, 200]); assert.deepEqual(['pallet', 'double', 'lane'].map(t => E.perRefill(t, cap(t))), [50, 100, 50]); assert.equal(E.perRefill('shelf', 40), 30);
+});
+test('new racks are compared with the racks of today, and nothing is lost on the way', () => {
+  const data = SAMPLE.build(), run = racks => { const p = W.plan({ data, building: E.BUILDING, racks, rules: E.RULES, start: 'today', ms: 3000 }); return { p, l: W.look({ n: p.steps.length, manual: [], day: null }) }; }, a = run({}), b = run({ 6: 'double', 2: 'deck' });
+  assert.equal(a.p.changed, false); assert.equal(b.p.changed, true); assert.ok(Math.abs(a.l.today.total - b.l.today.total) < 1e-6, 'today does not change'); assert.equal(b.l.simToday.end, a.l.simToday.end); assert.equal(b.l.plan.placed, data.items.length); assert.equal(b.p.unplaced.length, 0);
+  const P = E.problem(E.building(b.p.slots), data.items, data.orders, E.RULES); valid(P, b.l.at); valid(P, W.look({ n: 0, manual: [], day: null }).at); const gone = new Set(['2', '6']); data.items.forEach((_, s) => { const home = b.p.old[b.p.base[s]]; if (gone.has(home.aisle)) assert.ok(b.p.out.includes(s)); else if (!b.p.out.includes(s)) assert.equal(b.p.slots[b.p.from[s]].id, home.id); }); assert.ok(b.p.moveOut > 0);
+});
+test('the place for one item: every other slot named is legal and its cost is what the plan would change by', () => {
+  const data = SAMPLE.build(), p = W.plan({ data, building: E.BUILDING, rules: E.RULES, start: 'today', ms: 3000 }), at = W.look({ n: p.steps.length, manual: [], day: null }).at, days = new Set(p.days.filter(d => !p.check.includes(d))), P = E.problem(E.building(p.slots), data.items, data.orders.filter(o => days.has(o.day)), E.RULES, 1200), now = E.judge(P, at).total;
+  for (const s of [0, 40, 400, 900]) { const r = W.where({ item: s, at }); assert.ok(r.best.length); for (const b of r.best) { const to = Int32Array.from(at); to[s] = b.slot; to[P.nI + s] = -1; if (b.swap >= 0) to[b.swap] = at[s]; valid(P, to); assert.ok(Math.abs(E.judge(P, to).total - now - b.sec) < .5); assert.equal(p.slots[b.slot].type, b.type); } for (const m of r.mates) assert.ok(m.share > 0 && m.share <= 1 && m.item !== s); }
 });
