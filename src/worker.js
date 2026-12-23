@@ -17,54 +17,72 @@ const PRESLOT_WORKER = (() => {
     orders.forEach((o, i) => { for (const ln of o.lines) { let f = 1 + (growth[items[ln[0]].family] || 0) / 100; for (let first = true; f > 0; f--, first = false) if (rnd() < f) { const list = byDay.get(o.day); out[first ? i : list[Math.floor(rnd() * list.length)]].lines.push(ln); } } });
     const kept = out.filter(o => o.lines.length); return kept.length ? kept : given;   // never plan for no orders at all
   }
-  function plan({ data, building, rules, start, growth, volume, locked, ms, prior }, progress) {
-    const slots = data.slots || E.slotsFromSettings(building), B = E.building(slots, building.depot), orders = outlook(data.orders, data.items, growth, volume);
+  // Today's plan from the item list: a slot for every item, second slots where they are right beside the first. Items
+  // without a slot get the best free one, so both plans carry the same work.
+  function todays(P, Q, items, notes, unplaced) {
+    const { slots } = P.B, nI = items.length, at = new Map(slots.map((s, i) => [s.id, i])), base = new Int32Array(2 * nI).fill(-1), seen = new Set(); items.forEach((it, s) => { if (it.slot && at.has(it.slot)) base[s] = at.get(it.slot); });
+    each(base, (l, s) => { if (l < 0) return; if (seen.has(l)) base[s] = -1; else seen.add(l); });
+    let apart = 0; items.forEach((it, s) => { if (!it.slot2 || base[s] < 0) return; const l = at.get(it.slot2); if (l != null && !seen.has(l) && P.B.beside[base[s]].includes(l)) { base[nI + s] = l; seen.add(l); } else apart++; }); if (apart) notes.push({ kind: 'apart', n: apart });
+    const homeless = []; each(base, (l, s) => { if (l < 0 && P.lines[s] + Q.lines[s] > 0) homeless.push(s); });
+    if (homeless.length) { const lost = house(P, base, homeless).lost; unplaced.push(...lost); notes.push({ kind: 'homeless', n: homeless.length - lost.length }); }
+    const misfits = []; each(base, (l, s) => { if (l >= 0 && !E.fits(P, s, l)) misfits.push(s); }); if (misfits.length) notes.push({ kind: 'misfits', n: misfits.length, items: misfits.slice(0, 200) });
+    return base;
+  }
+  // Gives each of these items the best free slot, busiest first. With `push`, one item may make room by moving to a free slot itself.
+  function house(P, at, list, push, locked) {
+    const nI = P.nI, nS = P.nS, who = new Int32Array(nS).fill(-1), near = E.access(P), cost = (s, l) => P.lines[s] * near[l] * .25 + E.reachSec(P, s, l) + E.refillSec(P, s, l), lost = [], pushed = []; at.forEach((l, s) => { if (l >= 0) who[l] = s % nI; });
+    const bestFree = s => { let best = -1, bc = Infinity; for (let l = 0; l < nS; l++) if (who[l] < 0 && E.fits(P, s, l)) { const c = cost(s, l); if (c < bc) { bc = c; best = l; } } return best; };
+    for (const s of list.sort((a, b) => P.lines[b] - P.lines[a])) {
+      const l = bestFree(s); if (l >= 0) { at[s] = l; who[l] = s; continue; } let done = false;
+      if (push) { const swaps = []; for (let q = 0; q < nS; q++) { const t = who[q]; if (t >= 0 && at[nI + t] < 0 && at[t] === q && !locked.has(t) && E.fits(P, s, q)) swaps.push([P.lines[t], q]); } swaps.sort((a, b) => a[0] - b[0]); for (const [, q] of swaps.slice(0, 200)) { const t = who[q], e = bestFree(t); if (e < 0) continue; at[t] = e; who[e] = t; at[s] = q; who[q] = s; pushed.push(t); done = true; break; } }
+      if (!done) lost.push(s);
+    }
+    return { lost, pushed };
+  }
+  // racks is { aisle: kind } for the aisles that get another kind of rack. From today's slots only the new plan has them;
+  // from an empty building both plans do.
+  function plan({ data, building, racks, rules, start, growth, volume, locked, ms, prior }, progress) {
+    const old = data.slots || E.slotsFromSettings(building), today = start === 'today', slots = racks && Object.keys(racks).length ? E.reRack(old, racks, building) : old, changed = today && slots.some((s, i) => s !== old[i]), B = E.building(slots, building.depot), orders = outlook(data.orders, data.items, growth, volume);
     const days = [...new Set(orders.map(o => o.day))].sort(), nCheck = days.length >= 4 ? Math.max(1, Math.min(3, Math.floor(days.length / 4))) : 0, cut = days[days.length - nCheck];
-    const past = nCheck ? orders.filter(o => o.day < cut) : orders, check = nCheck ? orders.filter(o => o.day >= cut) : orders;
-    const P = E.problem(B, data.items, past, rules, MAX_TRIPS), Q = E.problem(B, data.items, check, rules);
-    const at = new Map(slots.map((s, i) => [s.id, i])), notes = [];
-    let base, steps, unplaced = [];
-    if (start === 'today') {
-      const nI = data.items.length; base = new Int32Array(2 * nI).fill(-1); data.items.forEach((it, s) => { if (it.slot && at.has(it.slot)) base[s] = at.get(it.slot); });
-      const seen = new Set(); each(base, (l, s) => { if (l < 0) return; if (seen.has(l)) base[s] = -1; else seen.add(l); });
-      let apart = 0; data.items.forEach((it, s) => { if (!it.slot2 || base[s] < 0) return; const l = at.get(it.slot2); if (l != null && !seen.has(l) && B.beside[base[s]].includes(l)) { base[nI + s] = l; seen.add(l); } else apart++; }); if (apart) notes.push({ kind: 'apart', n: apart });   // a second slot counts when it is right beside the first
-      const homeless = []; each(base, (l, s) => { if (l < 0 && P.lines[s] + Q.lines[s] > 0) homeless.push(s); });
-      if (homeless.length) {   // items without a slot get the best free one, so both plans carry the same work
-        const used = new Set(base), near = E.access(P);
-        for (const s of homeless.sort((a, b) => P.lines[b] - P.lines[a])) { let best = -1, bc = Infinity; for (let l = 0; l < slots.length; l++) if (!used.has(l) && E.fits(P, s, l)) { const c = P.lines[s] * near[l] * .25 + E.reachSec(P, s, l) + E.refillSec(P, s, l); if (c < bc) { bc = c; best = l; } } if (best >= 0) { base[s] = best; used.add(best); } else unplaced.push(s); }
-        notes.push({ kind: 'homeless', n: homeless.length - unplaced.length });
+    const past = nCheck ? orders.filter(o => o.day < cut) : orders, check = nCheck ? orders.filter(o => o.day >= cut) : orders, problems = B => [E.problem(B, data.items, past, rules, MAX_TRIPS), E.problem(B, data.items, check, rules)];
+    const [P, Q] = problems(B), nI = data.items.length, notes = [], lock = new Set(locked || []); let base, from, now = { B, P, Q }, out = [], unplaced = [];
+    if (today) {
+      if (changed) { const B0 = E.building(old, building.depot), [P0, Q0] = problems(B0); now = { B: B0, P: P0, Q: Q0 }; }
+      base = from = todays(now.P, now.Q, data.items, notes, unplaced); E.useZones(now.P, base); E.useZones(now.Q, null, now.P);
+      if (changed) {   // everything in an aisle that changes comes out and finds a place in the new building
+        const at = new Map(slots.map((s, i) => [s, i])), to = Int32Array.from(old, s => at.get(s) ?? -1); from = Int32Array.from(base, l => l < 0 ? -1 : to[l]); each(from, (l, s) => { if (l < 0) { from[nI + s] = -1; if (base[s] >= 0) out.push(s); } });
+        const r = house(P, from, [...out], true, lock); out.push(...r.pushed.filter(s => !out.includes(s))); unplaced = [...unplaced, ...r.lost]; if (r.lost.length) notes.push({ kind: 'crowded', n: r.lost.length });
       }
-      const misfits = []; each(base, (l, s) => { if (l >= 0 && !E.fits(P, s, l)) misfits.push(s); });
-      if (misfits.length) notes.push({ kind: 'misfits', n: misfits.length, items: misfits.slice(0, 200) });
-    } else { base = E.fill(P, 'abc'); each(base, (l, s) => { if (l < 0) unplaced.push(s); }); }
-    E.useZones(P, base); E.useZones(Q, null, P);
-    const free = start !== 'today', from = base, lock = new Set(locked || []), big = Math.max(1, Math.min(3, data.items.length / 3500));   // large files get more time
-    const r = E.improve(P, from, { free, locked: lock, prior, ms: ms || big * 9000, tries: 16, annealMs: free ? big * 2500 : 0, progress });
-    steps = free ? [] : r.steps;
-    W = { B, P, Q, orders, slots, base, steps, best: free ? r.at : null, days, check: [...new Set(check.map(o => o.day))], free };
-    const jb = E.judge(Q, base), curve = [];
-    if (!free) { const N = steps.length, pts = new Set([0, N]); for (const k of [10, 25, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200]) if (k < N) pts.add(k); let work = 0, i = 0; for (const n of [...pts].sort((a, b) => a - b)) { for (; i < n; i++) work += steps[i].workMin; curve.push({ n, hours: work / 60, saved: jb.total - E.judge(Q, E.after(base, steps, n)).total }); } }
-    const perItem = data.items.map((_, s) => [P.lines[s], P.units[s]]);
-    return { slots, base, steps, curve, free, days, check: W.check, unseen: nCheck > 0, notes, unplaced, perItem, zones: P.zones, ms: r.ms, finished: r.finished, kinds: B.kinds.length };
+    } else { base = from = E.fill(P, 'abc'); each(base, (l, s) => { if (l < 0) unplaced.push(s); }); }
+    if (!today || changed) { E.useZones(P, from); E.useZones(Q, null, P); }
+    const free = !today, big = Math.max(1, Math.min(3, nI / 3500));   // large files get more time
+    const r = E.improve(P, from, { free, locked: lock, loose: new Set(out), prior, ms: ms || big * 9000, tries: 16, annealMs: free ? big * 2500 : 0, progress });
+    const steps = free ? [] : r.steps;
+    W = { B, P, Q, now, orders, slots, base, from, steps, best: free ? r.at : null, days, check: [...new Set(check.map(o => o.day))], free };
+    const jb = E.judge(now.Q, base), curve = [];
+    if (!free) { const N = steps.length, pts = new Set([0, N]); for (const k of [10, 25, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200]) if (k < N) pts.add(k); let work = 0, i = 0; for (const n of [...pts].sort((a, b) => a - b)) { for (; i < n; i++) work += steps[i].workMin; curve.push({ n, hours: work / 60, saved: jb.total - E.judge(Q, E.after(from, steps, n)).total }); } }
+    const perItem = data.items.map((_, s) => [P.lines[s], P.units[s]]), moveOut = out.reduce((a, s) => a + Math.max(rules.moveMin[base[s] >= 0 ? now.B.slots[base[s]].type : 'pallet'], from[s] >= 0 ? rules.moveMin[slots[from[s]].type] : 0), 0) / 60;
+    return { slots, base, from, steps, out, moveOut, changed, old: changed ? old : null, curve, free, days, check: W.check, unseen: nCheck > 0, notes, unplaced, perItem, zones: P.zones, zones0: now.P.zones, ms: r.ms, finished: r.finished, kinds: B.kinds.length };
   }
   function look({ n, manual, day }) {
-    const { P, Q, base, steps, best, free } = W, at = free ? Int32Array.from(best) : E.after(base, steps, n), applied = [];
+    const { P, Q, now, base, from: first, steps, best, free } = W, at = free ? Int32Array.from(best) : E.after(first, steps, n), applied = [];
     if (manual && manual.length) { const who = new Map(); at.forEach((l, s) => { if (l >= 0) who.set(l, s % P.nI); }); for (const [s, l] of manual) { const from = at[s], t = who.has(l) ? who.get(l) : -1; if (from === l || at[P.nI + s] >= 0 || (t >= 0 && at[P.nI + t] >= 0) || !E.fits(P, s, l) || (t >= 0 && !E.fits(P, t, from))) continue; at[s] = l; who.set(l, s); if (t >= 0) { at[t] = from; who.set(from, t); } else who.delete(from); applied.push([s, l]); } }
     const simDay = W.days.includes(day) ? day : W.check[W.check.length - 1];
-    let D = Q; if (!W.check.includes(simDay)) { if (!W.dayP || W.dayP.day !== simDay) { W.dayP = { day: simDay, P: E.useZones(E.problem(W.B, P.items, W.orders.filter(o => o.day === simDay), P.rules), null, P) }; } D = W.dayP.P; }
-    return { at, applied, day: simDay, today: E.judge(Q, base), plan: E.judge(Q, at), simToday: E.simulate(D, base, simDay), simPlan: E.simulate(D, at, simDay) };
+    let D = Q, D0 = now.Q; if (!W.check.includes(simDay)) { if (!W.dayP || W.dayP.day !== simDay) { const list = W.orders.filter(o => o.day === simDay), one = (B, like) => E.useZones(E.problem(B, P.items, list, P.rules), null, like), P1 = one(W.B, P); W.dayP = { day: simDay, P: P1, P0: now.B === W.B ? P1 : one(now.B, now.P) }; } D = W.dayP.P; D0 = W.dayP.P0; }
+    return { at, applied, day: simDay, today: E.judge(now.Q, base), plan: E.judge(Q, at), simToday: E.simulate(D0, base, simDay), simPlan: E.simulate(D, at, simDay) };
   }
   // How a plan holds up on a busier day: when the crew finishes, and the smallest crew that finishes inside the shift.
   // Not for zones: a zone plan is made for one crew size, and another crew needs another plan.
-  function busy({ at, volume }) {
-    const { P, Q } = W, day = W.check[W.check.length - 1], limit = P.rules.shiftHours * 3600, most = 60, end = n => E.simulate(Q, at, day, { quiet: true, volume, pickers: n }).end;
+  // side 0 is the starting plan, side 1 the new one.
+  function busy({ at, volume, side }) {
+    const { P, Q } = side ? W : W.now, day = W.check[W.check.length - 1], limit = P.rules.shiftHours * 3600, most = 60, end = n => E.simulate(Q, at, day, { quiet: true, volume, pickers: n }).end;
     let lo = 1, hi = most, need = null;
     if (!P.zones && end(hi) <= limit) { while (lo < hi) { const m = lo + hi >> 1; if (end(m) <= limit) hi = m; else lo = m + 1; } need = lo; }
     return { end: end(P.rules.pickers), need, most, orders: Math.round(volume * W.orders.filter(o => o.day === day).length) };
   }
   // The most orders a day the crew can finish inside the shift, as a multiple of the check day.
-  function limitOf({ at }) {
-    const { P, Q } = W, day = W.check[W.check.length - 1], limit = P.rules.shiftHours * 3600, ends = v => E.simulate(Q, at, day, { quiet: true, volume: v }).end; let lo = 0, hi = 1; while (hi < 8 && ends(hi) <= limit) { lo = hi; hi *= 1.5; }
+  function limitOf({ at, side }) {
+    const { P, Q } = side ? W : W.now, day = W.check[W.check.length - 1], limit = P.rules.shiftHours * 3600, ends = v => E.simulate(Q, at, day, { quiet: true, volume: v }).end; let lo = 0, hi = 1; while (hi < 8 && ends(hi) <= limit) { lo = hi; hi *= 1.5; }
     for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (ends(m) <= limit) lo = m; else hi = m; } return { most: lo, orders: Math.round(lo * W.orders.filter(o => o.day === day).length) };
   }
   // The slots one item could take in the plan on screen, swapping with whoever is there.
@@ -72,8 +90,27 @@ const PRESLOT_WORKER = (() => {
     const { P, B } = W, who = new Int32Array(B.slots.length).fill(-1); at.forEach((l, s) => { if (l >= 0) who[l] = s % P.nI; });
     return { ok: Uint8Array.from(who, (t, l) => E.fits(P, item, l) && (t < 0 || t === item || (at[P.nI + t] < 0 && E.fits(P, t, at[item]))) ? 1 : 0) };
   }
-  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, busy, limitOf })[m.cmd](m);
-  return { run, plan, look, ask, busy, limitOf, outlook };
+  // Where one item could go: the best slot of every kind of rack for it, and what each costs in seconds a day against the
+  // slot it has in the plan on screen. Whoever sits there now takes the item's slot. Also what it is ordered with.
+  function where({ item: s, at }) {
+    const { P, B, orders } = W, nI = P.nI, who = new Int32Array(B.slots.length).fill(-1), near = E.access(P); at.forEach((l, i) => { if (l >= 0) who[l] = i % nI; });
+    const from = at[s], paper = (i, l) => E.reachSec(P, i, l) + E.refillSec(P, i, l) + P.lines[i] * near[l] * .25, kinds = {}, now = E.judge(P, at).total;
+    const free = [...near.keys()].filter(l => l !== from && E.fits(P, s, l) && (who[l] < 0 || from >= 0 && at[nI + who[l]] < 0 && E.fits(P, who[l], from)));
+    for (const l of free) { const t = who[l]; (kinds[B.slots[l].type] = kinds[B.slots[l].type] || []).push([paper(s, l) + (t >= 0 ? paper(t, from) - paper(t, l) : 0), l]); }
+    const best = [];
+    for (const type in kinds) {
+      let top = null; for (const [, l] of kinds[type].sort((a, b) => a[0] - b[0]).slice(0, 10)) { const to = Int32Array.from(at), t = who[l]; to[s] = l; to[nI + s] = -1; if (t >= 0) to[t] = from; const j = E.judge(P, to), d = j.total - now; if (!top || d < top.sec) top = { type, slot: l, swap: t, sec: d, reach: E.reachSec(P, s, l), refill: E.refillSec(P, s, l), refills: E.refills(P, s, l) }; }
+      best.push(top);
+    }
+    const no = E.KINDS.filter(t => !kinds[t] && B.aisles.some(a => a.type === t) && !(from >= 0 && B.slots[from].type === t)), ordered = new Map(); let mine = 0;
+    for (const o of orders) if (o.lines.some(l => l[0] === s)) { mine++; for (const [t] of o.lines) if (t !== s) ordered.set(t, (ordered.get(t) || 0) + 1); }
+    const share = new Float64Array(nI); for (const o of orders) for (const [t] of o.lines) share[t]++;
+    const mates = [...ordered].filter(([, n]) => n >= 3 && n / mine >= .04).map(([t, n]) => ({ item: t, n, share: n / mine, lift: n * orders.length / (mine * share[t]) })).filter(m => m.lift > 1.5).sort((a, b) => b.n * Math.min(b.lift, 6) - a.n * Math.min(a.lift, 6)).slice(0, 4);
+    let closer = 0; if (from >= 0) for (const v of near) if (v < near[from]) closer++;
+    return { item: s, best: best.sort((a, b) => a.sec - b.sec), no, mates, orders: mine, days: W.days.length, closer: from >= 0 ? closer / near.length : 1 };
+  }
+  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf })[m.cmd](m);
+  return { run, plan, look, ask, where, busy, limitOf, outlook };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT_WORKER;
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {

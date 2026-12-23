@@ -1,5 +1,6 @@
 /* The floor plan, drawn on a canvas. Each half shows one plan with the same crew and orders. The back wall is at the top. */
 const VIEW2D = (() => {
+  const TYPES = PRESLOT.TYPES;
   const INK = '#ecebe8', MUTED = '#9a9994';
   // Where every slot sits on the floor, in feet. Levels lie side by side, the lowest next to the aisle.
   function footprint(B) {
@@ -32,17 +33,19 @@ const VIEW2D = (() => {
     const s = sim.steps; if (t < s.t) { s.now.fill(0); s.i = 0; } while (s.i < s.list.length && s.list[s.i][0] <= t) { const [, c, v] = s.list[s.i++]; s.now[c] += v; } s.t = t; return s;
   }
   function create(canvas) {
-    const g = canvas.getContext('2d'); let B = null, R = null, cells = null, base = [], frames = [], W = 0, H = 0, dpr = 1, key = '';
+    const g = canvas.getContext('2d'); let pair = null, foot = [], cells = [], base = [], frames = [], W = 0, H = 0, dpr = 1, key = '';
     const FOOT = 21, BACK = 14;   // room for packing in front and the reserve behind
     function resize() { const r = canvas.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); key = ''; }
-    function setBuilding(b) { B = b; R = footprint(b); cells = null; key = ''; }
+    function setBuilding(b) { pair = b; foot = b.map(footprint); cells = []; key = ''; }   // the building of the starting plan and of the new one; often the same
     function layout(n) {
+      const wide = Math.max(...pair.map(b => b.width)), long = Math.max(...pair.map(b => b.length));   // one scale for both
       const stack = W < 700 && n === 2, cols = stack ? 1 : n, rows = stack ? 2 : 1, gap = 14, w = (W - gap * (cols - 1)) / cols, h = (H - gap * (rows - 1)) / rows, head = 30;
-      frames = Array.from({ length: n }, (_, i) => { const bx = (i % cols) * (w + gap), by = (cols === 1 ? i : 0) * (h + gap), k = Math.min((w - 12) / (B.width + 8), (h - head - 4) / (B.length + FOOT + BACK + 14)); return { bx, by, w, h, k, ox: bx + (w - B.width * k) / 2, oy: by + head + (BACK + 7) * k + Math.max(0, (h - head - 4 - (B.length + FOOT + BACK + 14) * k) / 2) }; });
+      frames = Array.from({ length: n }, (_, i) => { const bx = (i % cols) * (w + gap), by = (cols === 1 ? i : 0) * (h + gap), k = Math.min((w - 12) / (wide + 8), (h - head - 4) / (long + FOOT + BACK + 14)); return { bx, by, w, h, k, oy: by + head + (BACK + 7) * k + Math.max(0, (h - head - 4 - (long + FOOT + BACK + 14) * k) / 2) }; });
     }
-    const X = (f, x) => f.ox + x * f.k, Y = (f, y) => f.oy + (B.length - y) * f.k;
+    const X = (f, x) => f.ox + x * f.k, Y = (f, y) => f.oy + (f.B.length - y) * f.k;
     // Racks and slots only change with the plan or the coloring, so they are kept as a picture.
     function still(side, f, i, color) {
+      const B = f.B, R = f.R;
       const c = base[i] || (base[i] = document.createElement('canvas')); c.width = Math.round(f.w * dpr); c.height = Math.round(f.h * dpr);
       const q = c.getContext('2d'); q.setTransform(dpr, 0, 0, dpr, -f.bx * dpr, -f.by * dpr);
       q.fillStyle = '#0e0f11'; q.beginPath(); q.roundRect(f.bx, f.by, f.w, f.h, 10); q.fill();
@@ -53,6 +56,9 @@ const VIEW2D = (() => {
       const zoned = B.slots.map((s, l) => s.zone ? l : -1).filter(l => l >= 0); if (zoned.length) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const z = B.slots[zoned[0]].zone; for (const l of zoned) if (B.slots[l].zone === z) { x0 = Math.min(x0, R[l * 4]); x1 = Math.max(x1, R[l * 4] + R[l * 4 + 2]); y0 = Math.min(y0, R[l * 4 + 1]); y1 = Math.max(y1, R[l * 4 + 1] + R[l * 4 + 3]); } q.strokeStyle = '#fbb315'; q.setLineDash([4, 3]); q.strokeRect(X(f, x0) - 1.5, Y(f, y1) - 1.5, (x1 - x0) * f.k + 3, (y1 - y0) * f.k + 3); q.setLineDash([]); }
       q.fillStyle = MUTED; q.font = `500 ${Math.max(9, Math.min(12, f.k * 3.6))}px "IBM Plex Sans", sans-serif`; q.textAlign = 'center'; q.textBaseline = 'middle';
       B.aisles.forEach(a => q.fillText(a.name, X(f, a.x), Y(f, -3.4)));
+      // the kind of rack over each run of aisles; the ones that changed in blue
+      for (let i = 0, j; i < B.aisles.length; i = j) { j = i; while (j < B.aisles.length && B.aisles[j].type === B.aisles[i].type && B.aisles[j].fresh === B.aisles[i].fresh) j++; const a = B.aisles[i], z = B.aisles[j - 1], name = TYPES[a.type].name, short = TYPES[a.type].short, room = (z.x1 - a.x0) * f.k, x = X(f, (a.x0 + z.x1) / 2), y = Y(f, B.length + 18); q.fillStyle = a.fresh ? '#6aabf1' : MUTED; const t = q.measureText(name).width < room ? name : q.measureText(short).width < room + 6 ? short : ''; if (t) q.fillText(t, x, y); if (a.fresh) q.fillRect(X(f, a.x0), Y(f, B.length + BACK + .6), room, 1.8); }
+      q.fillStyle = MUTED;
       const Z = side.zones; if (Z) {   // zone picking: who works where, and the conveyor along the front
         q.strokeStyle = 'rgba(255,255,255,.34)'; q.lineWidth = 1.2; for (let z = 0; z < Z.n; z++) { const a = B.aisles[Z.first[z]], b = B.aisles[Z.last[z]], x0 = X(f, a.x0 + .8), x1 = X(f, b.x1 - .8), y = Y(f, B.length + 1.6); q.beginPath(); q.moveTo(x0, y + 4); q.lineTo(x0, y); q.lineTo(x1, y); q.lineTo(x1, y + 4); q.stroke(); q.fillText((x1 - x0 > 44 ? 'Zone ' : '') + (z + 1), (x0 + x1) / 2, Y(f, B.length + 4.6)); }
         q.fillStyle = '#3a4048'; q.fillRect(X(f, B.aisles[0].x - 6), Y(f, -8.6), (B.aisles[B.aisles.length - 1].x - B.aisles[0].x + 12) * f.k, 2.4 * f.k);
@@ -62,13 +68,13 @@ const VIEW2D = (() => {
     }
     // sides: [{ title, value, sim, at }]; color(slot, side) gives a fill or null for an empty slot; k says when to redraw the stills
     function draw(sides, t, o) {
-      if (!B || !W) return; const nk = o.key + '|' + sides.map(s => s.key).join() + W + H;
-      if (nk !== key) { layout(sides.length); sides.forEach((s, i) => still(s, frames[i], i, o.color)); key = nk; }
+      if (!pair || !W) return; const nk = o.key + '|' + sides.map(s => s.key).join() + W + H;
+      if (nk !== key) { layout(sides.length); sides.forEach((s, i) => { const f = frames[i]; f.B = pair[s.i]; f.R = foot[s.i]; f.side = s.i; f.ox = f.bx + (f.w - f.B.width * f.k) / 2; }); sides.forEach((s, i) => still(s, frames[i], i, o.color)); key = nk; }
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
       sides.forEach((s, i) => {
-        const f = frames[i], sim = s.sim; g.drawImage(base[i], f.bx, f.by, f.w, f.h);
+        const f = frames[i], { B, R } = f, sim = s.sim; g.drawImage(base[i], f.bx, f.by, f.w, f.h);
         g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = s.color; g.beginPath(); g.arc(f.bx + 17, f.by + 17, 5, 0, 7); g.fill(); g.fillStyle = INK; g.font = '600 15px "IBM Plex Sans", sans-serif'; g.fillText(s.title, f.bx + 29, f.by + 17.5); g.textAlign = 'right'; g.font = '500 13px "IBM Plex Sans", sans-serif'; g.fillStyle = '#c4c3bf'; g.fillText(s.value, f.bx + f.w - 14, f.by + 17.5);
-        if (o.steps) { const v = footsteps(B, sim, t).now, top = o.top; cells = cells || floorCells(B); cells.forEach(([cx, cy, cw, ch], c) => { if (v[c] < .5) return; g.fillStyle = heat(v[c] / top); g.fillRect(X(f, cx - cw / 2), Y(f, cy + ch / 2), cw * f.k + .4, ch * f.k + .4); }); }
+        if (o.steps) { const v = footsteps(B, sim, t).now, top = o.top; cells[s.i] = cells[s.i] || floorCells(B); cells[s.i].forEach(([cx, cy, cw, ch], c) => { if (v[c] < .5) return; g.fillStyle = heat(v[c] / top); g.fillRect(X(f, cx - cw / 2), Y(f, cy + ch / 2), cw * f.k + .4, ch * f.k + .4); }); }
         if (o.select != null) for (const [l, col] of o.select(s)) { g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(X(f, R[l * 4]) - 2, Y(f, R[l * 4 + 1] + R[l * 4 + 3]) - 2, R[l * 4 + 2] * f.k + 4, R[l * 4 + 3] * f.k + 4); }
         if (!sim || o.quiet) return;
         const r = Math.max(2.6, Math.min(6, f.k * 1.5)); s.hints = s.hints || [];
@@ -85,7 +91,7 @@ const VIEW2D = (() => {
       });
     }
     function pick(px, py) {
-      for (let i = 0; i < frames.length; i++) { const f = frames[i]; if (px < f.bx || px > f.bx + f.w || py < f.by || py > f.by + f.h) continue; const x = (px - f.ox) / f.k, y = B.length - (py - f.oy) / f.k; for (let l = 0; l < B.slots.length; l++) if (x >= R[l * 4] && x < R[l * 4] + R[l * 4 + 2] && y >= R[l * 4 + 1] && y < R[l * 4 + 1] + R[l * 4 + 3]) return { side: i, slot: l }; return { side: i, slot: -1 }; }
+      for (let i = 0; i < frames.length; i++) { const f = frames[i], { B, R } = f; if (px < f.bx || px > f.bx + f.w || py < f.by || py > f.by + f.h) continue; const x = (px - f.ox) / f.k, y = B.length - (py - f.oy) / f.k; for (let l = 0; l < B.slots.length; l++) if (x >= R[l * 4] && x < R[l * 4] + R[l * 4 + 2] && y >= R[l * 4 + 1] && y < R[l * 4 + 1] + R[l * 4 + 3]) return { side: i, slot: l }; return { side: i, slot: -1 }; }
       return null;
     }
     return { resize, setBuilding, draw, pick };
