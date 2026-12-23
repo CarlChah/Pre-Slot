@@ -15,12 +15,12 @@ const STOPS = [
     task: () => `${wide() ? 'Click' : 'Tap'} one or two aisles, then a kind of rack.`, did: () => JSON.stringify(S.racks) !== mark.racks },
   { at: '#setup', go() { mark.set = JSON.stringify([S.goal, S.rules, S.building, S.start, S.growth, S.volume]); }, text: () => ['Make it your operation', 'Building, goal, crew, demand, rules and costs are all here. After every change the plan is worked out again, in a few seconds.'],
     task: () => 'Open Goal and pick another one, or change the crew.', did: () => JSON.stringify([S.goal, S.rules, S.building, S.start, S.growth, S.volume]) !== mark.set },
-  { at: '#stage', mid: true, go() { setColor('speed'); setSpeed(60); setDim('3d'); setCam('ride'); play(5400); }, text: () => ['Walk the aisles', `You are behind ${S.show === 'both' ? 'one picker on each plan' : 'one picker'}. They walk, reach, and wait for each other while trucks refill the slots.`],
+  { at: '#stage', mid: true, go() { setColor('speed'); setSpeed(60); setDim('3d'); setCam('ride'); play(5400); }, text: () => ['Walk the aisles', `You are behind ${S.show === 'both' ? 'one picker on each plan' : 'one picker'}. They walk, reach, and wait for each other while trucks refill the slots. For a meeting, the button at the end of the time bar fills the screen.`],
     task: () => 'Try the Aisle, Corner and Above cameras.', did: () => S.cam !== 'ride' || S.dim !== '3d' },
   { at: '.panel', go() { unride(); setDim('2d'); setColor('speed'); setSpeed(60); setTab('busy'); }, text: () => ['Test it on a busy day', 'This runs busier and busier days on both plans. It finds the most orders the crew can finish in a shift, and the people a peak needs. The other tabs show labor, reach, refills and traffic.'] },
   { at: '#openUpload', inside: '#needs:not([hidden]) .needs', then: '#drop', go() { openUpload(); }, text: () => ['Use your own data', 'An order history is enough to start. An item list with sizes and current slots makes it exact. Drop the files as your system exports them, check how the columns were read, and press Use this data. Nothing leaves your browser.'],
     task: () => 'Add a file, or get the template to see an example.', did: () => !!up && up.files.length > 0 || !S.sample },
-  { at: '#savePlan', go() { if ($('#upload').open) $('#upload').close(); setTab('store'); scrollTo({ top: 0, behavior: 'smooth' }); }, text: () => ['Take it to the floor', 'Download the plan gives you an Excel file with where to store every item, the moves night by night, and the racks that change. Compare plans, the last tab, keeps several setups side by side.'] },
+  { at: '#savePlan', go() { if ($('#upload').open) $('#upload').close(); setTab('store'); scrollTo({ top: 0, behavior: 'smooth' }); }, text: () => ['Take it to the floor', 'Download the plan gives you an Excel file with where to store every item, the moves night by night, and the racks that change. Compare plans, the last tab, keeps several setups side by side, and Save my work, under Your data, keeps everything for next time.'] },
 ];
 // The card and the ring have to be inside the upload window while it is open, or they would be under it.
 function settle() {
@@ -38,7 +38,7 @@ function drawTour() {
 }
 function goTo(i) {
   const s = STOPS[i]; if (!s) return endTour(); if (!S.look || busy) { queued = i; return drawTour(); }   // carries on when the plan is ready
-  if ($('#upload').open && !s.inside) $('#upload').close(); closePop(); S.placing = null; if (stopNo >= 0 || S.item != null) { S.item = null; drawCard(); } stopNo = i; s.go(); if (s.pop) { open = s.pop; drawSetup(); drawPop(); } drawTour();
+  if ($('#upload').open && !s.inside) $('#upload').close(); closePop(); if (document.body.classList.contains('full')) setFull(false); S.placing = null; if (stopNo >= 0 || S.item != null) { S.item = null; drawCard(); } stopNo = i; s.go(); if (s.pop) { open = s.pop; drawSetup(); drawPop(); } drawTour();
   const t = $(s.at), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; if (!s.inside) t.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: s.mid ? 'center' : 'start' });
 }
 function endTour() {

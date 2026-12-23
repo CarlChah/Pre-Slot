@@ -23,6 +23,7 @@ Which slot should every item in a warehouse sit in, and which items are worth mo
 - **Learn it in a few minutes.** "Show me around" is a hands-on walk through the page. Each of the ten stops points at one control, says what it is for and lets you try it, up to loading your own files.
 - **Compare plans.** Save several and read them side by side, or let the page try all five goals, or buildings with a few aisles changed.
 - **Question the plan.** Click any slot to see why an item goes there, try it somewhere else, or lock it in place.
+- **Keep your work, and show it.** Save the data, the setup and the plans you compare in one file, and open it again later. A full view puts the live floor and the results on the whole screen for a meeting.
 - **Use your own data.** Drop the files your system exports. An order history is enough to start, and an item list and a slot list make it exact. Nothing leaves your browser.
 
 ### What your files can look like
@@ -81,6 +82,7 @@ The tests check, among other things, that every listed move saves what it says, 
 | `src/files.js`, `src/xlsx.js` | Reading and writing Excel and text files |
 | `src/match.js` | Recognizing columns, units, dates and location codes |
 | `src/data.js` | Turning files into items, orders and slots, with every problem listed |
+| `src/work.js` | Saving your work to a file and checking it on the way back |
 | `src/view2d.js`, `src/view3d.js` | The two live views |
 | `src/racks.js` | Drawings of the rack types and of one bay from the front |
 | `src/app.js`, `src/upload.js`, `src/tour.js`, `src/page.html`, `src/style.css` | The page, its upload window and the walk-through |
