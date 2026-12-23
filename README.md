@@ -8,13 +8,13 @@ Which slot should every item in a warehouse sit in, and which items are worth mo
 
 ## What you can do
 
-- **Re-slot a running warehouse.** Get a ranked move list. A slider shows what the first 10, 50 or 300 moves would save, what they cost and when they pay back.
+- **Re-slot a running warehouse.** Get a ranked move list. A slider shows what the first 10, 50 or 300 moves would save, what they cost and when they pay back. The list is cut into nights for the people and hours you have.
 - **Pre-slot an empty one.** Place every item from scratch and compare the result with the usual ABC plan, where fast movers simply go nearest packing.
-- **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down, and trucks refill them. In 3D you can ride along behind a picker, and a heat map shows where the footsteps go.
+- **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down before your eyes, and trucks refill them. In 3D you can ride along behind a picker, and a heat map shows where the footsteps go.
 - **Choose the building, crew, goal and rules.** Pallet positions, carton flow and shelving; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; hazmat kept in its zone; time standards and wages.
 - **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs.
 - **Take the tour.** "Show me around" walks a new visitor through the page in six stops.
-- **Compare plans.** Save several and read them side by side, or let the page try all five goals.
+- **Compare plans.** Save several and read them side by side, or let the page try all five goals, or buildings with a few aisles changed.
 - **Question the plan.** Click any slot to see why an item goes there, try it somewhere else, or lock it in place.
 - **Use your own data.** Load an Excel workbook or .csv files. The page lists what is needed, offers a filled-in [template](templates/pre-slot-template.xlsx), and reports problems by sheet and row. Files never leave your browser. Tried with 10,000 items and a million order lines.
 

@@ -431,7 +431,8 @@ const PRESLOT = (() => {
   // Pickers take the next trip, walk the route and pick. Two pickers cannot pick in the same bay at once: the second waits.
   // In zone picking each picker keeps to their own aisles and totes ride a conveyor along the front from zone to zone.
   // Slots run down as they are picked, and trucks refill them from the back of the building. A pick from a slot that has
-  // run dry is counted as a short pick. Returns each path as [t, x, y, state] points (0 walk, 1 pick, 2 wait, 3 at packing;
+  // run dry is counted as a short pick. Stock starts part full, and `stock` lists [time, slot, share left] as it changes.
+  // Returns each path as [t, x, y, state] points (0 walk, 1 pick, 2 wait, 3 at packing;
   // for trucks 0 drive, 1 refill, 3 parked), the pick log, totes as [from time, x, to time, x], and totals.
   // Options: volume 1.5 runs half as many trips again, taken from the other days; pickers; quiet leaves out the paths.
   function simulate(P, at, day, o = {}) {
@@ -440,7 +441,7 @@ const PRESLOT = (() => {
     const people = Array.from({ length: crew }, (_, i) => ({ i, t: Z ? 0 : i * 25, path: [], pts: null, k: 0, walk: 0, pick: 0, wait: 0, set: 0, lines: 0, end: 0 }));
     const trucks = Array.from({ length: rules.trucks }, (_, i) => { const x = B.width * (i + 1) / (rules.trucks + 1), y = B.length + CROSS + 5; return { t: 0, x, y, busy: 0, n: 0, path: [0, x, y, 3] }; });
     const full = Int32Array.from({ length: P.nI }, (_, s) => at[s] >= 0 ? P.cap[s][B.shape[at[s]]] * (spread(P, at, s) ? 2 : 1) : 0), left = Float64Array.from(full, (c, s) => Math.ceil(c * (.45 + .55 * ((s * 2654435761 >>> 0) / 4294967296)))), backAt = new Float64Array(P.nI).fill(-1);
-    let shorts = 0;
+    let shorts = 0; const stock = [], level = (t, s) => { if (!o.quiet && at[s] >= 0) { const f = Math.max(0, left[s] / Math.max(1, full[s])); stock.push([t, at[s], f]); if (spread(P, at, s)) stock.push([t, at[P.nI + s], f]); } }; for (let s = 0; s < P.nI; s++) level(-1, s);
     const put = o.quiet ? () => {} : (p, t, x, y, state) => { p.path.push(t, x, y, state); }, parkX = p => dx + (p.i - (crew - 1) / 2) * 3;
     const refill = (s, now) => {
       if (!trucks.length) { left[s] = full[s]; return; }
@@ -448,7 +449,7 @@ const PRESLOT = (() => {
       let t = t0; if (t0 > v.t) v.path.push(t0, v.x, v.y, 3);
       const go = (nx, ny) => { t += (Math.abs(nx - v.x) + Math.abs(ny - v.y)) / DRIVE; v.x = nx; v.y = ny; v.path.push(t, nx, ny, 0); };
       v.path.push(t, v.x, v.y, 0); if (v.x !== x) { go(v.x, back); go(x, back); } go(x, y);
-      const end = Math.max(t + 25, t0 + rules.refillMin[B.slots[l].type] * 60); v.path.push(t, x, y, 1, end, x, y, 3); v.busy += end - t0; v.t = end; v.n++; backAt[s] = end;
+      const end = Math.max(t + 25, t0 + rules.refillMin[B.slots[l].type] * 60); v.path.push(t, x, y, 1, end, x, y, 3); v.busy += end - t0; v.t = end; v.n++; backAt[s] = end; const was = left[s]; left[s] = full[s]; level(end, s); left[s] = was;
     };
     // One stop on a walk: the pick, if there is one, and the steps to the next stop.
     const stop = p => {
@@ -460,7 +461,7 @@ const PRESLOT = (() => {
         put(p, p.t, a.x, a.y, 1);
         if (backAt[s] >= 0 && backAt[s] <= p.t) { left[s] = full[s]; backAt[s] = -1; }
         if (left[s] <= 0) shorts++;
-        left[s] = Math.max(0, left[s] - qty); if (left[s] <= full[s] * (B.slots[l].type === 'pallet' ? .1 : .25) && backAt[s] < 0) refill(s, p.t);
+        left[s] = Math.max(0, left[s] - qty); if (left[s] <= full[s] * (B.slots[l].type === 'pallet' ? .1 : .25) && backAt[s] < 0) refill(s, p.t); level(p.t, s);
         p.t += dur; p.pick += dur; p.lines += lines; taken[k] = p.t; if (!o.quiet) log.push([p.t, l, lines, s]); put(p, p.t, a.x, a.y, 0);
       }
       if (!b) return false;
@@ -491,8 +492,8 @@ const PRESLOT = (() => {
       for (;;) { let p = null; for (const q of people) if (q.pts && (!p || q.t < p.t)) p = q; if (!p) break; if (!stop(p)) begin(p); }   // whoever reaches the next stop first goes next
     }
     const sum = k => people.reduce((a, p) => a + p[k], 0), setup = sum('set') + launch, work = sum('walk') + sum('pick') + sum('wait') + setup, end = Math.max(...people.map(p => p.end));
-    log.sort((a, b) => a[0] - b[0]); belt.sort((a, b) => a[0] - b[0]);
-    return { end, paths: people.map(p => Float32Array.from(p.path)), trucks: trucks.map(v => Float32Array.from(v.path)), picks: Float32Array.from(log.flat()), belt: Float32Array.from(belt.flat()), walk: sum('walk'), pick: sum('pick'), wait: sum('wait'), setup,
+    stock.sort((a, b) => a[0] - b[0]); log.sort((a, b) => a[0] - b[0]); belt.sort((a, b) => a[0] - b[0]);
+    return { end, paths: people.map(p => Float32Array.from(p.path)), trucks: trucks.map(v => Float32Array.from(v.path)), picks: Float32Array.from(log.flat()), belt: Float32Array.from(belt.flat()), stock: Float32Array.from(stock.flat()), walk: sum('walk'), pick: sum('pick'), wait: sum('wait'), setup,
       lines: sum('lines'), work, rate: sum('lines') / Math.max(1e-9, work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
   }
 
