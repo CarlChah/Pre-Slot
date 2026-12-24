@@ -1,6 +1,6 @@
 /* The "Use my data" dialog: what is needed, reading the files, and a place to check and correct how they were understood. */
 let up = null;   // { files: [{ name, maps }], opt, result, wide } while the dialog is open
-const NEED = { Orders: ['Needed', 'An order history, two weeks or more. One row per order line.', 'Order ID, Item ID', 'Date, Quantity'], Items: ['Recommended', 'Your item list. Without it, sizes are only a guess.', 'Item ID', 'Length, Width, Height, Weight, and Current slot to compare with today'], Slots: ['Optional', 'Your pick slots. Without them you get a building sized for your items, and can change it.', 'Slot ID', 'Type, Aisle, Bay, Level, or IDs like 04-12-B2 that say where they are'] };
+const NEED = { Orders: ['Needed', 'An order history, two weeks or more. One row per order line.', 'Order ID, Item ID', 'Date, Quantity, and the slot each line was picked from'], Items: ['Recommended', 'Your item list. Without it, sizes are only a guess.', 'Item ID', 'Length, Width, Height, Weight, and Current slot to compare with today'], Slots: ['Optional', 'Your pick slots. Without them you get a building sized for your items, and can change it.', 'Slot ID', 'Type, Aisle, Bay, Level, or IDs like 04-12-B2 that say where they are'] };
 // What a manager can send to whoever runs the system. The table and field names are the ones the page recognizes.
 const REQUEST = `Subject: Three exports to plan our pick slots
 
@@ -8,7 +8,7 @@ Hello,
 
 I want to find out which products should move closer to packing. For that I need three exports, as Excel or CSV. Please leave the column names as they are in the system.
 
-1. Order lines of the last four weeks, one row per line: order number, item number, quantity picked, its unit (each or case), ship date.
+1. Order lines of the last four weeks, one row per line: order number, item number, quantity picked, its unit (each or case), ship date, and the slot it was picked from if you have it.
 2. Item list, one row per item, in the unit we pick: item number, name, product group, length, width, height, weight, hazmat or chilled, and the pick slot it has today.
 3. Pick slots, one row per slot: slot code and kind of rack. Also aisle, bay and level if the code does not show them.
 
