@@ -4,7 +4,7 @@
 
 **Built for a warehouse whose pickers spend their shift walking, because the products no longer sit where today's orders need them.** Pre-Slot shows the manager which products to move first, tonight, what every move is worth, and when the work has paid for itself. For a building that has not opened yet, it says which size and which racks cost least, and where everything goes.
 
-It works from real orders, runs the day on today's slots and on better ones, side by side, and ends in a one-page brief the manager can take to the boss. Everything runs in the browser.
+It works from real orders, runs the day on today's slots and on better ones, side by side, and ends in a one-page brief the manager can take to the boss. Everything runs in the browser. It also comes with [the real orders of a UK gift shop](#is-it-realistic) to try it on.
 
 Why it pays: picking is often put at [55% of what a warehouse costs to run](https://pure.eur.nl/ws/portalfiles/portal/46713708/DesignandControl_2007.pdf), and walking at [55% of the picking](https://www2.isye.gatech.edu/~spyros/courses/IE6202/Fall-2002/Bartholdi-Hackman.pdf). A slotting system is usually a project of its own: the consultancy MWPVL put a typical one at [$75,000 to $100,000 and four to six months to start](https://mwpvl.com/MWPVL_International_-_Options_to_Improve_Productivity_at_Your_Piece_Pick_Distribution_Center.pdf) in 2016. This page gives a first answer from an order export the same day.
 
@@ -47,23 +47,28 @@ If the distributor were moving into a new building, the page would find one with
 
 ## What you can do
 
-- **Re-slot a running warehouse.** Get a ranked move list. A slider shows what the first 10, 50 or 300 moves would save, what they cost and when they pay back. The list is cut into nights for the people and hours you have.
-- **Take tonight's moves to the floor.** Print a [move sheet](docs/sample-move-sheet.pdf) for each person: what to take, from where, where it goes, what happens to whatever is there now, and boxes to tick. The moves are shared out so that nobody waits long for a slot somebody else has to clear. The next day, mark the night as done and the plan carries on from there. The Excel file has the same changes as a list for your warehouse system.
-- **Prove that it worked, and stay slotted.** After a week, drop in the orders since. The page picks them on the slots from before the first night and on the slots of now, day by day, and says whether the moves saved what they promised. The new orders then replace the oldest ones, so the next moves follow what sells now.
-- **Pre-slot an empty one.** Place every item from scratch and compare the result with a careful ABC plan: fast movers nearest packing, wherever they fit or within the rack their volume calls for, whichever is less work. If the two come out less than 1% apart, the page says that either will do. One button looks for the building that costs least: it adds and takes away aisles, bays and levels, plans every one of them for your orders, and adds up racks, rent and labor over five years. The put-away list prints aisle by aisle.
-- **See where to store every item.** A searchable list gives each SKU its rack, aisle, bay, level and slot, with the reasons from your orders: how fast it sells, how heavy it is, what it is ordered with, and what the next best slot in every other kind of rack would cost. Download the whole list as Excel.
-- **Place an item before it sells.** Say what a new product will sell like and how much of that, and it gets a slot like any other.
-- **Change the racks.** Pick aisles and give them pallet rack, double-deep, pallet flow, case rack, carton flow, shelving or bins. Today keeps its racks and the new plan gets yours, so you see what the change is worth, what the racks cost and when they pay back. What the racks add is also shown apart from the moves, because good moves alone can make any rack look worth its money. Or let the page look for the change that saves most.
-- **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down before your eyes, and trucks refill them. In 3D you can ride along behind a picker, and a heat map shows where the footsteps go.
-- **Play the story.** One button turns the plan on the page into a one-minute film for a meeting: what today's floor loses every working day, a ride along with a picker, tonight's moves and then the rest while the savings count up, both plans racing through the same day, and the result with the way to the decision. It is made from the plan itself, so it works with your own data. Space pauses it and the arrow keys change the scene.
-- **Ask how sure it is.** See the hours saved on every single day, with the days the plan had never seen in another color. Then see what is left of the savings if walking or refilling is faster than assumed, or if many items change places in the sales ranking. Its numbers stand next to published ones. Put in the lines an hour your crew really picks, and the model matches it.
-- **Choose the building, crew, goal and rules.** Aisles, bays, levels and slots of every rack; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; product families kept together, for orders that go straight to a store shelf; hazmat kept in its zone; time standards and wages.
-- **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs. Say how busy your busiest weeks are and how long they last, and the page counts the temps you need on top of your crew, with and without the moves, and what the difference costs.
-- **Learn it in a few minutes.** "Show me around" is a hands-on walk through the page. Each of the eleven stops points at one control, says what it is for and lets you try it, up to loading your own files.
-- **Compare plans.** Save several and read them side by side, or let the page try all five goals, or buildings with a few aisles changed.
-- **Question the plan.** Click any slot to see why an item goes there, try it somewhere else, or lock it in place.
-- **Keep your work, and show it.** Save the data, the setup and the plans you compare in one file, and open it again later. A full view puts the live floor and the results on the whole screen for a meeting.
-- **Use your own data.** Drop the files your system exports. No file at hand? Open the real orders of a UK gift shop, or one of the made-up companies. An order history is enough to start, and an item list and a slot list make it exact. Nothing leaves your browser.
+**Decide**
+
+- **Re-slot a running warehouse.** A ranked move list, cut into nights for the people and hours you have. A slider shows what the first 10, 50 or 300 moves would save, cost and pay back.
+- **Plan an empty building.** Every item gets a place, compared with a careful ABC plan. If the two come out less than 1% apart, the page says that either will do. One button looks for the building that costs least over five years.
+- **Change the racks.** Pallet rack, double-deep, pallet flow, case rack, carton flow, shelving or bins, aisle by aisle. What new racks add is shown apart from the moves, because good moves alone can make any rack look worth its money.
+- **Plan for the peak.** How many orders the crew can finish in a shift, how many pickers a busier day needs, and what the temps cost with and without the moves.
+- **Ask how sure it is.** The hours saved on every single day, and what is left if sales change or the times are off. Put in the lines an hour your crew really picks, and the model matches it.
+
+**Do**
+
+- **Take tonight's moves to the floor.** A printed [move sheet](docs/sample-move-sheet.pdf) for each person, shared out so that nobody waits long for a slot somebody else has to clear, and a list for your warehouse system. Mark the night as done, and the plan carries on from there.
+- **Look up where to store every item.** Rack, aisle, bay, level and slot of each SKU, with the reasons from your orders and what the next best slot would cost. New products get a slot before they sell.
+- **Check that it worked, and stay slotted.** Drop in the orders since. The page runs them on the old slots and the new ones, and says whether the moves saved what they promised. The next moves then follow what sells now.
+
+**Show**
+
+- **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run empty, trucks refill them, and you can ride along behind a picker.
+- **Play the story.** One button turns the plan on the page, also one from your own data, into a one-minute film for a meeting.
+- **Show me around.** A walk through the page in eleven stops, trying each control yourself.
+- **Compare and keep.** Put plans side by side, let the page try all five goals, and save everything in one file.
+
+The crew, routing, carts or zones, orders picked together, weight and hazmat rules, look-alikes, product families, time standards and wages can all be set. Nothing leaves your browser.
 
 ### What your files can look like
 
@@ -89,7 +94,7 @@ Orders are grouped into the trips a picker walks. A plan is judged by the second
 | Waiting | Time lost when two pickers need the same bay, or when a truck is refilling it. Racks loaded from behind keep the trucks out of the way. In zone picking, the time people stand idle because another zone has more to do |
 | Passing | Zone picking only: taking a tote off the conveyor and putting it back |
 
-The optimizer tries single moves and swaps and always takes the one that saves the most after paying for the move. Every candidate is measured on the actual trips it changes, so items that are ordered together end up near each other without a separate rule. The walk is judged partly on what a slot adds to an ordinary trip, so the plan does not lean too hard on the trips it happened to see. A fast seller can also take a second slot beside its first when the saved refills are worth it. An empty building starts from an ABC plan and is then improved by a longer search, and one click gives it another minute. Size, weight, zone and lift-height limits are never broken.
+The optimizer tries single moves and swaps and always takes the one that saves the most after paying for the move. Every candidate is measured on the actual trips it changes, so items that are ordered together end up near each other without a separate rule. The walk is judged partly on what a slot adds to an ordinary trip, so the plan does not lean too hard on the trips it happened to see. A fast seller can also take a second slot beside its first when the saved refills are worth it. An empty building gets a longer search from the better of two ABC plans, and one click gives it another minute. Size, weight, zone and lift-height limits are never broken.
 
 **Results are checked on days the plan has not seen.** The last few days of orders are held back and the savings on the page come from those days, not from the days used to make the plan.
 
@@ -105,7 +110,7 @@ The page puts its own numbers next to published ones, for the made-up companies 
 
 **Tried on real orders.** The public data set [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) holds the invoices of a UK gift shop (Chen, D., 2012, UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Open them under Your data, or drop the [19,999 rows that Amazon hosts](https://sagemaker-sample-files.s3.amazonaws.com/datasets/tabular/online_retail/online_retail_II_20k.csv) on the page as they are: 783 orders for 2,401 products over 8 days, with returns and postage lines left out. Opening an empty building with the plan takes 6% to 7% less labor than with the ABC plan, on two days the plan had not seen. The file has no sizes, so that is for small items of 6 × 4 × 2 inches. Boxes of 9 × 6 × 4 inches give 2%, and full cases no difference, which the page then says.
 
-### Good to know
+<details><summary><b>Good to know: what is assumed, and what is left out</b></summary>
 
 - Matching the page to your crew's real pace adds the missing seconds to every line on both plans, so it does not make the savings bigger.
 - The 3D view opens first on computers with a graphics card. On others the page starts in 2D, and 3D is one click away. Where the page measures that 3D runs slowly, it lowers the sharpness while things move, and a paused picture is always sharp. Where it runs well, nothing is left out.
@@ -121,6 +126,8 @@ The page puts its own numbers next to published ones, for the made-up companies 
 - Pickers walk a building with one front and one back cross-aisle.
 - Zones are cut once, around the plan you start from, and both plans use them. A zone plan is made for one crew size.
 
+</details>
+
 ## Run it
 
 Open `index.html`. To change the tool, edit `src/` and rebuild:
@@ -131,6 +138,8 @@ npm test         # Node 20 or newer, no packages to install
 ```
 
 The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that only a slow computer gets a lighter 3D picture, that the day-by-day savings add up to the total, that the money in the brief adds up and its PDF opens in any reader, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan.
+
+<details><summary><b>What is in each file</b></summary>
 
 | File | What it holds |
 |---|---|
@@ -150,3 +159,5 @@ The tests check, among other things, that every listed move saves what it says, 
 | `src/app.js`, `src/upload.js`, `src/tour.js`, `src/page.html`, `src/style.css` | The page, its upload window and the walk-through |
 | `src/sample.js` | The three made-up companies |
 | `vendor/three.min.js` | three.js (MIT), used for the 3D view |
+
+</details>
