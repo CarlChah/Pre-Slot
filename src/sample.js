@@ -51,8 +51,18 @@ const SAMPLE = (() => {
   const SIZES = ['small', 'medium', 'large', 'value pack', '6 pack', '12 pack', 'refill', 'original', 'unscented', 'lemon', 'mint', 'classic', 'family size'];
   const DAYS = 15, buildings = {};
 
-  function make(kind = 'distributor', seed = 20) {
-    const C = COMPANIES[kind], first = kind === 'distributor';
+  // The size somebody gives in place of a file. Families, habits and drift stay those of the company it is closest to.
+  const RANGE = { items: [100, 10000], orders: [20, 10000], lines: [1, 60], pickers: [1, 60] }, MOST = 30000;   // lines a day
+  const usual = kind => { const C = COMPANIES[kind]; return { items: C.families.reduce((a, f) => a + f[1], 0), orders: C.orders, lines: Math.round(C.lines + .5), pickers: (C.crew || E.RULES).pickers }; };
+  function sized(C, z) {
+    const by = z.items / C.families.reduce((a, f) => a + f[1], 0), crew = C.crew || E.RULES;
+    const families = C.families.map(([n, count, ...rest]) => [n, Math.max(1, Math.round(count * by)), ...rest]); families[0][1] += z.items - families.reduce((a, f) => a + f[1], 0);
+    return { ...C, name: `${C.short}, your size`, families, orders: z.orders, lines: Math.max(.5, z.lines - .5), sets: Math.max(8, Math.round(C.sets * by)), crew: { pickers: z.pickers, ordersPerTrip: crew.ordersPerTrip, trucks: Math.max(1, Math.round(z.pickers * .36)) }, more: {} };
+  }
+  const keyOf = (kind, size) => kind + (size ? JSON.stringify([size.items, size.orders, size.lines, size.pickers]) : '');
+
+  function make(kind = 'distributor', seed = 20, size = null) {
+    const C = size ? sized(COMPANIES[kind], size) : COMPANIES[kind], first = kind === 'distributor' && !size;
     const rnd = E.random(seed), pick = a => a[Math.floor(rnd() * a.length)], normal = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.2832 * rnd());
     const items = [], pull = [], pullThen = []; let id = 10010;
     C.families.forEach(([family, count, demand, size, density, fragile, bulky, names, comes = SIZES], f) => {
@@ -88,19 +98,22 @@ const SAMPLE = (() => {
     } return out; };
     days(orders, START, DAYS, rnd, draw);
     // Where things are today: slotted by the sales of six months ago, with some items put wherever there was room.
-    const building = first ? E.BUILDING : E.suggest(items, orders, JSON.parse(JSON.stringify(E.BUILDING))); for (const t in C.more || {}) building.racks.splice(building.racks.indexOf(t), 0, ...Array(C.more[t]).fill(t)); const slots = E.slotsFromSettings(building), B = E.building(slots, building.depot), P = E.problem(B, items, orders, E.RULES);
-    const old = pullThen.map(v => v * (rnd() < .2 ? .02 + rnd() * .3 : 1)), scale = P.totalLines / old.reduce((a, b) => a + b, 0), at = E.fill(P, 'today', Float64Array.from(old, v => v * scale));
+    const building = first ? E.BUILDING : E.suggest(items, orders, JSON.parse(JSON.stringify(E.BUILDING))), grow = (t, n) => building.racks.splice(building.racks.indexOf(t), 0, ...Array(n).fill(t)); for (const t in C.more || {}) grow(t, C.more[t]);
+    const old = pullThen.map(v => v * (rnd() < .2 ? .02 + rnd() * .3 : 1)), all = old.reduce((a, b) => a + b, 0); let slots, at;
+    for (let k = 0; k < 6; k++) {   // for a size somebody made up, pallet aisles are added until everything has a place
+      slots = E.slotsFromSettings(building); const P = E.problem(E.building(slots, building.depot), items, orders, E.RULES); at = E.fill(P, 'today', Float64Array.from(old, v => v * P.totalLines / all)); const left = items.filter((_, s) => at[s] < 0).length; if (!size || !left) break; grow('pallet', Math.ceil(left * 1.5 / (building.bays * 2 * building.levels.pallet * building.perLevel.pallet)));
+    }
     items.forEach((it, s) => { it.slot = at[s] >= 0 ? slots[at[s]].id : ''; it.slot2 = ''; });
     // The next week after a day, with sales that have moved on a little more every week.
     const later = last => {
       const from = Date.parse(last) + 864e5, weeks = Math.max(1, Math.round((from - START) / (7 * 864e5)) - DAYS / 5 + 1), r2 = E.random(900 + weeks), now = [...pull], turn = E.random(77); for (let k = 0; k < weeks; k++) for (let i = 0; i < now.length; i++) now[i] *= Math.exp((turn() + turn() + turn() - 1.5) * .5);
       no = 600000 + weeks * 10000; return days([], from, 5, r2, drawer(now, r2));
     };
-    return { data: { name: C.name, items, orders, slots: null }, later, building: buildings[kind] = building };
+    return { data: { name: C.name, items, orders, slots: null }, later, building: buildings[keyOf(kind, size)] = building };
   }
-  const build = (kind, seed) => make(kind, seed).data, later = (data, kind) => make(kind).later(data.orders.reduce((a, o) => o.day > a ? o.day : a, ''));
+  const build = (kind, seed, size) => make(kind, seed, size).data, later = (data, kind, size) => make(kind, 20, size).later(data.orders.reduce((a, o) => o.day > a ? o.day : a, ''));
   // The building and the crew that belong to a company.
-  const setup = kind => ({ building: buildings[kind] || make(kind).building, crew: COMPANIES[kind].crew || null });
-  return { build, later, setup, DAYS, COMPANIES };
+  const setup = (kind, size) => ({ building: buildings[keyOf(kind, size)] || make(kind, 20, size).building, crew: size ? sized(COMPANIES[kind], size).crew : COMPANIES[kind].crew || null });
+  return { build, later, setup, usual, DAYS, COMPANIES, RANGE, MOST };
 })();
 if (typeof module !== 'undefined') module.exports = SAMPLE;

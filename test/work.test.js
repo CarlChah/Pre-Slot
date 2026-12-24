@@ -23,3 +23,12 @@ test('nothing in an edited file can pose as a day, a goal, a rack or a number', 
   assert.equal(w.plans.length, 1); assert.deepEqual(w.plans[0].m, plan.m); assert.ok(!JSON.stringify([w.setup, w.plans, w.crew, w.day]).includes('onerror'));
   for (const type of ['constructor', '__proto__', bad, { toString: bad }, null]) assert.throws(() => as(o => { o.data.slots[0].type = type; }), /unknown kind of rack/);
 });
+
+test('a made-up company of your own size has that size, and is still there in saved work', () => {
+  const z = { items: 640, orders: 300, lines: 9, pickers: 5 }; assert.deepEqual(Object.keys(SAMPLE.RANGE), Object.keys(z));
+  for (const kind of Object.keys(SAMPLE.COMPANIES)) {
+    const d = SAMPLE.build(kind, undefined, z), days = new Set(d.orders.map(o => o.day)).size, lines = d.orders.reduce((a, o) => a + o.lines.length, 0) / d.orders.length, { building, crew } = SAMPLE.setup(kind, z); assert.equal(d.items.length, 640); assert.ok(Math.abs(d.orders.length / days / 300 - 1) < .08); assert.ok(Math.abs(lines / 9 - 1) < .12, `${kind} ${lines}`); assert.equal(crew.pickers, 5); assert.ok(d.items.every(i => i.slot)); assert.ok(building.bays > 0); assert.ok(SAMPLE.later(d, kind, z).length > 1000);
+  }
+  const base = SAMPLE.build('shop', undefined, { ...z, items: 100, orders: 20 }), save = size => K.open(K.pack({ base, sample: 'shop', size, added: [], setup, saved: [], crew: {} })).size; assert.deepEqual(save(z), z); assert.equal(save(null), null); assert.deepEqual(save({ items: '<b>', orders: 1e9, lines: -1, pickers: null }), { items: 100, orders: 10000, lines: 1, pickers: 1 });
+  assert.deepEqual(SAMPLE.build('distributor').items.length, SAMPLE.usual('distributor').items);
+});
