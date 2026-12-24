@@ -63,7 +63,7 @@ If the distributor were moving into a new building, the page would find one with
 - **Compare plans.** Save several and read them side by side, or let the page try all five goals, or buildings with a few aisles changed.
 - **Question the plan.** Click any slot to see why an item goes there, try it somewhere else, or lock it in place.
 - **Keep your work, and show it.** Save the data, the setup and the plans you compare in one file, and open it again later. A full view puts the live floor and the results on the whole screen for a meeting.
-- **Use your own data.** Drop the files your system exports. An order history is enough to start, and an item list and a slot list make it exact. Nothing leaves your browser.
+- **Use your own data.** Drop the files your system exports. No file at hand? Open the real orders of a UK gift shop, or one of the made-up companies. An order history is enough to start, and an item list and a slot list make it exact. Nothing leaves your browser.
 
 ### What your files can look like
 
@@ -103,7 +103,7 @@ The page puts its own numbers next to published ones, for the made-up companies 
 | Picking time spent walking, today | 50% | 56% | 56% | [55%](https://www2.isye.gatech.edu/~spyros/courses/IE6202/Fall-2002/Bartholdi-Hackman.pdf) |
 | Walking saved by better slots | 10% | 22% | 11% | [8%](https://cris.unibo.it/bitstream/11585/740559/5/PP%20Warehousing%20process%20performance.pdf), [up to 15%](https://link.springer.com/content/pdf/10.1007/s10696-021-09423-w.pdf) and [24%](https://ctl.mit.edu/publications/minimizing-picker-travel-distance-through-inventory-slotting-optimization) in three studies of real warehouses |
 
-**Tried on real orders.** The public data set [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) holds the invoices of a UK gift shop (Chen, D., 2012, UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Amazon hosts [19,999 of its rows](https://sagemaker-sample-files.s3.amazonaws.com/datasets/tabular/online_retail/online_retail_II_20k.csv) for its own examples. Drop that file on the page as it is: 783 orders for 2,401 products over 8 days, with returns and postage lines left out. Opening an empty building with the plan takes 6% to 7% less labor than with the ABC plan, on two days the plan had not seen. The file has no sizes, so that is for small items of 6 × 4 × 2 inches. Boxes of 9 × 6 × 4 inches give 2%, and full cases no difference, which the page then says.
+**Tried on real orders.** The public data set [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) holds the invoices of a UK gift shop (Chen, D., 2012, UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Open them under Your data, or drop the [19,999 rows that Amazon hosts](https://sagemaker-sample-files.s3.amazonaws.com/datasets/tabular/online_retail/online_retail_II_20k.csv) on the page as they are: 783 orders for 2,401 products over 8 days, with returns and postage lines left out. Opening an empty building with the plan takes 6% to 7% less labor than with the ABC plan, on two days the plan had not seen. The file has no sizes, so that is for small items of 6 × 4 × 2 inches. Boxes of 9 × 6 × 4 inches give 2%, and full cases no difference, which the page then says.
 
 ### Good to know
 
@@ -139,6 +139,7 @@ The tests check, among other things, that every listed move saves what it says, 
 | `src/files.js`, `src/xlsx.js` | Reading and writing Excel and text files |
 | `src/match.js` | Recognizing columns, units, dates and location codes |
 | `src/data.js` | Turning files into items, orders and slots, with every problem listed |
+| `src/shop.js`, `tools/shop.js` | The real orders in the page, and the script that made them from the public file |
 | `src/work.js` | Saving your work to a file and checking it on the way back |
 | `src/view2d.js`, `src/view3d.js` | The two live views |
 | `src/film.js`, `src/story.js` | Which box flies where and when, and the story made from it |
