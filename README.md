@@ -108,7 +108,15 @@ The page puts its own numbers next to published ones, for the made-up companies 
 | Picking time spent walking, today | 50% | 56% | 56% | [55%](https://www2.isye.gatech.edu/~spyros/courses/IE6202/Fall-2002/Bartholdi-Hackman.pdf) |
 | Walking saved by better slots | 10% | 22% | 11% | [8%](https://cris.unibo.it/bitstream/11585/740559/5/PP%20Warehousing%20process%20performance.pdf), [up to 15%](https://link.springer.com/content/pdf/10.1007/s10696-021-09423-w.pdf) and [24%](https://ctl.mit.edu/publications/minimizing-picker-travel-distance-through-inventory-slotting-optimization) in three studies of real warehouses |
 
-**Tried on real orders.** The public data set [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) holds the invoices of a UK gift shop (Chen, D., 2012, UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Open them under Your data, or drop the [19,999 rows that Amazon hosts](https://sagemaker-sample-files.s3.amazonaws.com/datasets/tabular/online_retail/online_retail_II_20k.csv) on the page as they are: 783 orders for 2,401 products over 8 days, with returns and postage lines left out. Opening an empty building with the plan takes 6% to 7% less labor than with the ABC plan, and 8% to 9% less than with shelves in the order of the item numbers, on two days the plan had not seen. The file has no sizes, so that is for small items of 6 × 4 × 2 inches. Boxes of 9 × 6 × 4 inches give 2%, and full cases no difference, which the page then says.
+**Tried on real orders.** The public data set [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) holds the invoices of a UK gift shop (Chen, D., 2012, UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Open them under Your data, or drop the [19,999 rows that Amazon hosts](https://sagemaker-sample-files.s3.amazonaws.com/datasets/tabular/online_retail/online_retail_II_20k.csv) on the page as they are: 783 orders for 2,401 products over 8 days, with returns and postage lines left out. The file has no sizes, so the page asks what the items are like. On two days the plan had not seen, it needs less labor than two other ways to fill the same new building:
+
+| Items | Than the ABC plan | Than shelves in the order of the item numbers |
+| --- | --- | --- |
+| Small, 6 × 4 × 2 inches | 2% to 3% less | 4% to 5% less |
+| Boxes, 9 × 6 × 4 inches | 2% less | 10% less |
+| Full cases, 14 × 10 × 8 inches | 4% less | 45% less |
+
+The bigger decision there is the building itself. The one the page suggests puts each item in the kind of rack where floor, rack and refills cost least. For the small items it comes within 6% of the cheapest building the search finds, and costs about half as much over five years as one laid out by rules of thumb.
 
 <details><summary><b>Good to know: what is assumed, and what is left out</b></summary>
 

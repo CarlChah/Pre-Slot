@@ -67,12 +67,18 @@ const PRESLOT = (() => {
     b.racks.forEach((type, k) => { for (let bay = 1; bay <= b.bays; bay++) for (let side = 0; side < 2; side++) baySlots(slots, type, String(k + 1), bay, side, b, k === hazmat && bay > b.bays - b.hazmatBays ? 'Hazmat' : ''); });
     return slots;
   }
-  // A building of the right size for these items: pallet rack for what sells half a pallet a week or fits nowhere else,
-  // carton flow for what is picked every day, shelving for the rest, with a tenth of the slots left empty.
-  function suggest(items, orders, b) {
-    const days = Math.max(1, new Set(orders.map(o => o.day)).size), units = new Float64Array(items.length), picks = new Float64Array(items.length), n = { pallet: 0, flow: 0, shelf: 0 }, room = t => ({ type: t, w: Math.floor(96 / b.perLevel[t]) - 2, d: TYPES[t].slotD, h: TYPES[t].slotH, maxW: TYPES[t].maxW }), R = { pallet: room('pallet'), flow: room('flow'), shelf: room('shelf') }; for (const o of orders) for (const [i, q] of o.lines) { units[i] += q; picks[i]++; }
-    items.forEach((it, i) => { const cap = t => capacity(it, R[t]) > 0; n[units[i] / days * 5 >= capacity(it, R.pallet) / 2 && picks[i] ? 'pallet' : picks[i] / days >= 1 && cap('flow') ? 'flow' : cap('shelf') ? 'shelf' : cap('flow') ? 'flow' : 'pallet']++; });
-    const racks = bays => Object.keys(n).flatMap(t => Array(Math.ceil(n[t] * 1.1 / (bays * 2 * b.levels[t] * b.perLevel[t]))).fill(t)); let bays = 10; while (bays < 36 && racks(bays).length > bays * .8) bays += 2; return { ...b, bays, racks: racks(bays), hazmatBays: items.some(i => i.zone === 'Hazmat') ? b.hazmatBays : 0 };
+  // A building of the right size for these items. Each goes in the kind of rack where its floor, its rack and its refills cost
+  // least in a year, and a tenth of the slots stays empty. A kind that would fill less than half an aisle is left out.
+  function suggest(items, orders, b, rules = RULES) {
+    b = { ...b, levels: { ...b.levels, shelf: 5, flow: 4 }, perLevel: { ...b.perLevel, shelf: 3, flow: 4 } }; const kinds = ['shelf', 'flow', 'pallet'], per = t => b.levels[t] * b.perLevel[t], spot = place(rules), days = Math.max(1, new Set(orders.map(o => o.day)).size), units = new Float64Array(items.length); for (const o of orders) for (const [i, q] of o.lines) units[i] += q / days;
+    const cost = {}, room = {}; for (const t of kinds) { const T = TYPES[t], held = T.pallets ? 2 * T.pallets * (HIGH - b.levels[t]) : 0; room[t] = { type: t, w: Math.floor(96 / b.perLevel[t]) - 2, d: T.slotD, h: T.slotH, maxW: T.maxW }; cost[t] = ((8 * (T.depth + (T.aisle + T.rear) / 2) - held * spot.area) * rules.rent + (rules.bayCost[t] * (T.pallets ? 1 : b.levels[t] / BUILDING.levels[t]) - held * spot.rack) / 5) / per(t); }
+    const caps = items.map(it => kinds.map(t => capacity(it, room[t]))), count = use => { const n = { pallet: 0, flow: 0, shelf: 0 }; items.forEach((it, i) => { let best = 'pallet', least = Infinity; kinds.forEach((t, k) => { if (!use.includes(t) || !caps[i][k]) return; const c = cost[t] + units[i] / perRefill(t, caps[i][k]) * rules.refillMin[t] / 60 * rules.wage * rules.daysYear; if (c < least) { least = c; best = t; } }); n[best]++; }); return n; };
+    const lay = n => { const racks = bays => ['pallet', 'flow', 'shelf'].flatMap(t => Array(Math.ceil(n[t] * 1.1 / (bays * 2 * per(t)))).fill(t)); let bays = 10; while (bays < 36 && racks(bays).length > bays * .8) bays += 2; return { bays, racks: racks(bays) }; };
+    let n = count(kinds), at = lay(n); if (n.flow && n.flow < at.bays * per('flow')) at = lay(n = count(['shelf', 'pallet'])); const hazmat = items.filter(i => i.zone === 'Hazmat').length, back = at.racks.includes('shelf') ? 'shelf' : at.racks[at.racks.length - 1];
+    const out = { ...b, ...at, hazmatBays: hazmat ? Math.min(8, Math.max(b.hazmatBays, Math.ceil(hazmat * 1.1 / (2 * per(back))))) : 0 };
+    // Weight and height rules can keep some items off the upper shelves. More pallet rack is added until everything has a place.
+    let was = Infinity; for (let k = 0; k < 8; k++) { const P = problem(building(slotsFromSettings(out)), items, [], rules), used = fill(P, 'abc'); let lost = 0; for (let s = 0; s < P.nI; s++) if (used[s] < 0) lost++; if (!lost || lost >= was) { if (lost) out.racks.shift(); break; } was = lost; out.racks.unshift('pallet'); }
+    return out;
   }
   // The same building with another kind of rack in some aisles: swap is { aisle name: kind }. Bays and zones stay where they are.
   function reRack(slots, swap, b) {
