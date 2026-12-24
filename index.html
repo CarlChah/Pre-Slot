@@ -124,6 +124,7 @@ body.story { overflow: hidden; } body.story .live { position: fixed; inset: 0; z
 .decide h3 { margin: 14px 0 3px; } .decide > div > h3:first-child { margin-top: 0; } .decide + .decide { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); } .decide p, .decide li, .decide dd { font-size: 13.5px; color: var(--ink-2); max-width: 74ch; } .decide .tools { margin: 12px 0 0; }
 .decide th { position: static; white-space: normal; vertical-align: bottom; } .decide td.name { max-width: none; white-space: normal; } .decide td.name small { display: block; } .decide td.name .link { text-align: left; } .decide tr.on td { background: rgba(51,140,237,.14); } .decide ol { margin: 4px 0 0; padding-left: 19px; } .decide li { padding: 3px 0; } .decide li::marker { color: var(--ink); font-weight: 600; } .decide dl { margin: 0; } .decide dt { font-size: 13.5px; font-weight: 600; margin-top: 7px; } .decide dd { margin: 0; } .decide dd i { font-style: normal; color: var(--ink); }
 @media (max-width: 700px) { .decide th, .decide td { padding: 7px 5px; } .decide td.name .tag { margin: 3px 0 2px; } }
+.proof { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--line); } .proof + .decide { margin-top: 0; padding-top: 0; border-top: 0; } .proof h2 span { color: #7fdc9f; } .proof h2 .half { color: #ffc36b; } .proof h2 .bad { color: #ff8f7a; }
 .nightacts { white-space: nowrap; } .nightacts .link { margin-left: 8px; }
 </style>
 </head>
@@ -867,12 +868,20 @@ const PRESLOT_WORKER = (() => {
         const [a, b] = both(part.map(o => ({ day: o.day, lines: o.lines.map(([s, q]) => [to[s], q]) })), MAX_TRIPS); today += a.total / 3; plan += b.total / 3; } return { share, saved: today - plan }; }), [a, b] = both(part, MAX_TRIPS);
     return { days, drift, saved: a.total - b.total };
   }
+  // Did the moves work: the orders since, day by day, on the slots of now and on the ones from before. `was` has the slots
+  // of every moved item from before, as [item, slot, second slot].
+  function proof({ orders, was }) {
+    const { now, P } = W, days = [...new Set(orders.map(o => o.day))].sort(), full = new Set(fullDays(days, orders)), make = part => E.useZones(E.problem(now.B, P.items, part, P.rules), null, now.P), all = make(orders), old = [...P.items]; for (const [s, slot, slot2] of was) if (old[s]) old[s] = { ...old[s], slot, slot2 };
+    const before = todays(all, all, old, [], []), after = todays(all, all, P.items, [], []), byDay = new Map(days.map(d => [d, []])); for (const o of orders) byDay.get(o.day).push(o);
+    const list = days.slice(-DAYS).map(day => { const D = make(byDay.get(day)), a = E.judge(D, before), b = E.judge(D, after); return { day, full: full.has(day), lines: a.lines, was: a.total, now: b.total }; }), count = list.filter(d => d.full), mean = f => count.reduce((a, d) => a + f(d), 0) / count.length;
+    return { days: list, saved: mean(d => d.was - d.now), lines: mean(d => d.lines) };
+  }
   // The seconds for each line with which the starting plan runs at a given number of lines per picker hour.
   function match({ rate }) {
     const { Q } = W.now, { base } = W, at = pickSec => { const rules = { ...Q.rules, pickSec }; return E.judge({ ...Q, rules, waitK: .5 * (pickSec + 2 * rules.unitSec) }, base).rate; }; let lo = 0, hi = 600; if (at(lo) < rate) return { pickSec: null, most: at(lo) }; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(m) > rate) lo = m; else hi = m; } return { pickSec: Math.round(hi * 10) / 10 };
   }
-  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match, nights })[m.cmd](m);
-  return { run, plan, look, ask, where, busy, limitOf, sure, match, nights, joined, outlook };
+  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match, nights, proof })[m.cmd](m);
+  return { run, plan, look, ask, where, busy, limitOf, sure, match, nights, proof, joined, outlook };
 })();
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   let kept = null;
@@ -5284,7 +5293,7 @@ const SAMPLE = (() => {
   const SIZES = ['small', 'medium', 'large', 'value pack', '6 pack', '12 pack', 'refill', 'original', 'unscented', 'lemon', 'mint', 'classic', 'family size'];
   const DAYS = 15, ORDERS = 640;
 
-  function build(buildingSettings = E.BUILDING, seed = 20) {
+  function make(buildingSettings = E.BUILDING, seed = 20) {
     const rnd = E.random(seed), pick = a => a[Math.floor(rnd() * a.length)], normal = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.2832 * rnd());
     const items = [], pull = [], pullThen = []; let id = 10010;
     FAMILIES.forEach(([family, count, demand, size, density, fragile, bulky, names], f) => {
@@ -5304,29 +5313,36 @@ const SAMPLE = (() => {
     });
     // Items that are bought together: small sets, mostly inside a family.
     const sets = []; for (let k = 0; k < 150; k++) { const a = Math.floor(rnd() * items.length), same = items.map((x, i) => i).filter(i => items[i].family === items[a].family), set = new Set([a]); while (set.size < 4) set.add(rnd() < .75 ? pick(same) : Math.floor(rnd() * items.length)); sets.push([...set]); }
-    const drawer = weights => { const cum = []; let t = 0; for (const x of weights) cum.push(t += x); return () => { const r = rnd() * t; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = lo + hi >> 1; if (cum[m] < r) lo = m + 1; else hi = m; } return lo; }; };
+    const drawer = (weights, rnd2 = rnd) => { const cum = []; let t = 0; for (const x of weights) cum.push(t += x); return () => { const r = rnd2() * t; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = lo + hi >> 1; if (cum[m] < r) lo = m + 1; else hi = m; } return lo; }; };
     const draw = drawer(pull), drawSet = drawer(sets.map(s => Math.sqrt(s.reduce((a, i) => a + pull[i], 0))));
     const qty = i => 1 + Math.floor(-Math.log(1 - rnd()) * (items[i].perPallet < 40 ? 1.3 : .8));
-    const orders = []; let no = 500100; const start = Date.UTC(2026, 10, 30);
-    for (let d = 0, day = 0; d < DAYS; day++) {
-      const date = new Date(start + day * 864e5), wd = date.getUTCDay(); if (wd === 0 || wd === 6) continue; d++;
+    const orders = [], START = Date.UTC(2026, 10, 30); let no = 500100;
+    const days = (out, from, count, rnd, draw) => { for (let d = 0, day = 0; d < count; day++) {
+      const date = new Date(from + day * 864e5), wd = date.getUTCDay(); if (wd === 0 || wd === 6 || /-(12-25|01-01)$/.test(date.toISOString().slice(0, 10))) continue; d++;
       const n = Math.round(ORDERS * [0, 1.12, .97, .95, 1, 1.05][wd] * (.96 + rnd() * .08));
       for (let k = 0; k < n; k++) {
         const lines = new Map(), want = 1 + Math.floor(-Math.log(1 - rnd()) * 5.6);
         if (want > 2 && rnd() < .6) for (const i of sets[drawSet()]) if (rnd() < .8) lines.set(i, qty(i));
         for (let g = 0; lines.size < want && g < 60; g++) { const i = draw(); if (!lines.has(i)) lines.set(i, qty(i)); }
-        orders.push({ id: String(no++), day: date.toISOString().slice(0, 10), lines: [...lines] });
+        out.push({ id: String(no++), day: date.toISOString().slice(0, 10), lines: [...lines] });
       }
-    }
+    } return out; };
+    days(orders, START, DAYS, rnd, draw);
     // Where things are today: slotted by the sales of six months ago, with some items put wherever there was room.
     const slots = E.slotsFromSettings(buildingSettings), B = E.building(slots, buildingSettings.depot), P = E.problem(B, items, orders, E.RULES);
     const old = pullThen.map(v => v * (rnd() < .2 ? .02 + rnd() * .3 : 1)), scale = P.totalLines / old.reduce((a, b) => a + b, 0), at = E.fill(P, 'today', Float64Array.from(old, v => v * scale));
     items.forEach((it, s) => { it.slot = at[s] >= 0 ? slots[at[s]].id : ''; it.slot2 = ''; });
-    return { name: 'Sample distributor', items, orders, slots: null };
+    // The next week after a day, with sales that have moved on a little more every week.
+    const later = last => {
+      const from = Date.parse(last) + 864e5, weeks = Math.max(1, Math.round((from - START) / (7 * 864e5)) - DAYS / 5 + 1), r2 = E.random(900 + weeks), now = [...pull], turn = E.random(77); for (let k = 0; k < weeks; k++) for (let i = 0; i < now.length; i++) now[i] *= Math.exp((turn() + turn() + turn() - 1.5) * .5);
+      no = 600000 + weeks * 10000; return days([], from, 5, r2, drawer(now, r2));
+    };
+    return { data: { name: 'Sample distributor', items, orders, slots: null }, later };
   }
+  const build = (building, seed) => make(building, seed).data, later = data => make().later(data.orders.reduce((a, o) => o.day > a ? o.day : a, ''));
   // What a season does to this distributor: order volume in percent, and the change in demand by family in percent.
   const SEASONS = [['Normal', 100, {}], ['Summer', 120, { Beverages: 60, Snacks: 20, Baking: -40 }], ['Back to school', 110, { Snacks: 60, 'Personal care': 20, 'Paper goods': 20 }], ['Holidays', 140, { Baking: 90, Household: 50, Beverages: 20, 'Paper goods': 30 }]];
-  return { build, DAYS, SEASONS };
+  return { build, later, DAYS, SEASONS };
 })();
 
 /* Minimal .xlsx reader and writer (no dependencies). Reader: deflate via DecompressionStream. Writer: deflate via CompressionStream where there is one, else a stored zip. */
@@ -5881,7 +5897,18 @@ const DATA = (() => {
     }
     return { ...data, items, orders, added };
   }
-  return { SHEETS, WORD, match, build, check, withNew, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
+  // Newer orders for items that are known already: the days after the last one, without the lines of unknown items. Merged,
+  // the newest days take the place of as many old ones, so the plan keeps following what sells now.
+  function since(base, fresh) {
+    const dated = o => /^\d{4}-\d\d-\d\d$/.test(o.day), find = finder(), strange = new Set(); let left = 0; base.items.forEach((it, s) => find.set(it.id, s));
+    if (!fresh.orders.some(dated)) return { problem: 'These orders have no dates, so the days since the moves cannot be told apart.' };
+    const last = base.orders.reduce((a, o) => dated(o) && o.day > a ? o.day : a, ''), newer = fresh.orders.filter(o => dated(o) && o.day > last); if (!newer.length) return { problem: `There is no order after ${last} in this file. Bring the days since the moves.` };
+    const orders = newer.map(o => { const lines = new Map(); for (const [t, qty] of o.lines) { const s = fresh.items === base.items ? t : find.get(fresh.items[t].id); if (s == null) { left++; strange.add(fresh.items[t].id); } else lines.set(s, (lines.get(s) || 0) + qty); } return { id: o.id, day: o.day, lines: [...lines] }; }).filter(o => o.lines.length);
+    if (!orders.length) return { problem: 'None of the items in these orders are on your item list. Check that the item IDs are written the same way.' };
+    const days = [...new Set(base.orders.filter(dated).map(o => o.day))].sort(), more = new Set(orders.map(o => o.day)).size, room = Math.max(0, Math.max(days.length, 10) - more), keep = new Set(room ? days.slice(-room) : []);
+    return { orders, merged: [...base.orders.filter(o => keep.has(o.day)), ...orders], left, strange: [...strange] };
+  }
+  return { SHEETS, WORD, match, build, check, withNew, since, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
 })();
 
 /* Saved work: one file with the data and everything set on the page, to continue later or to hand to a colleague.
@@ -5915,15 +5942,20 @@ const WORK = (() => {
     const slots = Array.isArray(v.slots) && v.slots.length ? v.slots.map(s => { const T = s && one(E.KINDS, s.type) && E.TYPES[s.type]; if (!T) throw new Error('A slot in this file has an unknown kind of rack.'); const whole = (k, lo) => Math.max(lo, Math.floor(num(s[k], lo, [0, 5000]))); return { id: str(s.id), type: s.type, aisle: str(s.aisle) || '1', bay: whole('bay', 1), side: s.side ? 1 : 0, level: whole('level', 0), pos: whole('pos', 0), posCount: whole('posCount', 1), w: num(s.w, 20) || 20, d: num(s.d, T.slotD) || T.slotD, h: num(s.h, T.slotH) || T.slotH, base: num(s.base, T.base), z: num(s.z, T.base + T.pickIn), maxW: num(s.maxW, T.maxW) || T.maxW, zone: str(s.zone) }; }) : null;
     return { name: str(v.name) || 'Saved work', items, orders, slots };
   }
-  function pack({ base, sample, added, setup, saved, crew, done = [] }) {
-    const { name, items, orders, slots } = base; return JSON.stringify({ app: 'pre-slot', version: 1, saved: new Date().toISOString().slice(0, 10), sample, data: { name, items, orders, slots }, added, setup, plans: saved, crew, done }, (k, v) => v === Infinity ? 'never' : v);
+  // What the moves were found to have saved, if it was checked.
+  function proofOf(v) {
+    const days = v && Array.isArray(v.days) ? v.days.filter(d => d && dated(d.day)).slice(0, 60).map(d => ({ day: d.day, full: d.full !== false, lines: num(d.lines, 0, [0, 1e9]), was: num(d.was, 0, [0, 1e12]), now: num(d.now, 0, [0, 1e12]) })) : [];
+    return days.length ? { days, hours: num(v.hours, 0, [-1e9, 1e9]), lines: num(v.lines, 0, [0, 1e9]), promised: num(v.promised, 0, [-1e9, 1e9]), moves: Math.round(num(v.moves, 0, [0, 1e9])), left: Math.round(num(v.left, 0, [0, 1e9])), strange: Math.round(num(v.strange, 0, [0, 1e9])) } : null;
+  }
+  function pack({ base, sample, added, setup, saved, crew, done = [], proof = null }) {
+    const { name, items, orders, slots } = base; return JSON.stringify({ app: 'pre-slot', version: 1, saved: new Date().toISOString().slice(0, 10), sample, data: { name, items, orders, slots }, added, setup, plans: saved, crew, done, proof }, (k, v) => v === Infinity ? 'never' : v);
   }
   const is = text => /^\s*\{\s*"app"\s*:\s*"pre-slot"/.test(text.slice(0, 200));
   function open(text) {
     let f; try { f = JSON.parse(text); } catch (e) { throw new Error('This saved work is cut off or damaged.'); } if (!f || f.app !== 'pre-slot') throw new Error('This is not work saved from this page.'); if (typeof f.version === 'number' && f.version > 1) throw new Error('This work was saved with a newer version of the page. Load the page again and retry.');
     const base = dataOf(f.data), n = base.items.length, list = v => Array.isArray(v) ? v : [], added = list(f.added).filter(a => a && a.item && Number.isInteger(a.like) && a.like >= 0 && a.like < n && num(a.pct, 0) > 0).slice(0, 200).map(a => { const item = { id: str(a.item.id) || 'NEW', name: str(a.item.name) || 'New item', zone: str(a.item.zone) }; for (const k of ['l', 'w', 'h', 'wt']) if (num(a.item[k], 0)) item[k] = num(a.item[k], 1, [.01, 1000]); if (a.item.perPallet === 0) item.perPallet = 0; return { item, like: a.like, pct: num(a.pct, 100, [1, 1000]) }; });
     const plans = list(f.plans).filter(c => c && c.set && c.m && MEASURES.every(k => c.m[k] === 'never' || typeof c.m[k] === 'number')).slice(0, 12).map(c => ({ name: str(c.name), note: str(c.note, 400), goal: str(c.goal), tried: !!c.tried, set: setup(c.set, n + added.length), m: { ...Object.fromEntries(MEASURES.map(k => [k, c.m[k] === 'never' ? Infinity : num(c.m[k], 0, [-1e12, 1e12])])), frame: num(c.m.frame, 0, [0, 1e12]), spare: num(c.m.spare, 0, [0, 1]) } }));
-    const crew = f.crew || {}; return { base, sample: !!f.sample, added, setup: setup(f.setup, n + added.length), plans, crew: { n: num(crew.n, 2, [1, 50]), h: num(crew.h, 4, [.5, 12]) }, done: list(f.done).filter(d => d && num(d.n, 0) > 0).slice(0, 400).map(d => ({ n: Math.round(num(d.n, 1)), hours: num(d.hours, 0), day: num(d.day, 0, [-1e9, 1e9]) })), day: dated(f.saved) ? f.saved : '' };
+    const crew = f.crew || {}; return { base, sample: !!f.sample, added, setup: setup(f.setup, n + added.length), plans, crew: { n: num(crew.n, 2, [1, 50]), h: num(crew.h, 4, [.5, 12]) }, done: list(f.done).filter(d => d && num(d.n, 0) > 0).slice(0, 400).map(d => ({ n: Math.round(num(d.n, 1)), hours: num(d.hours, 0), day: num(d.day, 0, [-1e9, 1e9]), h: num(d.h, null, [-1e6, 1e6]), lines: num(d.lines, 0, [0, 1e9]), was: list(d.was).filter(m => Array.isArray(m) && Number.isInteger(m[0]) && m[0] >= 0 && m[0] < n + added.length).map(m => [m[0], str(m[1]), str(m[2])]) })), proof: proofOf(f.proof), day: dated(f.saved) ? f.saved : '' };
   }
   return { pack, open, is };
 })();
@@ -6399,7 +6431,7 @@ const SPEEDS = ['#123a70', '#1b5db0', '#338ced', '#84b9f3', '#dcebfd'], REFILLS 
 const START_CLOCK = 7 * 3600;
 
 const S = { data: null, sample: true, start: 'today', building: copy(E.BUILDING), racks: {}, aisles: new Set(), rules: copy(E.RULES), goal: 'balanced', growth: {}, volume: 100, saved: [], busy: null, crewN: 2, crewH: 4, locked: new Set(), manual: [], n: null, day: null,
-  show: 'both', dim: '2d', color: 'speed', tab: 'decide', t: 600, speed: 60, playing: true, plan: null, look: null, B: null, item: null, hover: null, placing: null, q: '', fam: '', base: null, added: [], next: null, done: [] };
+  show: 'both', dim: '2d', color: 'speed', tab: 'decide', t: 600, speed: 60, playing: true, plan: null, look: null, B: null, item: null, hover: null, placing: null, q: '', fam: '', base: null, added: [], next: null, done: [], proof: null };
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) S.playing = false;
 if (innerWidth < 700) S.show = 'plan';
 
@@ -6697,7 +6729,7 @@ const CHARTS = {
     return CHARTS.keys() + `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="When the last order is picked, by orders in the day">${g}<line x1="${L}" x2="${W - R}" y1="${y(shift)}" y2="${y(shift)}" stroke="#ecebe8" stroke-dasharray="5 4" opacity=".6"/><text class="v" x="${W - R + 8}" y="${y(shift) + 4}">Shift ends</text>${line(0, TODAY)}${line(1, PLAN)}<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">Orders in the day, and when the last one is picked</text>${b.rows.map((r, k) => { const a = k ? (x(xs[k - 1]) + x(xs[k])) / 2 : L, z = k < xs.length - 1 ? (x(xs[k + 1]) + x(xs[k])) / 2 : W - R; return `<rect class="hit" x="${a}" y="${T}" width="${Math.max(1, z - a)}" height="${H - T - B}" ${tipAttr(`${fmt(r[0].orders)} orders: done at ${clock(r[0].end)} ${S.start === 'today' ? "with today's slots" : 'with ABC'}, ${clock(r[1].end)} in the new plan`)}/>`; }).join('')}</svg>`;
   },
   days(list) {   // hours saved, day by day; the days the plan had never seen in blue
-    const W = wideOf(620), H = 210, L = 34, B = 30, T = 8, v = list.map(d => (d.today - d.plan) / HOURS), hi = Math.max(.01, ...v) * 1.08, lo = Math.min(0, ...v) * 1.08, y = x => T + (hi - x) / (hi - lo) * (H - T - B), gw = (W - L - 16) / list.length, bw = Math.min(34, Math.max(2, gw - 3)), st = nice((hi - lo) / 4), every = Math.ceil(46 / gw); let g = ''; for (let x = Math.ceil(lo / st) * st; x <= hi; x += st) g += `<line x1="${L}" x2="${W}" y1="${y(x)}" y2="${y(x)}" stroke="rgba(255,255,255,${Math.abs(x) < 1e-9 ? .25 : .08})"/><text x="${L - 7}" y="${y(x) + 4}" text-anchor="end">${fmt(x, st < 1 ? 1 : 0)}</text>`;
+    const W = wideOf(620), H = 210, L = 34, B = 30, T = 8, v = list.map(d => (d.today - d.plan) / HOURS), hi = Math.max(.01, ...v) * 1.08, lo = Math.min(0, ...v) * 1.08, y = x => T + (hi - x) / (hi - lo) * (H - T - B), gw = (W - L - 16) / list.length, bw = Math.min(34, Math.max(2, gw - 3)), st = nice((hi - lo) / 4, .05), every = Math.ceil(46 / gw); let g = ''; for (let x = Math.ceil(lo / st) * st; x <= hi; x += st) g += `<line x1="${L}" x2="${W}" y1="${y(x)}" y2="${y(x)}" stroke="rgba(255,255,255,${Math.abs(x) < 1e-9 ? .25 : .08})"/><text x="${L - 7}" y="${y(x) + 4}" text-anchor="end">${fmt(x, st < .1 ? 2 : st < 1 ? 1 : 0)}</text>`;
     const short = d => { const t = new Date(d + 'T12:00:00Z'); return isNaN(t) ? d : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
     return `<div class="keys"><span><i style="background:#5b6068"></i>Used to make the plan</span><span><i style="background:${PLAN}"></i>Never seen before</span></div><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hours saved on each day">${g}${list.map((d, i) => { const x = L + gw * (i + .5), up = v[i] >= 0, y0 = y(0), h = Math.max(1, Math.abs(y(v[i]) - y0)), c = Math.min(3, h, bw / 2); return `<path d="M${x - bw / 2} ${y0}v${up ? -(h - c) : h - c}q0 ${up ? -c : c} ${c} ${up ? -c : c}h${bw - 2 * c}q${c} 0 ${c} ${up ? c : -c}V${y0}z" fill="${d.check || !S.plan.unseen ? PLAN : '#5b6068'}"/>${(list.length - 1 - i) % every ? '' : `<text x="${x}" y="${H - B + 17}" text-anchor="middle">${esc(short(d.day))}</text>`}<rect class="hit" x="${x - gw / 2}" y="${T}" width="${gw}" height="${H - T - B}" ${tipAttr(`${dayName(d.day)}: ${fmt(d.lines)} lines, ${fmt(d.today / HOURS, 1)} hours before, ${fmt(d.plan / HOURS, 1)} with the new plan`)}/>`; }).join('')}</svg>`;
   },
@@ -6908,7 +6940,7 @@ $('#tab').addEventListener('click', e => {
   if (k === 'save') { const c = column(); if (S.saved.some(x => JSON.stringify([x.set, x.m]) === JSON.stringify([c.set, c.m]))) toast('This plan is already in the table.'); else S.saved.push(c); drawTabs(); drawTab(); } if (k === 'drop') { S.saved.splice(i, 1); drawTabs(); drawTab(); } if (k === 'goals') tryGoals(); if (k === 'buildings') tryBuildings(); if (k === 'enough') { enough = true; b.disabled = true; b.textContent = 'Stopping…'; } if (k === 'racks') tryRacks();
   if (k === 'open') { const c = copy(S.saved[i].set); Object.assign(S, { start: c.start, goal: c.goal, building: c.building, racks: c.racks || {}, rules: c.rules, growth: c.growth, volume: c.volume, locked: new Set(c.locked), manual: c.manual, wantN: c.n, item: null }); drawSetup(); replan(false); }
 });
-const nice = v => { const e = 10 ** Math.floor(Math.log10(Math.max(1e-9, v))), m = v / e; return Math.max(1, (m > 5 ? 10 : m > 2 ? 5 : m > 1 ? 2 : 1) * e); };
+const nice = (v, least = 1) => { const e = 10 ** Math.floor(Math.log10(Math.max(1e-9, v))), m = v / e; return Math.max(least, (m > 5 ? 10 : m > 2 ? 5 : m > 1 ? 2 : 1) * e); };
 const dayName = d => { const t = new Date(d + 'T12:00:00Z'); return isNaN(t) ? d.toLowerCase() : t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); };
 function drawTab() { if (S.look && S.plan) { const sc = $('#tab .scroll'), y = sc ? sc.scrollTop : 0; $('#tab').innerHTML = PANES[S.tab](); const n = $('#tab .scroll'); if (n) n.scrollTop = y; } }
 $('#tab').addEventListener('click', e => { const h = e.target.closest('[data-n]'); if (h) { S.n = +h.dataset.n; return refresh(); } const r = e.target.closest('tr.go'); if (r) { S.item = +r.dataset.s; S.cardLeft = false; drawCard(); if (S.tab === 'store') return drawTab(); const b = stage.getBoundingClientRect(); if (b.top < 0) stage.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
@@ -6926,7 +6958,7 @@ function working(t) { $('#working').hidden = !t; if (t) $('#working').textConten
 function crewFor(d, slots) { const days = new Set(d.orders.map(o => o.day)).size || 1, lines = d.orders.reduce((a, o) => a + o.lines.length, 0) / days, sec = 14 + .4 * Math.sqrt(slots), n = Math.ceil(lines * sec / 3600 / (S.rules.shiftHours * .85)); return Math.max(1, Math.min(60, n)); }
 // Enough orders on one cart for about 24 lines a trip: many small web orders, or one large store order.
 const togetherFor = d => Math.max(1, Math.min(12, Math.round(24 * d.orders.length / Math.max(1, d.orders.reduce((a, o) => a + o.lines.length, 0)))));
-function useData(d, sample) { BARE.clear(); S.done = []; S.data = S.base = d; S.added = []; S.next = null; F.form = null; S.fam = ''; S.sample = !!sample; S.locked.clear(); S.manual = []; S.growth = {}; S.volume = 100; S.saved = []; S.wantN = null; S.item = null; S.placing = null; S.day = null; S.plan = null; S.look = null; S.t = 600; S.building = sample || d.slots || d.items.some(i => i.slot) ? copy(E.BUILDING) : E.suggest(d.items, d.orders, copy(E.BUILDING)); S.rules.pickers = sample ? E.RULES.pickers : crewFor(d, (d.slots || E.slotsFromSettings(S.building)).length); S.rules.ordersPerTrip = sample ? E.RULES.ordersPerTrip : togetherFor(d); S.rules.trucks = sample ? E.RULES.trucks : Math.max(1, Math.min(30, Math.ceil(S.rules.pickers * .4))); S.racks = {}; S.aisles.clear(); S.B = S.Bs = null; S.start = d.items.some(i => i.slot) ? 'today' : 'empty'; drawSetup(); preview(); replan(false); }
+function useData(d, sample) { BARE.clear(); S.done = []; S.proof = null; S.data = S.base = d; S.added = []; S.next = null; F.form = null; S.fam = ''; S.sample = !!sample; S.locked.clear(); S.manual = []; S.growth = {}; S.volume = 100; S.saved = []; S.wantN = null; S.item = null; S.placing = null; S.day = null; S.plan = null; S.look = null; S.t = 600; S.building = sample || d.slots || d.items.some(i => i.slot) ? copy(E.BUILDING) : E.suggest(d.items, d.orders, copy(E.BUILDING)); S.rules.pickers = sample ? E.RULES.pickers : crewFor(d, (d.slots || E.slotsFromSettings(S.building)).length); S.rules.ordersPerTrip = sample ? E.RULES.ordersPerTrip : togetherFor(d); S.rules.trucks = sample ? E.RULES.trucks : Math.max(1, Math.min(30, Math.ceil(S.rules.pickers * .4))); S.racks = {}; S.aisles.clear(); S.B = S.Bs = null; S.start = d.items.some(i => i.slot) ? 'today' : 'empty'; drawSetup(); preview(); replan(false); }
 /* The decision: what doing nothing costs, the ways forward, what each one costs and brings, what could go wrong and what to
    do next. The tab and the brief on paper are both made from the same facts, and every number comes from the plan on screen. */
 const near100 = v => money(Math.round(v / 100) * 100), payHour = () => S.rules.wage * S.rules.movePay / 100, tonightMoves = () => S.plan.steps.length ? schedule(S.plan.steps).list[0].n : 0, hoursOf = h => { const x = h < 10 ? Math.round(h * 10) / 10 : Math.round(h); return h < .95 ? plural(Math.max(1, Math.round(h * 60)), 'minute') : `${fmt(x, x % 1 ? 1 : 0)} ${x === 1 ? 'hour' : 'hours'}`; };
@@ -6984,7 +7016,7 @@ function decision(paper) {   // on paper, a name in letters the PDF does not hav
       if (wrong) d.risks.push(['Sales change', `If 1 in 5 items trades its sales with another, ${near100(w.year * wrong.fifth)} a year is left.`, 'Run it again with new orders every season.'], ['Our times are off', `With walking and refills both 25% faster than assumed, ${near100(w.year * wrong.times)} a year is left.`, 'Put in the lines an hour your crew really picks, under How sure is this?']);
       d.risks.push(['The hours do not turn into money', w.cost < w.year ? `They only do as less overtime, fewer temps or more orders. ${portion(w.cost / w.year)} of the saving is enough to pay for the work within a year.` : 'They only do as less overtime, fewer temps or more orders, and the first year does not pay for all of this.', 'Agree now which hours go: overtime first.'], ['Stock lands in the wrong slot', 'Pickers then stand in front of an empty or a wrong slot.', 'Book each move when it is made, not the next day.']);
       const lead = [...new Set(p.steps.slice(0, 6).map(m => paper ? printed(S.data.items[m.item]).name : S.data.items[m.item].name))].filter(x => x !== 'Item').slice(0, 2), later = nights - 1, less = k ? k.day / r.wage : 0;
-      if (S.sample) d.before.push('Load your own orders. An order history is enough to start.'); d.before.push('Set your real labor cost, and the lines an hour your crew picks.'); d.steps = [...(p.changed ? [`Get a price for the racks. ${near100(rackCost())} is a planning number from the price list on this page.`] : []), ...(k ? [`${p.changed ? 'Once the racks stand' : 'Tonight'}, ${plural(S.crewN, 'person', 'people')} make the ${later > 0 ? 'first ' : ''}${plural(k.n, 'move')} in about ${hoursOf(k.hours / S.crewN)}${lead.length ? `, starting with ${lead.join(' and ')}` : ''}.`] : []), ...(less > .05 && later > 0 ? [`Count for a week. Expect ${less < 1 ? plural(Math.round(less * 60), 'minute') : `${fmt(less, 1)} hours`} less work a day.`] : []), ...(later > 0 ? [`If it holds, make the other ${plural(w.n - k.n + (w.own ? S.manual.length : 0), 'move')} over ${plural(later, 'night')}.`] : []), 'Run it again when the season or the best sellers change.'];
+      if (S.sample) d.before.push('Load your own orders. An order history is enough to start.'); d.before.push('Set your real labor cost, and the lines an hour your crew picks.'); d.steps = [...(p.changed ? [`Get a price for the racks. ${near100(rackCost())} is a planning number from the price list on this page.`] : []), ...(k ? [`${p.changed ? 'Once the racks stand' : 'Tonight'}, ${plural(S.crewN, 'person', 'people')} make the ${later > 0 ? 'first ' : ''}${plural(k.n, 'move')} in about ${hoursOf(k.hours / S.crewN)}${lead.length ? `, starting with ${lead.join(' and ')}` : ''}.`] : []), ...(less > .05 && later > 0 ? [`Count for a week. Expect ${less < 1 ? plural(Math.round(less * 60), 'minute') : `${fmt(less, 1)} hours`} less work a day${paper ? '' : ', then load those orders here to see if it held'}.`] : []), ...(later > 0 ? [`If it holds, make the other ${plural(w.n - k.n + (w.own ? S.manual.length : 0), 'move')} over ${plural(later, 'night')}.`] : []), 'Run it again when the season or the best sellers change.'];
     }
   }
   d.rests = `Labor at $${fmt(r.wage, r.wage % 1 ? 2 : 0)} an hour, ${fmt(days)} working days a year, and ${p.unseen ? `${plural(p.check.length, 'day')} of orders the plan had not seen` : 'the same orders the plan was made from'}.${r.otherCost && !p.free ? ` Other costs of ${money(r.otherCost)}, once, are included.` : ''}`;
@@ -7000,7 +7032,7 @@ function decidePane() {
     : `<tr>${first({ name: 'Do nothing', note: d.lost > 0 ? `Loses ${money(d.lost)} every working day` : '' })}${once('$0')}${cell('–')}${cell('–')}${cell('$0')}</tr>` + d.ways.map(w => `<tr class="${w.here ? 'on' : ''}${w.nights && !w.own ? ' go" data-n="' + w.n : ''}">${first(w)}${once(money(w.cost))}${cell(near100(w.year))}${cell(w.back === Infinity ? 'never' : back(w.back))}${cell(near100(w.line ? w.line.end : w.year - w.cost))}</tr>`).join('')
     + (rack ? `<tr>${first({ name: rack.c.name, note: `Best rack change. The racks alone are paid back in ${yearsOf(rack.a.back)}` })}${once(money(rack.c.m.cost))}${cell(near100(rack.c.m.year))}${cell(yearsOf(rack.c.m.back))}<td class="num"><button class="link" data-c="open" data-i="${rack.i}">Open</button></td></tr>` : '');
   const heads = p.free ? ['Way to open', 'Labor a day', 'Labor a year', 'Extra in year one'] : ['Ways forward', 'Cost, once', 'Saves a year', 'Paid back in', 'Ahead after a year'], w = d.pick;
-  return `<div class="two even decide"><div><h2>${esc(d.title)}</h2><p class="lead">${esc(d.lead)}</p>${p.free ? '' : doneLine()}${d.ways.length ? `<table><tr>${heads.filter((_, i) => p.free || !small || i !== 1).map((h, i) => `<th class="${i ? 'num' : ''}">${h}</th>`).join('')}</tr>${rows}</table>` : ''}
+  return `${proofPane()}<div class="two even decide"><div><h2>${esc(d.title)}</h2><p class="lead">${esc(d.lead)}</p>${p.free ? '' : doneLine()}${d.ways.length ? `<table><tr>${heads.filter((_, i) => p.free || !small || i !== 1).map((h, i) => `<th class="${i ? 'num' : ''}">${h}</th>`).join('')}</tr>${rows}</table>` : ''}
     <div class="tools">${d.idle ? '<button class="btn small primary" data-d="bare">Back to today\'s racks</button>' : d.good ? '<button class="btn small primary" data-d="brief">Brief for your boss (PDF)</button>' : ''}${d.good && !d.idle ? p.free ? '<button class="btn small" data-d="putaway">Put-away list (PDF)</button>' : S.plan.steps.length ? '<button class="btn small" data-d="print" data-i="0">Tonight\'s move sheets (PDF)</button>' : '' : ''}${p.changed || p.free && S.data.slots ? '' : p.free ? trying ? `<span class="hint">${esc(trying)}</span>${/buildings/.test(trying) ? '<button class="btn small" data-c="enough">Stop</button>' : ''}` : d.builds.length ? '' : '<button class="btn small" data-c="buildings">Find the building that costs least</button>' : trying ? `<button class="btn small" disabled>${esc(trying)}</button>` : rack ? '' : '<button class="btn small" data-c="racks">Would other racks pay?</button>'}</div>${d.builds && d.builds.length ? `<h3>Which building costs least?</h3><p>Racks, rent of the pick area and labor over ${YEARS} years. ${d.builds.find(x => x.best).here ? `Of the buildings tried, none with at least ${pct(ROOM)} of its slots empty for new items costs less.` : `The cheapest with at least ${pct(ROOM)} of its slots empty for new items is marked. Click it to use it.`}</p><table><tr>${['Building', 'Racks, once', 'Rent a year', 'Labor a year', `${YEARS} years`].filter((_, i) => !small || i !== 2).map((h, i) => `<th class="${i ? 'num' : ''}">${h}</th>`).join('')}</tr>${fewBuilds(d.builds, 3).map(x => `<tr class="${x.here ? 'on' : ''}"><td class="name">${x.here ? `<b>${esc(x.name)}</b>` : `<button class="link" data-c="open" data-i="${x.i}">${esc(x.name)}</button>`}${x.best ? ' <b class="tag">Costs least</b>' : ''}<small>${esc(x.note)}</small></td>${cell(near100(x.racks))}${small ? '' : cell(near100(x.rent))}${cell(near100(x.labor))}${cell(x.here ? near100(x.five) : `${x.more > 0 ? '+' : ''}${near100(x.more)}`)}</tr>`).join('')}</table>` : ''}</div>
     <div>${d.good ? p.free ? `<h2>What ABC costs in the first year</h2><p class="lead">Extra labor since the day the building opens, by working day.</p>${CHARTS.ahead(d.ways.map(x => ({ name: x.name, short: x.short, line: x.line, on: x.here })))}` : `<h2>${w.line.even == null ? 'Not paid back in the first year' : `Ahead from working day ${fmt(w.line.even)} on`}</h2><p class="lead">Dollars ahead or behind on each working day, with the nights of moving counted.</p>${CHARTS.ahead(d.ways.filter(x => x.line).map(x => ({ name: x.name, short: x.short, line: x.line, on: x === w })))}` : ''}</div></div>
     ${d.good && !d.idle ? `<div class="three decide"><div><h3>The problem</h3><p>${esc(d.problem)}</p><h3>What you get</h3><p>${esc(d.gives)}</p><h3>What the numbers rest on</h3><p>${esc(d.rests)} <button class="link" data-d="rules">Change them</button></p></div><div><h3>What could go wrong</h3><dl>${d.risks.map(([n, e, act]) => `<dt>${esc(n)}</dt><dd>${esc(e)} <i>${esc(act)}</i></dd>`).join('')}</dl></div><div><h3>Next steps</h3><ol>${[...d.before, ...d.steps].map(x => `<li>${esc(x)}</li>`).join('')}</ol></div></div>` : ''}`;
@@ -7021,6 +7053,7 @@ function briefPages(d = decision(true)) {
   const p = S.plan, r = S.rules, doc = PDF.create('Decision brief').page(), L = 48, R = doc.W - 48, W = R - L, GRAY = '#5c626b', BLUE = '#1b5db0', RULE = '#d5d8dc', w = d.pick; let y = 54; const room = h => { if (y + h > doc.H - 40) { doc.page(); y = 54; } }, head = (x, t) => doc.text(x, y, t, { size: 11, bold: true });
   doc.text(L, y, `${PDF.can(S.data.name) ? S.data.name : 'Our warehouse'}${S.sample ? ', made-up sample data' : ''}`, { size: 9.5, color: GRAY, max: W * .7 }).text(R, y, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }), { size: 9.5, color: GRAY, align: 'right' }); y += 25;
   y = doc.para(L, y, d.title, W, { size: 19, bold: true, lead: 1.2 }); y = doc.para(L, y - 1, d.lead, W, { size: 10.5 }) + 5;
+  if (S.proof && !p.free) y = doc.para(L, y - 3, `Done so far: ${proofWords(S.proof)}`, W, { size: 10.5 }) + 5;
   const facts = p.free ? [['Saves a year against ABC', near100(d.v.year)], d.cheaper ? [`Cheaper building, over ${YEARS} years`, near100(d.cheaper)] : ['Extra cost', '$0'], ['Less work a day', `${fmt(d.hours, 1)} hours`]] : [['Saves a year', near100(w.year)], ['Costs once', money(w.cost)], ['Paid back in', longTime(w.back)]], bw = (W - 20) / 3;
   facts.forEach(([n, v], i) => { const x = L + i * (bw + 10); doc.box(x, y - 6, bw, 46, { fill: '#eef3fa' }).text(x + 11, y + 9, n, { size: 9, color: GRAY }).text(x + 11, y + 30, v, { size: 18, bold: true, color: BLUE }); }); y += 62;
   const half = (W - 24) / 2, y0 = y; head(L, 'The problem'); const a = doc.para(L, y + 14, d.problem, half, { size: 9.5 }); y = y0; head(L + half + 24, 'What we get'); y = Math.max(a, doc.para(L + half + 24, y0 + 14, d.gives, half, { size: 9.5 })) + 9;
@@ -7033,7 +7066,7 @@ function briefPages(d = decision(true)) {
     for (const x of fewBuilds(d.builds, 2)) { const note = PDF.wrap(x.note, W - 4 * 66 - 8, 8), h = 15.500 + note.length * 9.5; if (x.here) doc.box(L, y, W, h, { fill: '#e3ecf8' }); doc.path([[L, y], [R, y]], { color: RULE, thick: .5 }).text(L + 6, y + 11, x.name, { size: 9.5, bold: true, max: W - 4 * 70 - 8 }); note.forEach((t, i) => doc.text(L + 6, y + 20.500 + i * 9.5, t, { size: 8, color: GRAY })); [near100(x.racks), near100(x.rent), near100(x.labor), x.here ? near100(x.five) : `${x.more > 0 ? '+' : ''}${near100(x.more)}`].forEach((t, i) => doc.text(bx(i), y + 15.500, t, { size: 9.5, bold: x.here, align: 'right' })); y += h; } doc.path([[L, y], [R, y]], { color: RULE, thick: .5 }); y += 21;
   }
   // the first year, and the next steps beside it
-  const top = y, cx = L + half + 24; head(L, p.free ? 'What ABC costs in the first year' : w.line.even == null ? 'The first year' : `Ahead from working day ${fmt(w.line.even)} on`); const lines = d.ways.filter(x => x.line), all = lines.flatMap(x => x.line.sum), hi = Math.max(1, ...all) * 1.05, lo = Math.min(0, ...all) * 1.2, gx = L + 42, gw = half - 42 - 92, gy = y + 12, gh = d.builds && d.builds.length ? 72 : 108, X = k => gx + k / r.daysYear * gw, Y = v => gy + (hi - v) / (hi - lo) * gh, st = nice((hi - lo) / 4);
+  const top = y, cx = L + half + 24; head(L, p.free ? 'What ABC costs in the first year' : w.line.even == null ? 'The first year' : `Ahead from working day ${fmt(w.line.even)} on`); const lines = d.ways.filter(x => x.line), all = lines.flatMap(x => x.line.sum), hi = Math.max(1, ...all) * 1.05, lo = Math.min(0, ...all) * 1.2, gx = L + 42, gw = half - 42 - 92, gy = y + 12, gh = d.builds && d.builds.length ? 72 : S.proof && !p.free ? 82 : 108, X = k => gx + k / r.daysYear * gw, Y = v => gy + (hi - v) / (hi - lo) * gh, st = nice((hi - lo) / 4);
   for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) doc.path([[gx, Y(v)], [gx + gw, Y(v)]], { color: Math.abs(v) < st / 1e6 ? '#8a9099' : '#e4e6e9', thick: .6 }).text(gx - 5, Y(v) + 2.8, money(Math.round(v)), { size: 7.5, color: GRAY, align: 'right' });
   const ends = lines.map(x => ({ x, y: Y(x.line.end) + 2.8 })).sort((m, n) => m.y - n.y); for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 9.5); for (const on of [false, true]) for (const x of lines) if (!!(p.free ? x.here : x === w) === on) doc.path(x.line.sum.map((v, k) => [X(k), Y(v)]).filter((_, k) => k < 40 || k % 4 === 0 || k === r.daysYear), { color: on ? BLUE : '#9aa1aa', thick: on ? 1.8 : 1 }); for (const e of ends) { const on = p.free ? e.x.here : e.x === w; doc.text(gx + gw + 5, e.y, `${near100(e.x.line.end)} ${e.x.short}`, { size: 7.5, color: on ? '#1b1d21' : GRAY, bold: on, max: 104 }); }
   if (!p.free && w.line.even) doc.dot(X(w.line.even), Y(w.line.sum[w.line.even]), 2.6, BLUE); doc.text(gx, gy + gh + 11, '0', { size: 7.5, color: GRAY }).text(gx + gw, gy + gh + 11, `${fmt(r.daysYear)} working days`, { size: 7.5, color: GRAY, align: 'right' });
@@ -7096,25 +7129,59 @@ async function printNight(i) {
 // The first night's moves become today's slots, and the plan is made again from there.
 function nightDone() {
   const p = S.plan, night = nightList()[0]; if (!night || busy || p.changed || p.free) return; const at = E.after(p.from, p.steps, night.upTo), nI = S.data.items.length, nB = S.base.items.length, id = l => l < 0 ? '' : p.slots[l].id, hit = new Set(night.steps.flatMap(m => m.swap >= 0 ? [m.item, m.swap] : [m.item])), now = (it, s) => hit.has(s) ? { ...it, slot: id(at[s]), slot2: id(at[nI + s]) } : it;
-  S.done.push({ n: night.steps.length, hours: night.hours, day: savedAt(night.upTo), back: { base: S.base, added: S.added, saved: S.saved, manual: S.manual } }); const { base, added } = { base: { ...S.base, items: S.base.items.map(now) }, added: S.added.map((a, k) => ({ ...a, item: now(a.item, nB + k) })) };
+  S.done.push({ n: night.steps.length, hours: night.hours, day: savedAt(night.upTo), h: savedAt(night.upTo) / S.rules.wage, lines: S.look.today.lines, was: [...hit].map(s => [s, id(p.from[s]), id(p.from[nI + s])]), back: { base: S.base, added: S.added, saved: S.saved, manual: S.manual } }); const { base, added } = { base: { ...S.base, items: S.base.items.map(now) }, added: S.added.map((a, k) => ({ ...a, item: now(a.item, nB + k) })) };
   carryOn(base, added, [], S.manual); toast(`${plural(night.steps.length, 'move')} booked. Today now starts from there.`);
 }
 function carryOn(base, added, saved, manual) { BARE.clear(); S.base = base; S.added = added; S.saved = saved; S.manual = manual; S.wantN = null; S.next = { data: DATA.withNew(base, added), item: null }; drawTabs(); replan(false); }
 function undoNight() { const d = S.done[S.done.length - 1]; if (!d || !d.back || busy) return; S.done.pop(); carryOn(d.back.base, d.back.added, d.back.saved, d.back.manual); }
-const doneLine = () => { const d = S.done; if (!d.length) return ''; return `<p class="lead"><b class="ok">Done so far:</b> ${plural(d.reduce((a, x) => a + x.n, 0), 'move')} in ${plural(d.length, 'night')}, worth about ${near100(d.reduce((a, x) => a + x.day, 0) * S.rules.daysYear)} a year.${d[d.length - 1].back ? ' <button class="link" data-d="undo">Undo the last night</button>' : ''}</p>`; };
+const doneLine = () => { const d = S.done; if (!d.length) return ''; return `<p class="lead"><b class="ok">Done so far:</b> ${plural(d.reduce((a, x) => a + x.n, 0), 'move')} in ${plural(d.length, 'night')}, worth about ${near100(d.reduce((a, x) => a + x.day, 0) * S.rules.daysYear)} a year.${d[d.length - 1].back ? ' <button class="link" data-d="undo">Undo the last night</button>' : ''}</p>${canProve() ? `<p class="lead">${S.proof ? 'Bring the next orders to check again.' : '<b>Did it work?</b> Bring the orders of the days since.'} <button class="link" data-d="since">Load the orders since</button>${S.sample ? ' <button class="link" data-d="nextweek">Try a made-up week</button>' : ''}</p>` : ''}`; };
 const nightButtons = i => `<span class="nightacts"><button class="link" data-d="print" data-i="${i}">Print the sheet</button>${i || S.plan.changed ? '' : '<button class="link" data-d="done">Done, carry on from here</button>'}</span>`;
 $('#tab').addEventListener('click', e => { const b = e.target.closest('[data-d]'), k = b && b.dataset.d; if (k === 'print') printNight(+b.dataset.i || 0); if (k === 'done') nightDone(); if (k === 'undo') undoNight(); if (k === 'putaway' && S.look && !busy) hand('pre-slot-put-away.pdf', putAwaySheets().bytes(), 'application/pdf'); });
+
+/* Did it work? The orders since the moves, picked on the slots from before the first night and on the slots of now. The
+   newest orders then take the place of the oldest, so the page also shows what has to move next. */
+// The slots every item had before its first move, over all nights: [[item, slot, second slot], ...].
+const slotsBefore = done => { const first = new Map(); for (const d of done) for (const m of d.was || []) if (!first.has(m[0])) first.set(m[0], m); return [...first.values()]; };
+const canProve = () => S.done.length > 0 && slotsBefore(S.done).length > 0 && S.plan && !S.plan.free && !S.plan.changed;
+// Hours a day the nights so far were expected to save, for a day with this many order lines.
+const promised = lines => S.done.reduce((a, d) => a + (d.h != null ? d.h : d.day / S.rules.wage) * (d.lines ? lines / d.lines : 1), 0);
+async function proveIt(d) {
+  if (busy || !canProve()) return; const r = DATA.since(S.data, d); if (r.problem) return toast(r.problem);
+  working('Picking the new orders on the old and the new slots…'); let q; try { q = await ask({ cmd: 'proof', orders: r.orders, was: slotsBefore(S.done) }); } catch (e) { working(''); return toast('This could not be worked out: ' + e.message); }
+  S.proof = { days: q.days, hours: q.saved / HOURS, lines: q.lines, promised: promised(q.lines), moves: S.done.reduce((a, x) => a + x.n, 0), left: r.left, strange: r.strange.length }; S.done.forEach(x => { delete x.back; }); S.day = null; S.tab = 'decide';
+  carryOn({ ...S.base, items: S.data.items, orders: r.merged }, [], [], S.manual);
+}
+const verdict = p => p.hours <= 0 ? ['Not yet', 'bad'] : p.promised <= 0 || p.hours >= p.promised * .9 ? ['Yes', 'ok'] : p.hours >= p.promised * .5 ? ['Partly', 'half'] : ['Less than planned', 'half'];
+const spell = h => Math.abs(h) < 1 ? plural(Math.round(h * 60), 'minute') : `${fmt(h, 1)} hours`;
+function proofWords(p) {
+  const a = p.days[0].day, b = p.days[p.days.length - 1].day, n = p.days.length;
+  return `On ${n > 1 ? `the ${n} days of orders from ${dayName(a)} to ${dayName(b)}` : `the orders of ${dayName(a)}`}, the ${plural(p.moves, 'move')} ${p.hours > 0 ? `saved ${spell(p.hours)} of work a day, ${near100(p.hours * S.rules.wage * S.rules.daysYear)} a year` : `cost ${spell(-p.hours)} of work a day`}. The plan had promised ${spell(p.promised)} for that many order lines.`;
+}
+function proofPane() {
+  const p = S.proof; if (!p) return ''; const [word, kind] = verdict(p);
+  return `<div class="two even decide proof"><div><h2>Did it work? <span class="${kind}">${word}</span></h2><p class="lead">${proofWords(p)}</p><p>Worked out from ${S.sample ? 'made-up' : 'the real'} orders, on the slots from before the first night and on the slots of now. The crew's own count is the other half of the proof: compare its lines an hour before and after.${p.left ? ` ${plural(p.left, 'order line')} for ${plural(p.strange, 'item')} not on your item list ${p.left === 1 ? 'was' : 'were'} left out.` : ''}</p><p>The plan below already uses these orders. <button class="link" data-d="proofoff">Hide this</button></p></div>
+    <div>${CHARTS.proof(p)}</div></div>`;
+}
+// Hours saved on each day since, with the promise as a line across.
+CHARTS.proof = p => {
+  const list = p.days.slice(-20), W = wideOf(620), H = 190, L = 44, R = 96, T = 14, B = 26, v = list.map(d => (d.was - d.now) / HOURS), hi = Math.max(.01, p.promised, ...v) * 1.12, lo = Math.min(0, ...v) * 1.15, y = x => T + (hi - x) / (hi - lo) * (H - T - B), gw = (W - L - R) / list.length, bw = Math.min(30, gw * .62), st = nice((hi - lo) / 4, .05); let g = '';
+  for (let x = Math.ceil(lo / st - 1e-9) * st; x <= hi; x += st) g += `<line x1="${L}" x2="${W - R}" y1="${y(x)}" y2="${y(x)}" stroke="rgba(255,255,255,${Math.abs(x) < st / 1e6 ? .3 : .08})"/><text x="${L - 7}" y="${y(x) + 4}" text-anchor="end">${fmt(Math.abs(x) < st / 1e6 ? 0 : x, st < .1 ? 2 : st < 1 ? 1 : 0)} h</text>`;
+  const every = Math.ceil(46 / gw), short = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hours saved on each day since the moves">${g}${list.map((d, i) => { const x = L + gw * (i + .5), a = Math.min(y(0), y(v[i])), h = Math.max(1, Math.abs(y(v[i]) - y(0))), r = Math.min(4, h, bw / 2), up = v[i] >= 0; return `<path d="${up ? `M${x - bw / 2} ${a + h}v${-(h - r)}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}v${h - r}z` : `M${x - bw / 2} ${a}v${h - r}q0 ${r} ${r} ${r}h${bw - 2 * r}q${r} 0 ${r} ${-r}v${-(h - r)}z`}" fill="${PLAN}"/>${i % every ? '' : `<text x="${x}" y="${H - 7}" text-anchor="middle">${short(d.day)}</text>`}<rect class="hit" x="${L + gw * i}" y="${T}" width="${gw}" height="${H - T - B}" ${tipAttr(`${dayName(d.day)}: ${fmt(d.was / HOURS, 1)} hours on the old slots, ${fmt(d.now / HOURS, 1)} on the new ones, ${fmt(d.lines)} order lines`)}/>`; }).join('')}${p.promised > 0 ? `<line x1="${L}" x2="${W - R}" y1="${y(p.promised)}" y2="${y(p.promised)}" stroke="#ecebe8" stroke-dasharray="5 4" opacity=".8"/><text x="${W - R + 8}" y="${y(p.promised) + 4}">Promised</text>` : ''}</svg>`;
+};
+$('#tab').addEventListener('click', e => { const b = e.target.closest('[data-d]'), k = b && b.dataset.d; if (k === 'since') openUpload('since'); if (k === 'nextweek' && !busy) proveIt({ items: S.data.items, orders: SAMPLE.later(S.data) }); if (k === 'proofoff') { S.proof = null; drawTab(); } });
 
 /* The "Use my data" dialog: what is needed, reading the files, and a place to check and correct how they were understood. */
 let up = null;   // { files: [{ name, maps }], opt, result, wide } while the dialog is open
 const NEED = { Orders: ['Needed', 'An order history, two weeks or more. One row per order line.', 'Order ID, Item ID', 'Date, Quantity'], Items: ['Recommended', 'Your item list. Without it, sizes are only a guess.', 'Item ID', 'Length, Width, Height, Weight, and Current slot to compare with today'], Slots: ['Optional', 'Your pick slots. Without them you get a building sized for your items, and can change it.', 'Slot ID', 'Type, Aisle, Bay, Level, or IDs like 04-12-B2 that say where they are'] };
 function openUpload(work) {
-  up = { files: [], opt: {}, result: null };
+  up = { files: [], opt: {}, result: null, since: work === 'since' };
   if ($('#upload').contains($('#tour'))) document.body.append(ring, $('#tour'));
   const more = k => `<h3 class="how">${k}</h3><table><tr><th>Column</th><th>Needed</th><th>What to put there</th></tr>${DATA.SHEETS[k].cols.map(c => `<tr><td>${c[1]}</td><td>${DATA.WORD[c[2]]}</td><td>${c[4]}</td></tr>`).join('')}</table>`;
   $('#upload').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>Use my data</h2><p class="lead">Drop the files your system exports, as Excel or CSV. Column names, units and date order are recognized, and you can correct them before anything is used. Your files are read in this browser and are not sent anywhere.</p>
     <div id="needs"><div class="needs">${Object.entries(NEED).map(([k, [w, about, must, good]]) => `<div><h3>${k}<em class="${w === 'Needed' ? 'must' : ''}">${w}</em></h3><p>${about}</p><dl><dt>Must have</dt><dd>${must}</dd><dt>Better with</dt><dd>${good}</dd></dl></div>`).join('')}</div><details><summary>Every column you can use</summary>${Object.keys(NEED).map(more).join('')}</details></div>
     <div class="drop" id="drop"><p>Drop your files here, one or several</p><div class="acts"><input type="file" class="file" id="file" accept=".xlsx,.xls,.csv,.txt,.tsv,.json" multiple><label class="btn primary" for="file">Choose files</label><button class="btn" data-a="template">Get the template, filled with the sample</button></div></div><div id="report" role="status"></div>`; if (!$('#upload').open) $('#upload').showModal(); $('#upload').scrollTop = 0;
+  if (up.since) { $('#needs').innerHTML = '<p class="lead">One row per order line, with the item ID, the order ID and the date. Days the plan was made from may be in it too. They are left out.</p>'; $('#upload h2').textContent = 'Load the orders since the moves'; $('#upload .lead').textContent = 'Drop an order export with the days since the first night. Your items, slots and settings stay as they are.'; $('#drop p').textContent = 'Drop the new orders here'; $('#drop [data-a=template]').hidden = true; }
   if (work === true) { $('#needs').hidden = true; $('#upload h2').textContent = 'Open saved work'; $('#upload .lead').textContent = 'Drop the file you saved from this page. It replaces what is on the page now.'; $('#drop p').textContent = 'Drop your saved work here'; $('#drop label').textContent = 'Choose the file'; $('#drop [data-a=template]').hidden = true; }
 }
 const later = () => new Promise(r => setTimeout(r, 30)), sheetsOf = () => up.files.flatMap(f => f.maps);
@@ -7135,10 +7202,14 @@ function drawReport(first) {
   $('#needs').hidden = up.files.length > 0; $('#drop').classList.toggle('slim', up.files.length > 0); $('#drop p').textContent = up.files.length ? 'Add another file' : 'Drop your files here, one or several';
   const open = (x, i) => was.has(String(i)) ? was.get(String(i)) : !!x.kind && (!sure(x) || issues.some(q => q.bad && q.sheet === x.kind)) || !used.length;
   $('#report').innerHTML = `${up.files.length ? `<p class="chips">${up.files.map((f, i) => `<span>${esc(f.name)}<button data-a="drop" data-i="${i}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join('')}</p>` : ''}
-    ${data ? `<div class="ready"><p><span class="ok">Ready.</span> ${plural(m.items, 'item')}, ${plural(m.orders, 'order')} with ${plural(m.lines, 'line')} over ${plural(m.days, 'day')}${m.slots ? `, ${plural(m.slots, 'slot')}` : m.located ? ', using the building set on this page' : ', with a building sized for them'}. ${m.located ? `${plural(m.located, 'item has', 'items have')} a current slot, so the plan is compared with today.` : 'No current slots, so the plan starts from an empty building.'}${asks.length ? ' Some columns were matched by a guess or not found. Check them below.' : ''}</p><button class="btn primary" data-a="use">Use this data</button></div>` : up.files.length || up.failed && up.failed.length ? `<p><b>${maps.length ? 'One more thing is needed before this can be used.' : 'This could not be read.'}</b></p>` : ''}
-    ${all.length ? `<ul class="issues">${all.slice(0, 16).map(i => `<li class="${i.bad ? 'bad' : ''}"><em>${esc(i.sheet)}</em><span>${esc(i.text)}${i.rows.length ? ` ${i.rows.length > 1 ? 'Rows' : 'Row'} ${i.rows.slice(0, 6).join(', ')}${i.rows.length > 6 ? ` and ${fmt(i.rows.length - 6)} more` : ''}.` : ''}</span></li>`).join('')}</ul>` : ''}
+    ${data && up.since ? sinceReady(data) : data ? `<div class="ready"><p><span class="ok">Ready.</span> ${plural(m.items, 'item')}, ${plural(m.orders, 'order')} with ${plural(m.lines, 'line')} over ${plural(m.days, 'day')}${m.slots ? `, ${plural(m.slots, 'slot')}` : m.located ? ', using the building set on this page' : ', with a building sized for them'}. ${m.located ? `${plural(m.located, 'item has', 'items have')} a current slot, so the plan is compared with today.` : 'No current slots, so the plan starts from an empty building.'}${asks.length ? ' Some columns were matched by a guess or not found. Check them below.' : ''}</p><button class="btn primary" data-a="use">Use this data</button></div>` : up.files.length || up.failed && up.failed.length ? `<p><b>${maps.length ? 'One more thing is needed before this can be used.' : 'This could not be read.'}</b></p>` : ''}
+    ${all.length && !(up.since && data) ? `<ul class="issues">${all.slice(0, 16).map(i => `<li class="${i.bad ? 'bad' : ''}"><em>${esc(i.sheet)}</em><span>${esc(i.text)}${i.rows.length ? ` ${i.rows.length > 1 ? 'Rows' : 'Row'} ${i.rows.slice(0, 6).join(', ')}${i.rows.length > 6 ? ` and ${fmt(i.rows.length - 6)} more` : ''}.` : ''}</span></li>`).join('')}</ul>` : ''}
     ${maps.length ? `<h3 class="how">How your ${maps.length > 1 ? 'sheets were' : 'file was'} read</h3>${maps.map((x, i) => sheetPane(x, i, open(x, i))).join('')}` : ''}${up.result.codes ? codePane(up.result.codes) : ''}`;
   if (first) $('#report').scrollIntoView({ block: 'nearest' });
+}
+function sinceReady(data) {
+  const r = DATA.since(S.data, data); if (r.problem) return `<p><b>${esc(r.problem)}</b></p>`; const days = [...new Set(r.orders.map(o => o.day))].sort();
+  return `<div class="ready"><p><span class="ok">Ready.</span> ${plural(r.orders.length, 'order')} on ${plural(days.length, 'day')} since, ${written(days[0])} to ${written(days[days.length - 1])}.${r.left ? ` ${plural(r.left, 'line')} for ${plural(r.strange.length, 'item')} that ${r.strange.length === 1 ? 'is' : 'are'} not on your item list ${r.left === 1 ? 'is' : 'are'} left out.` : ''}</p><button class="btn primary" data-a="use">See if it worked</button></div>`;
 }
 function sheetPane(m, i, open) {
   const spec = m.kind && DATA.SHEETS[m.kind], rows = Math.max(0, m.rows.length - m.head - 1), n = Object.keys(m.col).length, pick = (id, list, v) => `<select data-m="${i}" data-s="${id}">${list.map(([k, t]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
@@ -7156,7 +7227,7 @@ function codePane(c) {
 }
 $('#upload').addEventListener('click', e => {
   if (e.target === $('#upload')) return $('#upload').close(); const a = e.target.closest('[data-a]'); if (!a) return; const v = a.dataset.a;
-  if (v === 'close') $('#upload').close(); if (v === 'use' && up.result && up.result.data) { const d = up.result.data; $('#upload').close(); useData(d, false); }
+  if (v === 'close') $('#upload').close(); if (v === 'use' && up.result && up.result.data) { const d = up.result.data, more = up.since; $('#upload').close(); if (more) proveIt(d); else useData(d, false); }
   if (v === 'drop') { up.files.splice(+a.dataset.i, 1); up.opt = {}; up.failed = []; judge(true); } if (v === 'template') save('pre-slot-template.xlsx', DATA.workbook(SAMPLE.build(), E.slotsFromSettings(E.BUILDING)));
 });
 $('#upload').addEventListener('close', () => { up = null; });   // lets go of large files
@@ -7182,10 +7253,10 @@ async function hand(name, bytes, type) {   // true when the file is on its way
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true;
 }
 // Everything on the page in one file, and back.
-function saveWork() { const { n } = S; return hand(`pre-slot-work-${new Date().toISOString().slice(0, 10)}.json`, WORK.pack({ base: S.base, sample: S.sample, added: S.added, setup: { ...keep(S), n }, saved: S.saved, crew: { n: S.crewN, h: S.crewH }, done: S.done.map(({ n, hours, day }) => ({ n, hours, day })) }), 'application/json'); }
+function saveWork() { const { n } = S; return hand(`pre-slot-work-${new Date().toISOString().slice(0, 10)}.json`, WORK.pack({ base: S.base, sample: S.sample, added: S.added, setup: { ...keep(S), n }, saved: S.saved, crew: { n: S.crewN, h: S.crewH }, done: S.done.map(({ back, ...d }) => d), proof: S.proof }), 'application/json'); }
 function openWork(text) {
   const w = WORK.open(text), { n, added, ...set } = w.setup; useData(w.base, w.sample); S.added = w.added; S.data = DATA.withNew(w.base, w.added);
-  Object.assign(S, set, { locked: new Set(set.locked), saved: w.plans, done: w.done, wantN: n, crewN: w.crew.n, crewH: w.crew.h }); if (!S.base.items.some(i => i.slot)) S.start = 'empty'; closePop(); drawSetup(); drawTabs(); toast(`Your work${w.day ? ` of ${written(w.day)}` : ''} is open again.`);
+  Object.assign(S, set, { locked: new Set(set.locked), saved: w.plans, done: w.done, proof: w.proof, wantN: n, crewN: w.crew.n, crewH: w.crew.h }); if (!S.base.items.some(i => i.slot)) S.start = 'empty'; closePop(); drawSetup(); drawTabs(); toast(`Your work${w.day ? ` of ${written(w.day)}` : ''} is open again.`);
 }
 function savePlan() {
   const { plan: p, look: k } = S, v = savings(), nights = schedule(p.steps.slice(0, S.n)), I = S.data.items, hands = p.free ? [] : nights.list.flatMap((k, i) => { const list = p.steps.slice(i ? nights.list[i - 1].upTo : 0, k.upTo), who = []; CASE.share(list, S.crewN).lists.forEach((l, w) => l.forEach(j => { who[j.i] = w + 1; })); return who; }), id = l => l < 0 ? '' : p.slots[l].id, was = s => isNew(s) ? 'new item' : slotAt(0, s) ? slotAt(0, s).id : '', r2 = x => Math.round(x * 100) / 100, both = (n, a, b) => [n, r2(a), r2(b)];
@@ -7228,7 +7299,7 @@ const STOPS = [
   { at: '.panel', go() { unride(); setDim('2d'); setColor('speed'); setSpeed(60); setTab('busy'); }, text: () => ['Test it on a busy day', 'This runs busier and busier days on both plans. It finds the most orders the crew can finish in a shift, and the people a peak needs. The other tabs show labor, reach, refills and traffic, and how sure the savings are.'] },
   { at: '#openUpload', inside: '#needs:not([hidden]) .needs', then: '#drop', go() { openUpload(); }, text: () => ['Use your own data', 'An order history is enough to start. An item list with sizes and current slots makes it exact. Drop the files as your system exports them, check how the columns were read, and press Use this data. Nothing leaves your browser.'],
     task: () => 'Add a file, or get the template to see an example.', did: () => !!up && up.files.length > 0 || !S.sample },
-  { at: '#savePlan', go() { if ($('#upload').open) $('#upload').close(); setTab('store'); scrollTo({ top: 0, behavior: 'smooth' }); }, text: () => ['Take it to the floor', 'The decision has move sheets to print, one for each person. When a night is done, say so under Moves, and the plan carries on from there. Download the plan gives you Excel lists of every slot, the moves night by night, and the changes your warehouse system needs. Compare plans, the last tab, keeps several setups side by side, and Save my work, under Your data, keeps everything for next time.'] },
+  { at: '#savePlan', go() { if ($('#upload').open) $('#upload').close(); setTab('store'); scrollTo({ top: 0, behavior: 'smooth' }); }, text: () => ['Take it to the floor', 'The decision has move sheets to print, one for each person. When a night is done, say so under Moves, and the plan carries on from there. A week later, load the orders since, and the page says whether it worked. Download the plan gives you Excel lists of every slot, the moves night by night, and the changes your warehouse system needs. Compare plans, the last tab, keeps several setups side by side, and Save my work, under Your data, keeps everything for next time.'] },
 ];
 // The card and the ring have to be inside the upload window while it is open, or they would be under it.
 function settle() {

@@ -199,6 +199,17 @@ const DATA = (() => {
     }
     return { ...data, items, orders, added };
   }
-  return { SHEETS, WORD, match, build, check, withNew, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
+  // Newer orders for items that are known already: the days after the last one, without the lines of unknown items. Merged,
+  // the newest days take the place of as many old ones, so the plan keeps following what sells now.
+  function since(base, fresh) {
+    const dated = o => /^\d{4}-\d\d-\d\d$/.test(o.day), find = finder(), strange = new Set(); let left = 0; base.items.forEach((it, s) => find.set(it.id, s));
+    if (!fresh.orders.some(dated)) return { problem: 'These orders have no dates, so the days since the moves cannot be told apart.' };
+    const last = base.orders.reduce((a, o) => dated(o) && o.day > a ? o.day : a, ''), newer = fresh.orders.filter(o => dated(o) && o.day > last); if (!newer.length) return { problem: `There is no order after ${last} in this file. Bring the days since the moves.` };
+    const orders = newer.map(o => { const lines = new Map(); for (const [t, qty] of o.lines) { const s = fresh.items === base.items ? t : find.get(fresh.items[t].id); if (s == null) { left++; strange.add(fresh.items[t].id); } else lines.set(s, (lines.get(s) || 0) + qty); } return { id: o.id, day: o.day, lines: [...lines] }; }).filter(o => o.lines.length);
+    if (!orders.length) return { problem: 'None of the items in these orders are on your item list. Check that the item IDs are written the same way.' };
+    const days = [...new Set(base.orders.filter(dated).map(o => o.day))].sort(), more = new Set(orders.map(o => o.day)).size, room = Math.max(0, Math.max(days.length, 10) - more), keep = new Set(room ? days.slice(-room) : []);
+    return { orders, merged: [...base.orders.filter(o => keep.has(o.day)), ...orders], left, strange: [...strange] };
+  }
+  return { SHEETS, WORD, match, build, check, withNew, since, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;

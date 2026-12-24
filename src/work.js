@@ -29,15 +29,20 @@ const WORK = (() => {
     const slots = Array.isArray(v.slots) && v.slots.length ? v.slots.map(s => { const T = s && one(E.KINDS, s.type) && E.TYPES[s.type]; if (!T) throw new Error('A slot in this file has an unknown kind of rack.'); const whole = (k, lo) => Math.max(lo, Math.floor(num(s[k], lo, [0, 5000]))); return { id: str(s.id), type: s.type, aisle: str(s.aisle) || '1', bay: whole('bay', 1), side: s.side ? 1 : 0, level: whole('level', 0), pos: whole('pos', 0), posCount: whole('posCount', 1), w: num(s.w, 20) || 20, d: num(s.d, T.slotD) || T.slotD, h: num(s.h, T.slotH) || T.slotH, base: num(s.base, T.base), z: num(s.z, T.base + T.pickIn), maxW: num(s.maxW, T.maxW) || T.maxW, zone: str(s.zone) }; }) : null;
     return { name: str(v.name) || 'Saved work', items, orders, slots };
   }
-  function pack({ base, sample, added, setup, saved, crew, done = [] }) {
-    const { name, items, orders, slots } = base; return JSON.stringify({ app: 'pre-slot', version: 1, saved: new Date().toISOString().slice(0, 10), sample, data: { name, items, orders, slots }, added, setup, plans: saved, crew, done }, (k, v) => v === Infinity ? 'never' : v);
+  // What the moves were found to have saved, if it was checked.
+  function proofOf(v) {
+    const days = v && Array.isArray(v.days) ? v.days.filter(d => d && dated(d.day)).slice(0, 60).map(d => ({ day: d.day, full: d.full !== false, lines: num(d.lines, 0, [0, 1e9]), was: num(d.was, 0, [0, 1e12]), now: num(d.now, 0, [0, 1e12]) })) : [];
+    return days.length ? { days, hours: num(v.hours, 0, [-1e9, 1e9]), lines: num(v.lines, 0, [0, 1e9]), promised: num(v.promised, 0, [-1e9, 1e9]), moves: Math.round(num(v.moves, 0, [0, 1e9])), left: Math.round(num(v.left, 0, [0, 1e9])), strange: Math.round(num(v.strange, 0, [0, 1e9])) } : null;
+  }
+  function pack({ base, sample, added, setup, saved, crew, done = [], proof = null }) {
+    const { name, items, orders, slots } = base; return JSON.stringify({ app: 'pre-slot', version: 1, saved: new Date().toISOString().slice(0, 10), sample, data: { name, items, orders, slots }, added, setup, plans: saved, crew, done, proof }, (k, v) => v === Infinity ? 'never' : v);
   }
   const is = text => /^\s*\{\s*"app"\s*:\s*"pre-slot"/.test(text.slice(0, 200));
   function open(text) {
     let f; try { f = JSON.parse(text); } catch (e) { throw new Error('This saved work is cut off or damaged.'); } if (!f || f.app !== 'pre-slot') throw new Error('This is not work saved from this page.'); if (typeof f.version === 'number' && f.version > 1) throw new Error('This work was saved with a newer version of the page. Load the page again and retry.');
     const base = dataOf(f.data), n = base.items.length, list = v => Array.isArray(v) ? v : [], added = list(f.added).filter(a => a && a.item && Number.isInteger(a.like) && a.like >= 0 && a.like < n && num(a.pct, 0) > 0).slice(0, 200).map(a => { const item = { id: str(a.item.id) || 'NEW', name: str(a.item.name) || 'New item', zone: str(a.item.zone) }; for (const k of ['l', 'w', 'h', 'wt']) if (num(a.item[k], 0)) item[k] = num(a.item[k], 1, [.01, 1000]); if (a.item.perPallet === 0) item.perPallet = 0; return { item, like: a.like, pct: num(a.pct, 100, [1, 1000]) }; });
     const plans = list(f.plans).filter(c => c && c.set && c.m && MEASURES.every(k => c.m[k] === 'never' || typeof c.m[k] === 'number')).slice(0, 12).map(c => ({ name: str(c.name), note: str(c.note, 400), goal: str(c.goal), tried: !!c.tried, set: setup(c.set, n + added.length), m: { ...Object.fromEntries(MEASURES.map(k => [k, c.m[k] === 'never' ? Infinity : num(c.m[k], 0, [-1e12, 1e12])])), frame: num(c.m.frame, 0, [0, 1e12]), spare: num(c.m.spare, 0, [0, 1]) } }));
-    const crew = f.crew || {}; return { base, sample: !!f.sample, added, setup: setup(f.setup, n + added.length), plans, crew: { n: num(crew.n, 2, [1, 50]), h: num(crew.h, 4, [.5, 12]) }, done: list(f.done).filter(d => d && num(d.n, 0) > 0).slice(0, 400).map(d => ({ n: Math.round(num(d.n, 1)), hours: num(d.hours, 0), day: num(d.day, 0, [-1e9, 1e9]) })), day: dated(f.saved) ? f.saved : '' };
+    const crew = f.crew || {}; return { base, sample: !!f.sample, added, setup: setup(f.setup, n + added.length), plans, crew: { n: num(crew.n, 2, [1, 50]), h: num(crew.h, 4, [.5, 12]) }, done: list(f.done).filter(d => d && num(d.n, 0) > 0).slice(0, 400).map(d => ({ n: Math.round(num(d.n, 1)), hours: num(d.hours, 0), day: num(d.day, 0, [-1e9, 1e9]), h: num(d.h, null, [-1e6, 1e6]), lines: num(d.lines, 0, [0, 1e9]), was: list(d.was).filter(m => Array.isArray(m) && Number.isInteger(m[0]) && m[0] >= 0 && m[0] < n + added.length).map(m => [m[0], str(m[1]), str(m[2])]) })), proof: proofOf(f.proof), day: dated(f.saved) ? f.saved : '' };
   }
   return { pack, open, is };
 })();

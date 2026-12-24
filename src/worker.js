@@ -130,12 +130,20 @@ const PRESLOT_WORKER = (() => {
         const [a, b] = both(part.map(o => ({ day: o.day, lines: o.lines.map(([s, q]) => [to[s], q]) })), MAX_TRIPS); today += a.total / 3; plan += b.total / 3; } return { share, saved: today - plan }; }), [a, b] = both(part, MAX_TRIPS);
     return { days, drift, saved: a.total - b.total };
   }
+  // Did the moves work: the orders since, day by day, on the slots of now and on the ones from before. `was` has the slots
+  // of every moved item from before, as [item, slot, second slot].
+  function proof({ orders, was }) {
+    const { now, P } = W, days = [...new Set(orders.map(o => o.day))].sort(), full = new Set(fullDays(days, orders)), make = part => E.useZones(E.problem(now.B, P.items, part, P.rules), null, now.P), all = make(orders), old = [...P.items]; for (const [s, slot, slot2] of was) if (old[s]) old[s] = { ...old[s], slot, slot2 };
+    const before = todays(all, all, old, [], []), after = todays(all, all, P.items, [], []), byDay = new Map(days.map(d => [d, []])); for (const o of orders) byDay.get(o.day).push(o);
+    const list = days.slice(-DAYS).map(day => { const D = make(byDay.get(day)), a = E.judge(D, before), b = E.judge(D, after); return { day, full: full.has(day), lines: a.lines, was: a.total, now: b.total }; }), count = list.filter(d => d.full), mean = f => count.reduce((a, d) => a + f(d), 0) / count.length;
+    return { days: list, saved: mean(d => d.was - d.now), lines: mean(d => d.lines) };
+  }
   // The seconds for each line with which the starting plan runs at a given number of lines per picker hour.
   function match({ rate }) {
     const { Q } = W.now, { base } = W, at = pickSec => { const rules = { ...Q.rules, pickSec }; return E.judge({ ...Q, rules, waitK: .5 * (pickSec + 2 * rules.unitSec) }, base).rate; }; let lo = 0, hi = 600; if (at(lo) < rate) return { pickSec: null, most: at(lo) }; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(m) > rate) lo = m; else hi = m; } return { pickSec: Math.round(hi * 10) / 10 };
   }
-  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match, nights })[m.cmd](m);
-  return { run, plan, look, ask, where, busy, limitOf, sure, match, nights, joined, outlook };
+  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match, nights, proof })[m.cmd](m);
+  return { run, plan, look, ask, where, busy, limitOf, sure, match, nights, proof, joined, outlook };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT_WORKER;
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
