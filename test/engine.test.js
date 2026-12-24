@@ -135,6 +135,16 @@ test('families that should stay together end up in fewer aisles, the moves still
   for (const m of r.steps) { at = E.after(at, [m], 1); const now = E.judge(P, at); assert.ok(Math.abs(before.total - now.total - m.gain) < .05); before = now; }
 });
 test('the search through an empty building beats the plan it starts from by a clear margin, and a chosen search time is kept', () => {
-  const data = SAMPLE.build(), t = Date.now(), p = W.plan({ data, building: E.BUILDING, rules: rules(), start: 'empty', annealMs: 4000 }), took = Date.now() - t, l = W.look({ n: 0, manual: [] }); assert.ok(took > 4000 && took < 25000, took); assert.ok(l.plan.total < l.today.total * .9, `${l.plan.total} and ${l.today.total}`); assert.equal(p.unplaced.length, 0);
+  const data = SAMPLE.build(), t = Date.now(), p = W.plan({ data, building: E.BUILDING, rules: rules(), start: 'empty', annealMs: 4000 }), took = Date.now() - t, l = W.look({ n: 0, manual: [] }); assert.ok(took > 4000 && took < 25000, took); assert.ok(l.plan.total < l.today.total * .975, `${l.plan.total} and ${l.today.total}`);   // against a careful ABC plan
+  assert.equal(p.unplaced.length, 0);
   const none = W.plan({ data: { ...data, orders: [{ id: '1', day: '2026-01-05', lines: [[0, 1]] }] }, building: E.BUILDING, rules: rules(), start: 'empty', annealMs: 200, locked: data.items.map((_, s) => s) }); assert.ok(none.base.length > 0);   // nothing may move
+});
+
+test('the ABC plan others are measured against is the best of its kinds, and sorting a running building by sales is counted fairly', () => {
+  for (const kind of ['distributor', 'grocer']) {
+    const data = SAMPLE.build(kind), { building, crew } = SAMPLE.setup(kind), r = rules(crew || {}), B = E.building(E.slotsFromSettings(building), building.depot), P = E.problem(B, data.items, data.orders, r), stay = data.items.map(i => B.slots.find(s => s.id === i.slot).type), plain = E.judge(P, E.fill(P, 'abc')).total, a = E.abc(P), b = E.abc(P, stay); valid(P, a.at); valid(P, b.at); assert.equal(a.lost, 0); assert.ok(a.total <= plain + 1e-6 && b.total <= a.total + 1e-6);
+    const p = W.plan({ data, building, rules: r, start: 'today', nightMin: 480 }), l = W.look({ n: p.steps.length, manual: [] }), k = W.run({ cmd: 'rank' }); assert.ok(k.moves > p.steps.length * 2 && k.moves <= data.items.length); assert.ok(k.saved < l.today.total); assert.ok(Math.abs(l.today.total - W.look({ n: 0, manual: [] }).plan.total) < 1e-6, 'the comparison leaves the plan alone');
+    const first = p.curve.find(c => c.n > 0); assert.ok(first.saved / first.hours > 2 * k.saved / k.hours, 'the first moves bring more for an hour of work');
+  }
+  const empty = W.plan({ data: SAMPLE.build(), building: E.BUILDING, rules: rules(), start: 'empty', annealMs: 200 }); assert.ok(empty.free); assert.equal(W.run({ cmd: 'rank' }), null);
 });

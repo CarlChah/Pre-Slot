@@ -510,6 +510,22 @@ const PRESLOT = (() => {
     return at;
   }
 
+  // The ABC plan a careful planner makes in a spreadsheet, done two ways: fast movers nearest packing wherever they fit, or
+  // each item in the kind of rack its volume calls for and then sorted by sales. `stay` adds a third: the kind of rack it has now.
+  // The one with the least work on the orders of P counts, so other plans are not measured against an easy one.
+  function abc(P, stay) {
+    const { slots } = P.B, near = access(P), of = {}, first = {}; slots.forEach((s, l) => { (of[s.type] = of[s.type] || []).push(l); }); for (const t in of) of[t].sort((a, b) => near[a] + slots[a].level * .01 - near[b] - slots[b].level * .01);
+    const every = [...near.keys()].sort((a, b) => near[a] + slots[a].level * .01 - near[b] - slots[b].level * .01), kinds = Object.keys(of).sort((a, b) => TYPES[b].slotD * TYPES[b].slotH - TYPES[a].slotD * TYPES[a].slotH), cap = P.items.map((_, s) => Object.fromEntries(kinds.map(t => { const l = of[t].find(l => fits(P, s, l)); return [t, l == null ? 0 : Math.max(1, P.cap[s][P.B.shape[l]])]; })));
+    const big = P.items.map((_, s) => P.units[s] / Math.max(1, ...Object.values(cap[s]))), left = Object.fromEntries(kinds.map(t => [t, of[t].length])), bySales = P.items.map((_, s) => s).sort((a, b) => P.lines[b] - P.lines[a] || a - b), byCube = [];
+    const order = P.items.map((_, s) => s).sort((a, b) => big[b] - big[a] || a - b), take = (s, t) => { byCube[s] = t; left[t]--; }; for (const s of order) { const can = kinds.filter(t => cap[s][t]); if (can.length === 1 && left[can[0]] > 0) take(s, can[0]); } for (const s of order) if (!byCube[s]) { const t = kinds.find(t => left[t] > 0 && cap[s][t]); if (t) take(s, t); }
+    const sorted = kind => {
+      const at = new Int32Array(2 * P.nI).fill(-1), used = new Uint8Array(P.nS), put = (s, list) => { for (const l of list) if (!used[l] && fits(P, s, l)) { at[s] = l; used[l] = 1; return; } };
+      for (const s of bySales) if (of[kind[s]]) put(s, of[kind[s]]); for (const s of bySales) if (at[s] < 0) put(s, every); return at;
+    };
+    let best = null; for (const at of [fill(P, 'abc'), sorted(byCube), ...(stay ? [sorted(stay)] : [])]) { let lost = 0; for (let s = 0; s < P.nI; s++) if (at[s] < 0) lost++; const total = judge(useZones(P, at), at).total; if (!best || lost < best.lost || lost === best.lost && total < best.total) best = { at, lost, total }; }
+    return best;
+  }
+
   // Feet one more pick in each slot would add to an ordinary trip. Looks at a few hundred trips and one depth for each bay.
   function extraFeet(P, at) {
     const { B } = P, feet = router(P), n = Math.min(P.trips.length, 240), sum = new Float64Array(B.nBays), rep = new Int32Array(B.nBays).fill(-1); for (let l = 0; l < P.nS; l++) if (rep[B.bayKey[l]] < 0) rep[B.bayKey[l]] = l;
@@ -734,7 +750,7 @@ const PRESLOT = (() => {
       lines: sum('lines'), work, rate: sum('lines') / Math.max(1e-9, work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
   }
 
-  return { TYPES, KINDS, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, improve, after, simulate, access, extraFeet, zonesFor, useZones };
+  return { TYPES, KINDS, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, abc, improve, after, simulate, access, extraFeet, zonesFor, useZones };
 })();
 
 /* Runs next to the engine, off the page's main thread. The page posts { id, cmd, ... } and gets { id, ok, ... } back.
@@ -794,7 +810,7 @@ const PRESLOT_WORKER = (() => {
         const at = new Map(slots.map((s, i) => [s, i])), to = Int32Array.from(old, s => at.get(s) ?? -1); from = Int32Array.from(base, l => l < 0 ? -1 : to[l]); each(from, (l, s) => { if (l < 0) { from[nI + s] = -1; if (base[s] >= 0) out.push(s); } });
         const r = house(P, from, [...out], true, lock); out.push(...r.pushed.filter(s => !out.includes(s))); unplaced = [...unplaced, ...r.lost]; if (r.lost.length) notes.push({ kind: 'crowded', n: r.lost.length });
       }
-    } else { base = from = E.fill(P, 'abc'); each(base, (l, s) => { if (l < 0) unplaced.push(s); }); }
+    } else { base = E.abc(P).at; from = rules.method === 'zones' ? base : E.fill(P, 'abc'); each(base, (l, s) => { if (l < 0) unplaced.push(s); }); }
     if (!today || changed) { E.useZones(P, from); E.useZones(Q, null, P); }
     const free = !today, big = Math.max(1, Math.min(3, nI / 3500));   // large files get more time
     const r = E.improve(P, from, { free, locked: lock, loose: new Set(out), prior, ms: ms || big * 9000, tries: 16, annealMs: free ? annealMs || big * 2500 : 0, progress });
@@ -803,7 +819,7 @@ const PRESLOT_WORKER = (() => {
     const jb = E.judge(now.Q, base); let curve = [];
     if (!free) { const N = steps.length, pts = new Set([0, N]); for (const k of [10, 25, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200]) if (k < N) pts.add(k); let work = 0, i = 0; for (const n of [...pts].sort((a, b) => a - b)) { for (; i < n; i++) work += steps[i].workMin; curve.push({ n, hours: work / 60, saved: jb.total - E.judge(Q, E.after(from, steps, n)).total }); } if (nightMin > 0) curve = joined(curve, nights({ nightMin }).points); }
     const perItem = data.items.map((_, s) => [P.lines[s], P.units[s]]), moveOut = out.reduce((a, s) => a + Math.max(rules.moveMin[base[s] >= 0 ? now.B.slots[base[s]].type : 'pallet'], from[s] >= 0 ? rules.moveMin[slots[from[s]].type] : 0), 0) / 60;
-    return { slots, base, from, steps, out, moveOut, changed, old: changed ? old : null, curve, free, days, check: W.check, unseen: nCheck > 0, notes, unplaced, perItem, zones: P.zones, zones0: now.P.zones, ms: r.ms, finished: r.finished, kinds: B.kinds.length };
+    return { slots, base, from: free ? base : from, steps, out, moveOut, changed, old: changed ? old : null, curve, free, days, check: W.check, unseen: nCheck > 0, notes, unplaced, perItem, zones: P.zones, zones0: now.P.zones, ms: r.ms, finished: r.finished, kinds: B.kinds.length };
   }
   // What the plan saves at the end of every night, and with a quarter of the moves. With very many nights it stops in time.
   function nights({ nightMin }) {
@@ -817,6 +833,13 @@ const PRESLOT_WORKER = (() => {
     const simDay = W.days.includes(day) ? day : W.check[W.check.length - 1];
     let D = Q, D0 = now.Q; if (!W.check.includes(simDay)) { if (!W.dayP || W.dayP.day !== simDay) { const list = W.orders.filter(o => o.day === simDay), one = (B, like) => E.useZones(E.problem(B, P.items, list, P.rules), null, like), P1 = one(W.B, P); W.dayP = { day: simDay, P: P1, P0: now.B === W.B ? P1 : one(now.B, now.P) }; } D = W.dayP.P; D0 = W.dayP.P0; }
     return { at, applied, day: simDay, today: E.judge(now.Q, base), plan: E.judge(Q, at), simToday: E.simulate(D0, base, simDay), simPlan: E.simulate(D, at, simDay) };
+  }
+  // What re-slotting the whole running building by sales would do instead: how many items move, for how many hours, and what it saves a day.
+  function rank() {
+    const { now, base, free } = W, { B, P, Q } = now, { nI } = P, min = P.rules.moveMin, zones = P.zones; if (free) return null;
+    const { at, lost } = E.abc(P, Array.from({ length: nI }, (_, s) => base[s] >= 0 ? B.slots[base[s]].type : null)), a = E.judge(Q, base); E.useZones(Q, null, P); const b = E.judge(Q, at); P.zones = Q.zones = zones; let moves = 0, work = 0;
+    for (let s = 0; s < nI; s++) if (at[s] >= 0 && at[s] !== base[s]) { moves++; work += Math.max(min[B.slots[at[s]].type], base[s] >= 0 ? min[B.slots[base[s]].type] : 0); }
+    return lost > base.subarray(0, nI).filter(l => l < 0).length ? null : { moves, hours: work / 60, saved: a.total - b.total, walk: a.sec.walk - b.sec.walk, refill: a.sec.refill - b.sec.refill };
   }
   // How a plan holds up on a busier day: when the crew finishes, and the smallest crew that finishes inside the shift.
   // Not for zones: a zone plan is made for one crew size, and another crew needs another plan.
@@ -881,7 +904,7 @@ const PRESLOT_WORKER = (() => {
   function match({ rate }) {
     const { Q } = W.now, { base } = W, at = pickSec => { const rules = { ...Q.rules, pickSec }; return E.judge({ ...Q, rules, waitK: .5 * (pickSec + 2 * rules.unitSec) }, base).rate; }; let lo = 0, hi = 600; if (at(lo) < rate) return { pickSec: null, most: at(lo) }; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(m) > rate) lo = m; else hi = m; } return { pickSec: Math.round(hi * 10) / 10 };
   }
-  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match, nights, proof })[m.cmd](m);
+  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, rank, busy, limitOf, sure, match, nights, proof })[m.cmd](m);
   return { run, plan, look, ask, where, busy, limitOf, sure, match, nights, proof, joined, outlook };
 })();
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
@@ -6195,7 +6218,7 @@ const BOOKS = (() => {
     const back = line('Paid back in, working days', null, (w, c) => `IF(${c}${day}>0,ROUNDUP(${c}${cost}/${c}${day},0),"never")`, 'int', 1), y1 = line('Saved in the first year, with the moves under way', 0, (w, c) => `${c}${day}*MAX(0,${I.days}-${c}${lost})`, 'money'), one = line('Ahead after one year', 0, (w, c) => `${c}${y1}-${c}${cost}`, 'money', 1), three = line('Ahead after three years', 0, (w, c) => `${c}${one}+${c}${year}*(1-${I.fade})+${c}${year}*(1-${I.fade})^2`, 'money', 1);
     line('Worth today, three years discounted', 0, (w, c) => `${c}${y1}/(1+${I.rate})+${c}${year}*(1-${I.fade})/(1+${I.rate})^2+${c}${year}*(1-${I.fade})^2/(1+${I.rate})^3-${c}${cost}`, 'money'); line('Back in year one for each dollar spent', null, (w, c) => `IF(${c}${cost}>0,${c}${y1}/${c}${cost},"no cost")`, 'money2');
     line('Saved hours that must turn into money to break even in year one', null, (w, c) => `IF(${c}${y1}>0,IF(${c}${cost}*${I.real}<=${c}${y1},${c}${cost}*${I.real}/${c}${y1},"more than all"),"never")`, 'pct'); line('Labor cost per line picked', f(`B${today}*${I.wage}/B${lines}`, 'money3'), (w, c) => `${c}${today}*${I.wage}/${c}${lines}`, 'money3');
-    const best = `MAX(C${year}:${way(n - 1)}${year})`; line('What waiting costs, each month', f(`${best}/12`, 'money'), () => '', 'money', 1);
+    const best = `MAX(C${year}:${way(n - 1 - x.ways.filter(w => w.other).length)}${year})`; line('What waiting costs, each month', f(`${best}/12`, 'money'), () => '', 'money', 1);
     // Month by month, with the first weeks lower because the moves are still under way.
     const far1 = (c, row) => `'Business case'!${c}$${row}`, rows = [[t('Month', 'head'), ...x.ways.map(w => t(w.name, 'headRight'))], [t(0, 'int'), ...x.ways.map((w, i) => f(`-${far1(way(i), cost)}`, 'money'))]];
     for (let m = 1; m <= MONTHS; m++) rows.push([t(m, 'int'), ...x.ways.map((w, i) => { const c = letter(i + 1), a = way(i), lostAt = k => `MAX(0,${far1(a, lost)}-A${k}*${far.days}/12)`; return f(`${c}${m + 1}+${far1(a, day)}*(${far.days}/12*(1-${far.fade})^INT((A${m + 2}-1)/12)-(${lostAt(m + 1)}-${lostAt(m + 2)}))`, 'money'); })]);
@@ -6986,7 +7009,7 @@ function whyList(s, m) {
 $('#tab').addEventListener('click', e => {
   if (e.target.closest('[data-s-more]')) { F.more += 300; return drawTab(); } const l = e.target.closest('.link[data-s]'); if (l) { S.item = +l.dataset.s; drawCard(); return drawTab(); }
   const b = e.target.closest('[data-spot]'); if (!b) return; const s = S.item != null ? S.item : storeList()[0], k = b.dataset.spot; S.item = s;
-  if (k === 'see') { setDim('3d'); if (S.dim !== '3d') return; setShow('plan'); S.cam = ''; press('#cams', ''); views[1].see(1, S.at[1][s]); } if (k === 'place') { $('#card [data-a=place]') || drawCard(); const p = $('#card [data-a=place]'); if (p) p.click(); else toast('This item fills two slots, so it cannot be moved by hand.'); } if (k === 'lock') { drawCard(); $('#card [data-a=lock]').click(); return; }
+  if (k === 'see') { setDim('3d'); if (S.dim !== '3d') return; setShow('plan'); S.cam = ''; press('#cams', ''); views[1].see(1, S.at[1][s]); } if (k === 'place') { $('#card [data-a=place]') || drawCard(); const p = $('#card [data-a=place]'); if (p) p.click(); else toast('This item fills two slots, so it cannot be moved by hand.'); } if (k === 'lock') { drawCard(); const b = $('#card [data-a=lock]'); if (b) b.click(); else toast('One moment, the plan is still being worked out.'); return; }
   drawCard(); if (k === 'see') $('#card').hidden = true; stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 $('#tab').addEventListener('change', e => { if (e.target.id === 'fKind') F.kind = e.target.value; else if (e.target.id === 'fAisle') F.aisle = e.target.value; else if (e.target.id === 'fOnly') F.only = e.target.checked; else return; F.more = 200; const id = e.target.id; drawTab(); $('#' + id).focus(); });
@@ -7159,6 +7182,12 @@ function wayOf(n, name, note) {
   if (own) nights.push({ n: S.manual.length, hours: own, cost: own * payHour(), day }); const cost = first + (work - p.moveOut) * payHour();
   return { n, name, first: rackCost() + S.rules.otherCost, short: { 'Every move that pays back': 'Every move', 'New racks and every move': 'Racks and moves' }[name] || name, note, work, cost, day, year: day * S.rules.daysYear, back: day > 0 ? cost / day : Infinity, nights, here, line: CASE.cash({ first, already: p.changed ? savedAt(0) : 0, nights, days: S.rules.daysYear }) };
 }
+// What everybody can do in a spreadsheet: sort all items by sales and move the whole building. Worked out once for each plan.
+async function loadRank() { const p = S.plan; if (p.rank !== undefined || p.free || p.changed || busy) return; p.rank = null; try { p.rank = await ask({ cmd: 'rank' }); if (S.plan === p && p.rank && deciding()) drawTab(); } catch (e) { p.rank = undefined; } }
+function rankWay() {
+  const k = S.plan.rank, r = S.rules; if (!k || S.plan.changed || S.plan.free) return null; const n = Math.max(1, Math.ceil(k.hours / (S.crewN * S.crewH))), full = k.saved / HOURS * r.wage, work = k.hours * payHour(), cost = work + r.otherCost;
+  return { name: 'Sort everything by sales (ABC)', short: 'ABC', note: `${plural(k.moves, 'move')}, ${hoursOf(k.hours)}`, moves: k.moves, work: k.hours, first: r.otherCost, cost, day: full, year: full * r.daysYear, back: full > 0 ? cost / full : Infinity, line: CASE.cash({ first: r.otherCost, nights: Array.from({ length: n }, (_, i) => ({ cost: work / n, day: full * (i + 1) / n })), days: r.daysYear }) };
+}
 // The best rack change among those tried for this very setup, by how soon the racks alone are paid back.
 function rackWay() {
   const list = S.saved.map((c, i) => ({ c, i })).filter(({ c }) => c.tried && changesRacks(c.set) && bareKey(c.set) === bareKey(S)).map(x => ({ ...x, a: racksAlone(x.c.set, x.c.m) })).filter(x => x.a).sort((x, y) => x.a.back - y.a.back); return list[0] || null;
@@ -7193,6 +7222,7 @@ function decision(paper) {   // on paper, a name in letters the PDF does not hav
     else { if (first && first < N) d.ways.push(wayOf(first, 'Tonight only')); if (quarter > first && quarter < N) d.ways.push(wayOf(quarter, 'Best quarter')); }
     if (N || p.changed) d.ways.push(all); if (S.manual.length && (N || S.look.plan)) { const w = wayOf(S.n, 'On screen'); w.note = `${plural(S.n, 'move')} and ${plural(S.manual.length, 'change')} of your own`; w.own = true; d.ways = d.ways.filter(x => x.n !== S.n || x === all && !all.here); d.ways.push(w); }
     else if ((S.n || p.changed) && !d.ways.some(x => x.here)) d.ways.push(wayOf(S.n, 'On screen'));
+    d.abc = d.ways.length ? rankWay() : null;
     d.ways.sort((x, y) => (x.cost || 0) - (y.cost || 0)); for (const w of d.ways) w.note = w.note || named(w); const w = d.pick = d.ways.find(x => x.here) || all, top = Math.max(all.day, w.day);
     d.good = w.day > 0 && (w.n > 0 || p.changed || w.own); d.lost = top; const nights = w.nights ? w.nights.length : 0, k = w.nights && w.nights[0], racks = p.changed ? rackNote(S.racks) : '', alone = p.changed && w === all ? racksAlone(S, { year: all.year, cost: all.cost }) : null, idle = alone && alone.back > 5 && d.ways.some(x => x.short === 'Moves only' && x.day > 0); d.idle = idle;
     if (!N && !p.changed && !S.manual.length) { d.good = false; d.ways = []; d.title = "Keep today's slots"; d.lead = `No move pays for itself within ${plural(r.horizonDays, 'working day')}. The slots already suit these orders. Come back when the season or the best sellers change, or see if other racks would help.`; return d; }
@@ -7214,10 +7244,11 @@ function decision(paper) {   // on paper, a name in letters the PDF does not hav
 /* ---------- the tab ---------- */
 const deciding = () => S.tab === 'decide';
 function decidePane() {
-  const d = decision(), p = S.plan; if (d.good && !busy && (!S.sure || S.sure.stamp !== S.stamp)) loadSure(S.data.items.length > 4000 ? 2500 : 700); else if (d.good && !busy && S.sure.done && S.data.items.length <= 4000) loadBusy();
+  const d = decision(), p = S.plan; if (d.good && !busy && (!S.sure || S.sure.stamp !== S.stamp)) loadSure(S.data.items.length > 4000 ? 2500 : 700); else if (d.good && !busy && S.sure.done) { loadRank(); if (S.data.items.length <= 4000) loadBusy(); }
   const rack = !p.free && !p.changed ? rackWay() : null, small = phone(), cell = x => `<td class="num">${x}</td>`, once = x => small ? '' : cell(x), back = x => small ? longTime(x).replace('working ', '') : longTime(x), first = w => `<td class="name"><b>${esc(w.name)}</b><small>${esc(w.note)}${small && w.cost ? `, ${money(w.cost)} once` : ''}</small></td>`;
   const rows = p.free ? d.ways.map(w => `<tr class="${w.here ? 'on' : ''}">${first(w)}${cell(w.labor == null ? '' : `${fmt(w.labor, 1)} h`)}${cell(w.labor == null ? '' : near100(w.labor * S.rules.wage * S.rules.daysYear))}${cell(w.extra ? `+${near100(w.extra)}` : '–')}</tr>`).join('')
     : `<tr>${first({ name: 'Do nothing', note: d.lost > 0 ? `Loses ${money(d.lost)} every working day` : '' })}${once('$0')}${cell('–')}${cell('–')}${cell('$0')}</tr>` + d.ways.map(w => `<tr class="${w.here ? 'on' : ''}${w.nights && !w.own ? ' go" data-n="' + w.n : ''}">${first(w)}${once(money(w.cost))}${cell(near100(w.year))}${cell(w.back === Infinity ? 'never' : back(w.back))}${cell(near100(w.line ? w.line.end : w.year - w.cost))}</tr>`).join('')
+    + (d.abc ? `<tr>${first(d.abc)}${once(money(d.abc.cost))}${cell(near100(d.abc.year))}${cell(d.abc.back === Infinity ? 'never' : back(d.abc.back))}${cell(near100(d.abc.line.end))}</tr>` : '')
     + (rack ? `<tr>${first({ name: rack.c.name, note: `Best rack change. The racks alone are paid back in ${yearsOf(rack.a.back)}` })}${once(money(rack.c.m.cost))}${cell(near100(rack.c.m.year))}${cell(yearsOf(rack.c.m.back))}<td class="num"><button class="link" data-c="open" data-i="${rack.i}">Open</button></td></tr>` : '');
   const heads = p.free ? ['Way to open', 'Labor a day', 'Labor a year', 'Extra in year one'] : ['Ways forward', 'Cost, once', 'Saves a year', 'Paid back in', 'Ahead after a year'], w = d.pick;
   return `${proofPane()}<div class="two even decide"><div><h2>${esc(d.title)}</h2><p class="lead">${esc(d.lead)}</p>${p.free ? '' : doneLine()}${d.ways.length ? `<table><tr>${heads.filter((_, i) => p.free || !small || i !== 1).map((h, i) => `<th class="${i ? 'num' : ''}">${h}</th>`).join('')}</tr>${rows}</table>` : ''}
@@ -7247,7 +7278,7 @@ function briefPages(d = decision(true), tight = 0) {
   facts.forEach(([n, v], i) => { const x = L + i * (bw + 10); doc.box(x, y - 6, bw, 46, { fill: '#eef3fa' }).text(x + 11, y + 9, n, { size: 9, color: GRAY }).text(x + 11, y + 30, v, { size: 18, bold: true, color: BLUE }); }); y += 62;
   const half = (W - 24) / 2, y0 = y; head(L, 'The problem'); const a = doc.para(L, y + 14, d.problem, half, { size: 9.5 }); y = y0; head(L + half + 24, 'What we get'); y = Math.max(a, doc.para(L + half + 24, y0 + 14, d.gives, half, { size: 9.5 })) + 9;
   // the ways forward
-  const heads = p.free ? ['Way to open', 'Labor a day', 'Labor a year', 'Extra in year one'] : ['Ways forward', 'Costs once', 'Saves a year', 'Paid back in', 'Ahead after a year'], rows = p.free ? d.ways.map(x => [x.name, x.note, x.labor == null ? '' : `${fmt(x.labor, 1)} h`, x.labor == null ? '' : near100(x.labor * r.wage * r.daysYear), x.extra ? `+${near100(x.extra)}` : '$0', x.here]) : [['Do nothing', `Loses ${money(d.lost)} every working day`, '$0', '–', '–', '$0', false], ...d.ways.map(x => [x.name, x.note, money(x.cost), near100(x.year), x.back === Infinity ? 'never' : longTime(x.back), near100(x.line ? x.line.end : x.year - x.cost), x === w])];
+  const heads = p.free ? ['Way to open', 'Labor a day', 'Labor a year', 'Extra in year one'] : ['Ways forward', 'Costs once', 'Saves a year', 'Paid back in', 'Ahead after a year'], rows = p.free ? d.ways.map(x => [x.name, x.note, x.labor == null ? '' : `${fmt(x.labor, 1)} h`, x.labor == null ? '' : near100(x.labor * r.wage * r.daysYear), x.extra ? `+${near100(x.extra)}` : '$0', x.here]) : [['Do nothing', `Loses ${money(d.lost)} every working day`, '$0', '–', '–', '$0', false], ...d.ways.map(x => [x.name, x.note, money(x.cost), near100(x.year), x.back === Infinity ? 'never' : longTime(x.back), near100(x.line ? x.line.end : x.year - x.cost), x === w]), ...(d.abc ? [[d.abc.name, d.abc.note, money(d.abc.cost), near100(d.abc.year), d.abc.back === Infinity ? 'never' : longTime(d.abc.back), near100(d.abc.line.end), false]] : [])];
   const cols = heads.length - 1, cw = p.free ? 100 : 82, right = i => R - 6 - (cols - i) * cw; heads.forEach((h, i) => doc.text(i ? right(i) : L + 6, y, h, { size: 8.5, color: GRAY, align: i ? 'right' : 'left' })); y += 6;
   for (const row of rows) { const on = row[row.length - 1]; if (on) doc.box(L, y, W, 25, { fill: '#e3ecf8' }); doc.path([[L, y], [R, y]], { color: RULE, thick: .5 }).text(L + 6, y + 11, row[0], { size: 9.5, bold: true, max: W - cols * cw - 8 }).text(L + 6, y + 20.500, row[1], { size: 8, color: GRAY, max: W - cols * cw - 8 }); for (let i = 1; i <= cols; i++) doc.text(right(i), y + 15.500, row[i + 1], { size: 9.5, bold: on, align: 'right' }); y += 25; } doc.path([[L, y], [R, y]], { color: RULE, thick: .5 }); y += 21;
   if (d.builds && d.builds.length) {
@@ -7283,7 +7314,7 @@ function caseSheets(d = decision(true)) {
     x.ways = d.ways.map((y, i) => ({ name: y.name, on: y.here, labor: y.labor == null ? k.today.total / HOURS : y.labor, fix: i === 1 ? y.redo : 0, share: i === 1 ? Math.round(r.daysYear / 4) / r.daysYear : i ? 1 : 0 }));
     x.builds = d.builds.map(b => { const c = S.saved[b.i], m = c.m, u = c.set.rules; return { name: `${b.name}${b.here ? ' (this one)' : ''}`, on: b.here, racks: m.frame, area: m.area, labor: m.labor, empty: m.spare, rent: u.rent }; }); if (x.builds.length && r.rent === E.RULES.rent) x.rests.push(['Rent', `CBRE, ${RENT}`]); return BOOKS.opening(x);
   }
-  const pay = payHour(); x.ways = d.ways.map(y => { const first = y.first == null ? r.otherCost : y.first, hours = y.day / r.wage; return { name: y.short || y.name, on: y === w, moves: y.n == null ? null : y.own ? y.n + S.manual.length : y.n, work: y.work == null ? (y.cost - first) / pay : y.work, first, hours, lost: y.day > 0 ? Math.max(0, r.daysYear - ((y.line ? y.line.end : y.year - y.cost) + y.cost) / y.day) : 0 }; });
+  const pay = payHour(); x.ways = [...d.ways, ...(d.abc ? [d.abc] : [])].map(y => { const first = y.first == null ? r.otherCost : y.first, hours = y.day / r.wage; return { name: y.short || y.name, on: y === w, other: y === d.abc, moves: y.moves != null ? y.moves : y.n == null ? null : y.own ? y.n + S.manual.length : y.n, work: y.work == null ? (y.cost - first) / pay : y.work, first, hours, lost: y.day > 0 ? Math.max(0, r.daysYear - ((y.line ? y.line.end : y.year - y.cost) + y.cost) / y.day) : 0 }; });
   return BOOKS.moving(x);
 }
 const caseFile = async () => { if (!S.look || busy) return; if (await save(`pre-slot-business-case-${today10()}.xlsx`, caseSheets()) !== false) toast('The business case is in your downloads.'); };

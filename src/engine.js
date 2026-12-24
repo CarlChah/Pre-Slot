@@ -326,6 +326,22 @@ const PRESLOT = (() => {
     return at;
   }
 
+  // The ABC plan a careful planner makes in a spreadsheet, done two ways: fast movers nearest packing wherever they fit, or
+  // each item in the kind of rack its volume calls for and then sorted by sales. `stay` adds a third: the kind of rack it has now.
+  // The one with the least work on the orders of P counts, so other plans are not measured against an easy one.
+  function abc(P, stay) {
+    const { slots } = P.B, near = access(P), of = {}, first = {}; slots.forEach((s, l) => { (of[s.type] = of[s.type] || []).push(l); }); for (const t in of) of[t].sort((a, b) => near[a] + slots[a].level * .01 - near[b] - slots[b].level * .01);
+    const every = [...near.keys()].sort((a, b) => near[a] + slots[a].level * .01 - near[b] - slots[b].level * .01), kinds = Object.keys(of).sort((a, b) => TYPES[b].slotD * TYPES[b].slotH - TYPES[a].slotD * TYPES[a].slotH), cap = P.items.map((_, s) => Object.fromEntries(kinds.map(t => { const l = of[t].find(l => fits(P, s, l)); return [t, l == null ? 0 : Math.max(1, P.cap[s][P.B.shape[l]])]; })));
+    const big = P.items.map((_, s) => P.units[s] / Math.max(1, ...Object.values(cap[s]))), left = Object.fromEntries(kinds.map(t => [t, of[t].length])), bySales = P.items.map((_, s) => s).sort((a, b) => P.lines[b] - P.lines[a] || a - b), byCube = [];
+    const order = P.items.map((_, s) => s).sort((a, b) => big[b] - big[a] || a - b), take = (s, t) => { byCube[s] = t; left[t]--; }; for (const s of order) { const can = kinds.filter(t => cap[s][t]); if (can.length === 1 && left[can[0]] > 0) take(s, can[0]); } for (const s of order) if (!byCube[s]) { const t = kinds.find(t => left[t] > 0 && cap[s][t]); if (t) take(s, t); }
+    const sorted = kind => {
+      const at = new Int32Array(2 * P.nI).fill(-1), used = new Uint8Array(P.nS), put = (s, list) => { for (const l of list) if (!used[l] && fits(P, s, l)) { at[s] = l; used[l] = 1; return; } };
+      for (const s of bySales) if (of[kind[s]]) put(s, of[kind[s]]); for (const s of bySales) if (at[s] < 0) put(s, every); return at;
+    };
+    let best = null; for (const at of [fill(P, 'abc'), sorted(byCube), ...(stay ? [sorted(stay)] : [])]) { let lost = 0; for (let s = 0; s < P.nI; s++) if (at[s] < 0) lost++; const total = judge(useZones(P, at), at).total; if (!best || lost < best.lost || lost === best.lost && total < best.total) best = { at, lost, total }; }
+    return best;
+  }
+
   // Feet one more pick in each slot would add to an ordinary trip. Looks at a few hundred trips and one depth for each bay.
   function extraFeet(P, at) {
     const { B } = P, feet = router(P), n = Math.min(P.trips.length, 240), sum = new Float64Array(B.nBays), rep = new Int32Array(B.nBays).fill(-1); for (let l = 0; l < P.nS; l++) if (rep[B.bayKey[l]] < 0) rep[B.bayKey[l]] = l;
@@ -550,6 +566,6 @@ const PRESLOT = (() => {
       lines: sum('lines'), work, rate: sum('lines') / Math.max(1e-9, work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
   }
 
-  return { TYPES, KINDS, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, improve, after, simulate, access, extraFeet, zonesFor, useZones };
+  return { TYPES, KINDS, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, abc, improve, after, simulate, access, extraFeet, zonesFor, useZones };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT;

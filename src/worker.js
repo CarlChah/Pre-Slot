@@ -55,7 +55,7 @@ const PRESLOT_WORKER = (() => {
         const at = new Map(slots.map((s, i) => [s, i])), to = Int32Array.from(old, s => at.get(s) ?? -1); from = Int32Array.from(base, l => l < 0 ? -1 : to[l]); each(from, (l, s) => { if (l < 0) { from[nI + s] = -1; if (base[s] >= 0) out.push(s); } });
         const r = house(P, from, [...out], true, lock); out.push(...r.pushed.filter(s => !out.includes(s))); unplaced = [...unplaced, ...r.lost]; if (r.lost.length) notes.push({ kind: 'crowded', n: r.lost.length });
       }
-    } else { base = from = E.fill(P, 'abc'); each(base, (l, s) => { if (l < 0) unplaced.push(s); }); }
+    } else { base = E.abc(P).at; from = rules.method === 'zones' ? base : E.fill(P, 'abc'); each(base, (l, s) => { if (l < 0) unplaced.push(s); }); }
     if (!today || changed) { E.useZones(P, from); E.useZones(Q, null, P); }
     const free = !today, big = Math.max(1, Math.min(3, nI / 3500));   // large files get more time
     const r = E.improve(P, from, { free, locked: lock, loose: new Set(out), prior, ms: ms || big * 9000, tries: 16, annealMs: free ? annealMs || big * 2500 : 0, progress });
@@ -64,7 +64,7 @@ const PRESLOT_WORKER = (() => {
     const jb = E.judge(now.Q, base); let curve = [];
     if (!free) { const N = steps.length, pts = new Set([0, N]); for (const k of [10, 25, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200]) if (k < N) pts.add(k); let work = 0, i = 0; for (const n of [...pts].sort((a, b) => a - b)) { for (; i < n; i++) work += steps[i].workMin; curve.push({ n, hours: work / 60, saved: jb.total - E.judge(Q, E.after(from, steps, n)).total }); } if (nightMin > 0) curve = joined(curve, nights({ nightMin }).points); }
     const perItem = data.items.map((_, s) => [P.lines[s], P.units[s]]), moveOut = out.reduce((a, s) => a + Math.max(rules.moveMin[base[s] >= 0 ? now.B.slots[base[s]].type : 'pallet'], from[s] >= 0 ? rules.moveMin[slots[from[s]].type] : 0), 0) / 60;
-    return { slots, base, from, steps, out, moveOut, changed, old: changed ? old : null, curve, free, days, check: W.check, unseen: nCheck > 0, notes, unplaced, perItem, zones: P.zones, zones0: now.P.zones, ms: r.ms, finished: r.finished, kinds: B.kinds.length };
+    return { slots, base, from: free ? base : from, steps, out, moveOut, changed, old: changed ? old : null, curve, free, days, check: W.check, unseen: nCheck > 0, notes, unplaced, perItem, zones: P.zones, zones0: now.P.zones, ms: r.ms, finished: r.finished, kinds: B.kinds.length };
   }
   // What the plan saves at the end of every night, and with a quarter of the moves. With very many nights it stops in time.
   function nights({ nightMin }) {
@@ -78,6 +78,13 @@ const PRESLOT_WORKER = (() => {
     const simDay = W.days.includes(day) ? day : W.check[W.check.length - 1];
     let D = Q, D0 = now.Q; if (!W.check.includes(simDay)) { if (!W.dayP || W.dayP.day !== simDay) { const list = W.orders.filter(o => o.day === simDay), one = (B, like) => E.useZones(E.problem(B, P.items, list, P.rules), null, like), P1 = one(W.B, P); W.dayP = { day: simDay, P: P1, P0: now.B === W.B ? P1 : one(now.B, now.P) }; } D = W.dayP.P; D0 = W.dayP.P0; }
     return { at, applied, day: simDay, today: E.judge(now.Q, base), plan: E.judge(Q, at), simToday: E.simulate(D0, base, simDay), simPlan: E.simulate(D, at, simDay) };
+  }
+  // What re-slotting the whole running building by sales would do instead: how many items move, for how many hours, and what it saves a day.
+  function rank() {
+    const { now, base, free } = W, { B, P, Q } = now, { nI } = P, min = P.rules.moveMin, zones = P.zones; if (free) return null;
+    const { at, lost } = E.abc(P, Array.from({ length: nI }, (_, s) => base[s] >= 0 ? B.slots[base[s]].type : null)), a = E.judge(Q, base); E.useZones(Q, null, P); const b = E.judge(Q, at); P.zones = Q.zones = zones; let moves = 0, work = 0;
+    for (let s = 0; s < nI; s++) if (at[s] >= 0 && at[s] !== base[s]) { moves++; work += Math.max(min[B.slots[at[s]].type], base[s] >= 0 ? min[B.slots[base[s]].type] : 0); }
+    return lost > base.subarray(0, nI).filter(l => l < 0).length ? null : { moves, hours: work / 60, saved: a.total - b.total, walk: a.sec.walk - b.sec.walk, refill: a.sec.refill - b.sec.refill };
   }
   // How a plan holds up on a busier day: when the crew finishes, and the smallest crew that finishes inside the shift.
   // Not for zones: a zone plan is made for one crew size, and another crew needs another plan.
@@ -142,7 +149,7 @@ const PRESLOT_WORKER = (() => {
   function match({ rate }) {
     const { Q } = W.now, { base } = W, at = pickSec => { const rules = { ...Q.rules, pickSec }; return E.judge({ ...Q, rules, waitK: .5 * (pickSec + 2 * rules.unitSec) }, base).rate; }; let lo = 0, hi = 600; if (at(lo) < rate) return { pickSec: null, most: at(lo) }; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(m) > rate) lo = m; else hi = m; } return { pickSec: Math.round(hi * 10) / 10 };
   }
-  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match, nights, proof })[m.cmd](m);
+  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, rank, busy, limitOf, sure, match, nights, proof })[m.cmd](m);
   return { run, plan, look, ask, where, busy, limitOf, sure, match, nights, proof, joined, outlook };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT_WORKER;
