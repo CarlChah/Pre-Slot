@@ -21,7 +21,7 @@ function moveSheets(nights) {
       for (const j of list) {
         const m = moveWords(night.steps[j.i]), it = printed(m.item), note = j.after.length ? `Wait for ${j.after.length > 1 ? 'moves' : 'move'} ${j.after.map(k => night.first + k + 1).join(' and ')}` : '', h = 34 + (note ? 11 : 0); if (y + h > doc.H - 44) head();
         doc.path([[L, y], [R, y]], { color: RULE, thick: .5 }).box(X.box + 3, y + 9, 13, 13, { line: '#4a4f57', thick: .9 }).box(X.box + 28, y + 9, 13, 13, { line: '#4a4f57', thick: .9 }).text(X.no + 14, y + 19, String(night.first + j.i + 1), { size: 9, color: GRAY, align: 'right' });
-        doc.text(X.item, y + 14, it.name, { size: 10, bold: true, max: 178 }).text(X.item, y + 26, [it.id, `${fmt(m.item.wt, m.item.wt % 1 ? 1 : 0)} lb a case`].filter(Boolean).join(', '), { size: 8.5, color: GRAY, max: 178 }).text(X.from, y + 19, m.from, { size: 12, max: 76 }).text(X.to, y + 19, m.to, { size: 12, bold: true, max: 78 });
+        doc.text(X.item, y + 14, it.name, { size: 10, bold: true, max: 178 }).text(X.item, y + 26, [it.id, `${U.wt(m.item.wt)} a case`].filter(Boolean).join(', '), { size: 8.5, color: GRAY, max: 178 }).text(X.from, y + 19, m.from, { size: 12, max: 76 }).text(X.to, y + 19, m.to, { size: 12, bold: true, max: 78 });
         if (m.there) { const t = printed(m.there); doc.text(X.there, y + 14, t.name, { size: 9, max: R - X.there }).text(X.there, y + 26, `goes to ${m.back}`, { size: 9, bold: true, max: R - X.there }); } else doc.text(X.there, y + 19, m.second ? 'Empty. A second slot for it' : 'Empty', { size: 9, color: GRAY });
         if (note) doc.text(X.item, y + 38, note, { size: 8.5, bold: true, color: '#a33b12' }); y += h;
       }

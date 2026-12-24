@@ -116,3 +116,4 @@ body.story { overflow: hidden; } body.story .live { position: fixed; inset: 0; z
 @media (max-width: 700px) { .decide th, .decide td { padding: 7px 5px; } .decide td.name .tag { margin: 3px 0 2px; } }
 .proof { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--line); } .proof + .decide { margin-top: 0; padding-top: 0; border-top: 0; } .proof h2 span { color: #7fdc9f; } .proof h2 .half { color: #ffc36b; } .proof h2 .bad { color: #ff8f7a; }
 .nightacts { white-space: nowrap; } .nightacts .link { margin-left: 8px; }
+.shown { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-bottom: 10px; } .shown + .hint { margin: -4px 0 10px; }
