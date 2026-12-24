@@ -59,7 +59,7 @@ The optimizer tries single moves and swaps and always takes the one that saves t
 ### Good to know
 
 - Matching the page to your crew's real pace adds the missing seconds to every line on both plans, so it does not make the savings bigger.
-- The 3D view opens first on computers with a graphics card. On slower ones the page starts in 2D, and 3D is one click away.
+- The 3D view opens first on computers with a graphics card. On others the page starts in 2D, and 3D is one click away. Where the page measures that 3D runs slowly, it lowers the sharpness while things move, and a paused picture is always sharp. Where it runs well, nothing is left out.
 - The sample distributor is made up. Its time standards and costs are planning assumptions you can change, not quotes.
 - Rack prices per bay and refill times are planning assumptions too. You can change them under Rules and costs.
 - With your own data, the crew and the number of orders picked together start as guesses from your volumes. Set what you really use under Crew and demand.
@@ -78,7 +78,7 @@ node build.js    # writes index.html and the template
 npm test         # Node 20 or newer, no packages to install
 ```
 
-The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that the day-by-day savings add up to the total, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan.
+The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that only a slow computer gets a lighter 3D picture, that the day-by-day savings add up to the total, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan.
 
 | File | What it holds |
 |---|---|
