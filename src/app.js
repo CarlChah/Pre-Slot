@@ -11,6 +11,7 @@ const S = { data: null, sample: 'distributor', size: null, start: 'today', build
   show: 'both', dim: '2d', color: 'speed', tab: 'decide', t: 600, speed: 60, playing: true, plan: null, look: null, B: null, item: null, hover: null, placing: null, q: '', fam: '', base: null, added: [], next: null, done: [], proof: null };
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) S.playing = false;
 if (innerWidth < 700) S.show = 'plan';
+try { U.use(JSON.parse(localStorage.getItem('pre-slot-shown')) || {}); } catch (e) { /* the normal money and measures */ }
 
 /* ---------- worker ---------- */
 function helper() {
@@ -200,7 +201,7 @@ const POPS = {
 };
 // The reader's own money and measures. Only what is shown changes: the plan and every amount stay the same.
 const shownIn = () => `<div class="shown"><label class="field">Money in <select id="cur">${Object.entries(U.MONEY).map(([k, [, , n]]) => `<option value="${k}" ${k === U.cur ? 'selected' : ''}>${n}</option>`).join('')}</select></label><div class="seg" id="measures" role="group" aria-label="Lengths and weights"><button data-m="" aria-pressed="${!U.metric}">ft, lb</button><button data-m="1" aria-pressed="${U.metric}">m, kg</button></div></div>${U.home ? '' : `<p class="hint">The planning numbers are from the U.S., converted at the <a href="${U.SOURCE}" target="_blank" rel="noopener">average rate of ${U.MONTH}</a>. Put in what you really pay.</p>`}`;
-function showIn(to) { U.use({ cur: U.cur, metric: U.metric, ...to }); drawSetup(); if (open) { const y = $('#pop').scrollTop; drawPop(); $('#pop').scrollTop = y; } if (S.look && S.plan) drawAll(); }
+function showIn(to) { U.use({ cur: U.cur, metric: U.metric, ...to }); try { localStorage.setItem('pre-slot-shown', JSON.stringify({ cur: U.cur, metric: U.metric })); } catch (e) { /* not kept, then */ } drawSetup(); if (open) { const y = $('#pop').scrollTop; drawPop(); $('#pop').scrollTop = y; } if (S.look && S.plan) drawAll(); }
 // The season on the sliders, by name when it is one of the sample's.
 function season() { const g = Object.entries(S.growth).filter(x => x[1]), hit = SAMPLE.COMPANIES[S.sample || 'distributor'].seasons.find(([, v, f]) => v === S.volume && g.length === Object.keys(f).length && g.every(([k, x]) => f[k] === x)); return hit && (S.sample || hit[0] === 'Normal') ? hit[0] : 'Demand changed'; }
 // The kind of rack, aisle by aisle. The new plan uses it; from today's slots, today keeps what it has.

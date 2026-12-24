@@ -1,5 +1,7 @@
 # Pre-Slot
 
+[![Tests](https://github.com/CarlChah/Pre-Slot/actions/workflows/test.yml/badge.svg)](https://github.com/CarlChah/Pre-Slot/actions/workflows/test.yml)
+
 **[Open the live tool](https://carlchah.github.io/Pre-Slot/)**
 
 **Built for a warehouse whose pickers spend their shift walking, because the products no longer sit where today's orders need them.** Pre-Slot shows the manager which products to move first, tonight, what every move is worth, and when the work has paid for itself. For a building that has not opened yet, it says which size and which racks cost least, and where everything goes.
@@ -148,9 +150,10 @@ Open `index.html`. To change the tool, edit `src/` and rebuild:
 ```bash
 node build.js    # writes index.html and the template
 npm test         # Node 20 or newer, no packages to install
+npm run test:browser   # needs the playwright package
 ```
 
-The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that only a slow computer gets a lighter 3D picture, that the day-by-day savings add up to the total, that the money in the brief adds up and its PDF opens in any reader, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan. The page was also checked with axe-core on desktop and phone, in every tab and menu: nothing against WCAG 2.1 A or AA was found.
+The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that only a slow computer gets a lighter 3D picture, that the day-by-day savings add up to the total, that the money in the brief adds up and its PDF opens in any reader, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan. On every change GitHub also opens the page in the engines of Chrome, Firefox and Safari and walks through it: every tab, 3D, the downloads, a file of one's own, saved work and a phone. The page was also checked with axe-core on desktop and phone, in every tab and menu: nothing against WCAG 2.1 A or AA was found.
 
 <details><summary><b>What is in each file</b></summary>
 
