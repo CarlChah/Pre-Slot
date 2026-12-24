@@ -21,6 +21,7 @@ It works from real orders, runs the day on today's slots and on better ones, sid
 | What does it take, and when is it paid back? | Hours of work and money, once. A line shows how far ahead or behind you are on every working day of the first year |
 | What could go wrong? | What is left of the savings if sales change or our times are off, and what to do about it |
 | What happens next? | The steps, from the first night to the next season |
+| Did it work? | The orders since, on the old slots and on the new ones: what the moves really saved, next to what was promised |
 | Not open yet: what should we build? | Racks, rent and labor of each building over five years, and the one that costs least with room for new items |
 
 ![The decision tab: the ways forward with cost, savings and payback, the first year day by day, the risks and the next steps](docs/decision.jpg)
@@ -28,6 +29,8 @@ It works from real orders, runs the day on today's slots and on better ones, sid
 One button turns this into a [one-page PDF brief](docs/sample-brief.pdf) for the person who signs off. If new racks do not pay for themselves, the page says so and recommends the moves alone.
 
 The sample distributor is made up: 7 pickers, 1,200 items. There, doing nothing costs about $71 a working day. Moving 27 products tonight takes 2 people under 4 hours and wins back 30% of that. All 373 moves worth making cost about $2,500 once and save about $18,000 a year.
+
+![Did it work: the hours the moves saved on each of the five days since, against what was promised](docs/proof.jpg)
 
 If the same distributor were moving into a new building, the page would find one with 7 aisles instead of 11 that costs about $720,000 less over five years, most of it rent, and leaves 8% of its slots empty for new items.
 
@@ -37,6 +40,7 @@ If the same distributor were moving into a new building, the page would find one
 
 - **Re-slot a running warehouse.** Get a ranked move list. A slider shows what the first 10, 50 or 300 moves would save, what they cost and when they pay back. The list is cut into nights for the people and hours you have.
 - **Take tonight's moves to the floor.** Print a [move sheet](docs/sample-move-sheet.pdf) for each person: what to take, from where, where it goes, what happens to whatever is there now, and boxes to tick. The moves are shared out so that nobody waits long for a slot somebody else has to clear. The next day, mark the night as done and the plan carries on from there. The Excel file has the same changes as a list for your warehouse system.
+- **Prove that it worked, and stay slotted.** After a week, drop in the orders since. The page picks them on the slots from before the first night and on the slots of now, day by day, and says whether the moves saved what they promised. The new orders then replace the oldest ones, so the next moves follow what sells now.
 - **Pre-slot an empty one.** Place every item from scratch and compare the result with the usual ABC plan, where fast movers simply go nearest packing. One button looks for the building that costs least: it adds and takes away aisles, bays and levels, plans every one of them for your orders, and adds up racks, rent and labor over five years. The put-away list prints aisle by aisle.
 - **See where to store every item.** A searchable list gives each SKU its rack, aisle, bay, level and slot, with the reasons from your orders: how fast it sells, how heavy it is, what it is ordered with, and what the next best slot in every other kind of rack would cost. Download the whole list as Excel.
 - **Place an item before it sells.** Say what a new product will sell like and how much of that, and it gets a slot like any other.

@@ -20,6 +20,10 @@ test('every night on the list shows exactly what the plan saves by then', () => 
   const p = make({ nightMin: 480 }); let m = 0, k = 0; while (m + p.steps[k].workMin <= 480) m += p.steps[k++].workMin; const l = W.look({ n: k, manual: [] }), point = p.curve.find(c => c.n === k); assert.ok(point, 'the first night is on the curve'); assert.ok(Math.abs(point.saved - (l.today.total - l.plan.total)) < 1e-6); assert.ok(Math.abs(point.hours * 60 - m) < 1e-6);
   assert.ok(p.curve.every((c, i) => !i || c.n > p.curve[i - 1].n)); assert.ok(W.nights({ nightMin: 60 }).points.length > p.steps.length / 10);
 });
+test('a box that moves on the moment it lands leaves its slot empty', () => {
+  const plan = { slots: [0, 1, 2, 3], base: [0, 1, -1, -1], from: [0, 1, -1, -1], out: [], changed: false, free: false, perItem: [[2, 2], [1, 1]], steps: [{ item: 0, from: 0, to: 2, swap: -1 }, { item: 0, from: 2, to: 3, swap: -1 }, { item: 1, from: 1, to: 0, swap: -1 }] }, s = FILM.script({ plan, at: [3, 0, -1, -1], n: 3, items: 2, seconds: 1, fly: 1 }), p = FILM.player(s);
+  p.go(s.end + 1); assert.deepEqual([...p.who], [1, -1, -1, 0]);
+});
 test('also with other racks, and without second slots', () => {
   const p = make({ racks: { 2: 'lane', 3: 'deck' } }); assert.ok(p.out.length > 0); plays(p, p.steps.length); const r = make({ rules: { ...E.RULES, secondSlots: false } }); plays(r, r.steps.length);
 });

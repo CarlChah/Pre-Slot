@@ -17,7 +17,7 @@ const SAMPLE = (() => {
   const SIZES = ['small', 'medium', 'large', 'value pack', '6 pack', '12 pack', 'refill', 'original', 'unscented', 'lemon', 'mint', 'classic', 'family size'];
   const DAYS = 15, ORDERS = 640;
 
-  function build(buildingSettings = E.BUILDING, seed = 20) {
+  function make(buildingSettings = E.BUILDING, seed = 20) {
     const rnd = E.random(seed), pick = a => a[Math.floor(rnd() * a.length)], normal = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.2832 * rnd());
     const items = [], pull = [], pullThen = []; let id = 10010;
     FAMILIES.forEach(([family, count, demand, size, density, fragile, bulky, names], f) => {
@@ -37,28 +37,35 @@ const SAMPLE = (() => {
     });
     // Items that are bought together: small sets, mostly inside a family.
     const sets = []; for (let k = 0; k < 150; k++) { const a = Math.floor(rnd() * items.length), same = items.map((x, i) => i).filter(i => items[i].family === items[a].family), set = new Set([a]); while (set.size < 4) set.add(rnd() < .75 ? pick(same) : Math.floor(rnd() * items.length)); sets.push([...set]); }
-    const drawer = weights => { const cum = []; let t = 0; for (const x of weights) cum.push(t += x); return () => { const r = rnd() * t; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = lo + hi >> 1; if (cum[m] < r) lo = m + 1; else hi = m; } return lo; }; };
+    const drawer = (weights, rnd2 = rnd) => { const cum = []; let t = 0; for (const x of weights) cum.push(t += x); return () => { const r = rnd2() * t; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = lo + hi >> 1; if (cum[m] < r) lo = m + 1; else hi = m; } return lo; }; };
     const draw = drawer(pull), drawSet = drawer(sets.map(s => Math.sqrt(s.reduce((a, i) => a + pull[i], 0))));
     const qty = i => 1 + Math.floor(-Math.log(1 - rnd()) * (items[i].perPallet < 40 ? 1.3 : .8));
-    const orders = []; let no = 500100; const start = Date.UTC(2026, 10, 30);
-    for (let d = 0, day = 0; d < DAYS; day++) {
-      const date = new Date(start + day * 864e5), wd = date.getUTCDay(); if (wd === 0 || wd === 6) continue; d++;
+    const orders = [], START = Date.UTC(2026, 10, 30); let no = 500100;
+    const days = (out, from, count, rnd, draw) => { for (let d = 0, day = 0; d < count; day++) {
+      const date = new Date(from + day * 864e5), wd = date.getUTCDay(); if (wd === 0 || wd === 6 || /-(12-25|01-01)$/.test(date.toISOString().slice(0, 10))) continue; d++;
       const n = Math.round(ORDERS * [0, 1.12, .97, .95, 1, 1.05][wd] * (.96 + rnd() * .08));
       for (let k = 0; k < n; k++) {
         const lines = new Map(), want = 1 + Math.floor(-Math.log(1 - rnd()) * 5.6);
         if (want > 2 && rnd() < .6) for (const i of sets[drawSet()]) if (rnd() < .8) lines.set(i, qty(i));
         for (let g = 0; lines.size < want && g < 60; g++) { const i = draw(); if (!lines.has(i)) lines.set(i, qty(i)); }
-        orders.push({ id: String(no++), day: date.toISOString().slice(0, 10), lines: [...lines] });
+        out.push({ id: String(no++), day: date.toISOString().slice(0, 10), lines: [...lines] });
       }
-    }
+    } return out; };
+    days(orders, START, DAYS, rnd, draw);
     // Where things are today: slotted by the sales of six months ago, with some items put wherever there was room.
     const slots = E.slotsFromSettings(buildingSettings), B = E.building(slots, buildingSettings.depot), P = E.problem(B, items, orders, E.RULES);
     const old = pullThen.map(v => v * (rnd() < .2 ? .02 + rnd() * .3 : 1)), scale = P.totalLines / old.reduce((a, b) => a + b, 0), at = E.fill(P, 'today', Float64Array.from(old, v => v * scale));
     items.forEach((it, s) => { it.slot = at[s] >= 0 ? slots[at[s]].id : ''; it.slot2 = ''; });
-    return { name: 'Sample distributor', items, orders, slots: null };
+    // The next week after a day, with sales that have moved on a little more every week.
+    const later = last => {
+      const from = Date.parse(last) + 864e5, weeks = Math.max(1, Math.round((from - START) / (7 * 864e5)) - DAYS / 5 + 1), r2 = E.random(900 + weeks), now = [...pull], turn = E.random(77); for (let k = 0; k < weeks; k++) for (let i = 0; i < now.length; i++) now[i] *= Math.exp((turn() + turn() + turn() - 1.5) * .5);
+      no = 600000 + weeks * 10000; return days([], from, 5, r2, drawer(now, r2));
+    };
+    return { data: { name: 'Sample distributor', items, orders, slots: null }, later };
   }
+  const build = (building, seed) => make(building, seed).data, later = data => make().later(data.orders.reduce((a, o) => o.day > a ? o.day : a, ''));
   // What a season does to this distributor: order volume in percent, and the change in demand by family in percent.
   const SEASONS = [['Normal', 100, {}], ['Summer', 120, { Beverages: 60, Snacks: 20, Baking: -40 }], ['Back to school', 110, { Snacks: 60, 'Personal care': 20, 'Paper goods': 20 }], ['Holidays', 140, { Baking: 90, Household: 50, Beverages: 20, 'Paper goods': 30 }]];
-  return { build, DAYS, SEASONS };
+  return { build, later, DAYS, SEASONS };
 })();
 if (typeof module !== 'undefined') module.exports = SAMPLE;
