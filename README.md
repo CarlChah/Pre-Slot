@@ -6,6 +6,8 @@
 
 It works from real orders, runs the day on today's slots and on better ones, side by side, and ends in a one-page brief the manager can take to the boss. Everything runs in the browser.
 
+Why it pays: picking is often put at [55% of what a warehouse costs to run](https://pure.eur.nl/ws/portalfiles/portal/46713708/DesignandControl_2007.pdf), and walking at [55% of the picking](https://www2.isye.gatech.edu/~spyros/courses/IE6202/Fall-2002/Bartholdi-Hackman.pdf). A slotting system is usually a project of its own: the consultancy MWPVL put a typical one at [$75,000 to $100,000 and four to six months to start](https://mwpvl.com/MWPVL_International_-_Options_to_Improve_Productivity_at_Your_Piece_Pick_Distribution_Center.pdf) in 2016. This page gives a first answer from an order export the same day.
+
 ![The story the page plays: what today's floor loses every working day, a ride along behind a picker, tonight's moves and the nights after while the savings count up, both plans racing through the same day, and the result](docs/preview.webp)
 
 ![Two floor plans of the same warehouse with pickers working the same orders, and the savings below](docs/screenshot.jpg)
@@ -53,7 +55,7 @@ If the distributor were moving into a new building, the page would find one with
 - **Change the racks.** Pick aisles and give them pallet rack, double-deep, pallet flow, case rack, carton flow, shelving or bins. Today keeps its racks and the new plan gets yours, so you see what the change is worth, what the racks cost and when they pay back. What the racks add is also shown apart from the moves, because good moves alone can make any rack look worth its money. Or let the page look for the change that saves most.
 - **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down before your eyes, and trucks refill them. In 3D you can ride along behind a picker, and a heat map shows where the footsteps go.
 - **Play the story.** One button turns the plan on the page into a one-minute film for a meeting: what today's floor loses every working day, a ride along with a picker, tonight's moves and then the rest while the savings count up, both plans racing through the same day, and the result with the way to the decision. It is made from the plan itself, so it works with your own data. Space pauses it and the arrow keys change the scene.
-- **Ask how sure it is.** See the hours saved on every single day, with the days the plan had never seen in another color. Then see what is left of the savings if walking or refilling is faster than assumed, or if many items change places in the sales ranking. Put in the lines an hour your crew really picks, and the model matches it.
+- **Ask how sure it is.** See the hours saved on every single day, with the days the plan had never seen in another color. Then see what is left of the savings if walking or refilling is faster than assumed, or if many items change places in the sales ranking. Its numbers stand next to published ones. Put in the lines an hour your crew really picks, and the model matches it.
 - **Choose the building, crew, goal and rules.** Aisles, bays, levels and slots of every rack; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; product families kept together, for orders that go straight to a store shelf; hazmat kept in its zone; time standards and wages.
 - **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs.
 - **Learn it in a few minutes.** "Show me around" is a hands-on walk through the page. Each of the eleven stops points at one control, says what it is for and lets you try it, up to loading your own files.
@@ -89,6 +91,16 @@ Orders are grouped into the trips a picker walks. A plan is judged by the second
 The optimizer tries single moves and swaps and always takes the one that saves the most after paying for the move. Every candidate is measured on the actual trips it changes, so items that are ordered together end up near each other without a separate rule. The walk is judged partly on what a slot adds to an ordinary trip, so the plan does not lean too hard on the trips it happened to see. A fast seller can also take a second slot beside its first when the saved refills are worth it. An empty building starts from an ABC plan and is then improved by a longer search, and one click gives it another minute. Size, weight, zone and lift-height limits are never broken.
 
 **Results are checked on days the plan has not seen.** The last few days of orders are held back and the savings on the page come from those days, not from the days used to make the plan.
+
+### Is it realistic?
+
+The page puts its own numbers next to published ones, for the made-up companies and for your data, under How sure is this?
+
+| | Distributor | Online shop | Grocer | Published |
+|---|---|---|---|---|
+| Lines a picker does an hour, today | 113 | 101 | 94 | [50 to 190](https://www.mwpvl.com/html/order_pick_technologies.html) with a handheld scanner, [75 to 110](https://mwpvl.com/MWPVL_International_-_Options_to_Improve_Productivity_at_Your_Piece_Pick_Distribution_Center.pdf) from a cart |
+| Picking time spent walking, today | 50% | 56% | 56% | [55%](https://www2.isye.gatech.edu/~spyros/courses/IE6202/Fall-2002/Bartholdi-Hackman.pdf) |
+| Walking saved by better slots | 10% | 22% | 11% | [8%](https://cris.unibo.it/bitstream/11585/740559/5/PP%20Warehousing%20process%20performance.pdf), [up to 15%](https://link.springer.com/content/pdf/10.1007/s10696-021-09423-w.pdf) and [24%](https://ctl.mit.edu/publications/minimizing-picker-travel-distance-through-inventory-slotting-optimization) in three studies of real warehouses |
 
 ### Good to know
 
