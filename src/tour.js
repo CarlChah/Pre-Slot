@@ -1,6 +1,6 @@
 /* "Show me around": a hands-on walk through the page. Every stop points at one control, says what it is for and asks for
    one small try. It works with whatever plan is on the page, also with people's own data. */
-let stopNo = -1, mark = {}, queued = null, hello = false, timer = 0;
+let stopNo = -1, mark = {}, queued = null, hello = false, timer = 0, home = '2d';
 const live = () => stopNo >= 0 || hello, wide = () => innerWidth >= 700, ring = document.createElement('div'); ring.className = 'ring'; ring.hidden = true; document.body.append(ring);
 const STOPS = [
   { at: '#stage', mid: true, go() { setShow(wide() ? 'both' : 'plan'); setDim('2d'); setColor('speed'); setSpeed(60); play(600); },
@@ -15,9 +15,9 @@ const STOPS = [
     task: () => `${wide() ? 'Click' : 'Tap'} one or two aisles, then a kind of rack.`, did: () => JSON.stringify(S.racks) !== mark.racks },
   { at: '#setup', go() { mark.set = JSON.stringify([S.goal, S.rules, S.building, S.start, S.growth, S.volume]); }, text: () => ['Make it your operation', 'Building, goal, crew, demand, rules and costs are all here. After every change the plan is worked out again, in a few seconds.'],
     task: () => 'Open Goal and pick another one, or change the crew.', did: () => JSON.stringify([S.goal, S.rules, S.building, S.start, S.growth, S.volume]) !== mark.set },
-  { at: '#stage', mid: true, go() { setColor('speed'); setSpeed(60); setDim('3d'); setCam('ride'); play(5400); }, text: () => ['Walk the aisles', `You are behind ${S.show === 'both' ? 'one picker on each plan' : 'one picker'}. They walk, reach, and wait for each other while trucks refill the slots. For a meeting, the button at the end of the time bar fills the screen.`],
+  { at: '#stage', mid: true, go() { setColor('speed'); setSpeed(60); setDim('3d'); setCam('ride'); play(5400); }, text: () => ['Walk the aisles', `You are behind ${S.show === 'both' ? 'one picker on each plan' : 'one picker'}. They walk, reach, and wait for each other while trucks refill the slots. For a meeting, Play the story at the top shows it all in about a minute.`],
     task: () => 'Try the Aisle, Corner and Above cameras.', did: () => S.cam !== 'ride' || S.dim !== '3d' },
-  { at: '.panel', go() { unride(); setDim('2d'); setColor('speed'); setSpeed(60); setTab('busy'); }, text: () => ['Test it on a busy day', 'This runs busier and busier days on both plans. It finds the most orders the crew can finish in a shift, and the people a peak needs. The other tabs show labor, reach, refills and traffic.'] },
+  { at: '.panel', go() { unride(); setDim('2d'); setColor('speed'); setSpeed(60); setTab('busy'); }, text: () => ['Test it on a busy day', 'This runs busier and busier days on both plans. It finds the most orders the crew can finish in a shift, and the people a peak needs. The other tabs show labor, reach, refills and traffic, and how sure the savings are.'] },
   { at: '#openUpload', inside: '#needs:not([hidden]) .needs', then: '#drop', go() { openUpload(); }, text: () => ['Use your own data', 'An order history is enough to start. An item list with sizes and current slots makes it exact. Drop the files as your system exports them, check how the columns were read, and press Use this data. Nothing leaves your browser.'],
     task: () => 'Add a file, or get the template to see an example.', did: () => !!up && up.files.length > 0 || !S.sample },
   { at: '#savePlan', go() { if ($('#upload').open) $('#upload').close(); setTab('store'); scrollTo({ top: 0, behavior: 'smooth' }); }, text: () => ['Take it to the floor', 'Download the plan gives you an Excel file with where to store every item, the moves night by night, and the racks that change. Compare plans, the last tab, keeps several setups side by side, and Save my work, under Your data, keeps everything for next time.'] },
@@ -31,8 +31,8 @@ function settle() {
 function follow() { if (!live()) return; settle(); const s = STOPS[stopNo], t = $('#tour .try'); if (s && s.did && t && !t.classList.contains('done') && S.look && s.did()) t.classList.add('done'); }
 function drawTour() {
   if (queued != null && S.look && !busy) { const i = queued; queued = null; return goTo(i); }
-  const el = $('#tour'); el.hidden = !live(); document.body.classList.toggle('touring', stopNo >= 0); clearInterval(timer); if (!live()) { ring.hidden = true; settle(); return; } if (!S.look && queued == null) return; timer = setInterval(follow, 150); const had = el.contains(document.activeElement);
-  if (hello) { el.innerHTML = `<button class="x" data-t="end" aria-label="Close">×</button><h2>Where should every item go?</h2><p>This made-up distributor has ${plural(S.data.items.length, 'item')}. The left side runs the day with today's slots, the right side with a better plan. Look around for two minutes, or load your own files.</p><div><button class="btn small primary" data-t="start">Show me around</button><button class="btn small" data-t="upload">Use my data</button><button class="btn small" data-t="end">Just look</button></div>`; return settle(); }
+  const el = $('#tour'); el.hidden = !live() || hello && !S.look; document.body.classList.toggle('touring', stopNo >= 0); clearInterval(timer); if (!live()) { ring.hidden = true; settle(); return; } if (!S.look && queued == null) return; timer = setInterval(follow, 150); const had = el.contains(document.activeElement);
+  if (hello) { el.innerHTML = `<button class="x" data-t="end" aria-label="Close">×</button><h2>Where should every item go?</h2><p>This made-up distributor has ${plural(S.data.items.length, 'item')}. The left side runs the day with today's slots, the right side with a better plan. The story takes a minute.</p><div><button class="btn small primary" data-t="story">Play the story</button><button class="btn small" data-t="start">Show me around</button><button class="btn small" data-t="upload">Use my data</button><button class="btn small" data-t="end">Just look</button></div>`; return settle(); }
   const s = STOPS[stopNo], last = stopNo === STOPS.length - 1, waits = queued != null, [h, p] = waits ? ['One moment', 'The plan is being worked out with your change.'] : s.text(), task = !waits && s.task ? s.task() : '', did = task && s.did();
   el.innerHTML = `<button class="x" data-t="end" aria-label="Close the tour">×</button><h2>${h}</h2><p>${p}</p>${task ? `<p class="try ${did ? 'done' : ''}"><i></i><span>${task}</span></p>` : ''}<div><span>${stopNo + 1} of ${STOPS.length}</span>${stopNo ? '<button class="btn small" data-t="back">Back</button>' : ''}<button class="btn small primary" data-t="${last ? 'end' : 'next'}" ${waits ? 'disabled' : ''}>${last ? 'Done' : 'Next'}</button></div>`; if (had) { const b = el.querySelector('.primary'); if (b) b.focus({ preventScroll: true }); } settle();
 }
@@ -43,12 +43,12 @@ function goTo(i) {
 }
 function endTour() {
   const toured = stopNo >= 0; stopNo = -1; queued = null; hello = false; if ($('#upload').open) $('#upload').close(); drawTour(); try { localStorage.setItem('pre-slot-seen', '1'); } catch (e) { /* private window */ } if (!toured) return;
-  unride(); setDim('2d'); setColor('speed'); setSpeed(60); if (S.plan && !S.plan.free && S.look && S.n !== S.plan.steps.length) { S.n = S.plan.steps.length; refresh(); } $('#openTour').focus({ preventScroll: true });
+  unride(); setDim(home); setColor('speed'); setSpeed(60); if (S.plan && !S.plan.free && S.look && S.n !== S.plan.steps.length) { S.n = S.plan.steps.length; refresh(); } $('#openTour').focus({ preventScroll: true });
 }
-function startTour() { hello = false; goTo(0); const b = $('#tour .primary'); if (b) b.focus({ preventScroll: true }); }
+function startTour() { hello = false; home = S.dim; goTo(0); const b = $('#tour .primary'); if (b) b.focus({ preventScroll: true }); }
 function welcome() { let seen = false; try { seen = !!localStorage.getItem('pre-slot-seen'); } catch (e) { /* private window */ } if (!seen) { hello = true; drawTour(); } }
 $('#openTour').addEventListener('click', startTour);
-$('#tour').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t; if (t === 'end') endTour(); else if (t === 'start') startTour(); else if (t === 'upload') { endTour(); openUpload(); } else goTo(stopNo + (t === 'next' ? 1 : -1)); });
+$('#tour').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t; if (t === 'end') endTour(); else if (t === 'start') startTour(); else if (t === 'story') startStory(); else if (t === 'upload') { endTour(); openUpload(); } else goTo(stopNo + (t === 'next' ? 1 : -1)); });
 document.addEventListener('pointerdown', e => { if (hello && !e.target.closest('#tour')) endTour(); });   // using the page is an answer too
 document.addEventListener('keydown', e => { if (stopNo < 0 || e.altKey || e.ctrlKey || e.metaKey || /INPUT|SELECT|TEXTAREA|CANVAS/.test(e.target.tagName) || e.target.closest('[role=tablist]')) return; if (e.key === 'ArrowRight' && queued == null) goTo(Math.min(STOPS.length - 1, stopNo + 1)); if (e.key === 'ArrowLeft' && stopNo > 0) goTo(stopNo - 1); });
 addEventListener('scroll', () => { if (live()) settle(); }, { passive: true }); $('#upload').addEventListener('scroll', () => { if (live()) settle(); }, { passive: true }); $('#upload').addEventListener('close', () => { if (live()) settle(); });

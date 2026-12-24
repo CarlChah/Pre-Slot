@@ -6,10 +6,10 @@ const VIEW3D = (() => {
   function create(canvas) {
     const T = THREE, gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.outputColorSpace = T.SRGBColorSpace; gl.setScissorTest(true);
     const cam = new T.PerspectiveCamera(36, 1, .5, 1500), ride = new T.PerspectiveCamera(58, 1, .5, 900), orbit = new T.OrbitControls(cam, canvas); orbit.enableDamping = true; orbit.dampingFactor = .12; orbit.maxPolarAngle = 1.45; orbit.minDistance = 25; orbit.maxDistance = 600;
-    let pair = null, B = null, W = 0, H = 0, worlds = [], lastKey = '', mode = 'corner', lastDraw = 0, lone = false, moved = false; const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), C = new T.Color(), ray = new T.Raycaster(), UP = new T.Vector3(0, 1, 0);
+    let pair = null, B = null, W = 0, H = 0, worlds = [], lastKey = '', mode = 'corner', lastDraw = 0, lone = false, moved = false, sharp = Math.min(2, window.devicePixelRatio || 1), slow = 0, seenFrames = 0, tired = false, lead = null; const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), C = new T.Color(), ray = new T.Raycaster(), UP = new T.Vector3(0, 1, 0);
     const lambert = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), box = new T.BoxGeometry(1, 1, 1), ball = new T.SphereGeometry(1, 14, 10), drum = new T.CylinderGeometry(1, 1, 1, 14), disc = new T.CircleGeometry(1, 20), shared = new Set([box, ball, drum, disc]);
     orbit.addEventListener('start', () => { moved = true; });
-    function resize() { const r = canvas.getBoundingClientRect(), was = W / H; W = r.width; H = r.height; gl.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); gl.setSize(W, H, false); if (B && H && !moved && Math.abs(W / H - was) > .02 && (mode === 'corner' || mode === 'top')) view(mode); }   // frames the building again unless someone turned the camera
+    function resize() { const r = canvas.getBoundingClientRect(), was = W / H; W = r.width; H = r.height; gl.setPixelRatio(sharp); gl.setSize(W, H, false); if (B && H && !moved && !(Math.abs(W / H - was) <= .02) && (mode === 'corner' || mode === 'top')) view(mode); }   // frames the building again unless someone turned the camera
     function sign(text, w = 128, h = 128, size = 84) {   // painted text, for aisle signs and floor names
       const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#1d3f73'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#fff'; g.font = `600 ${size}px "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 5); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
     }
@@ -30,9 +30,12 @@ const VIEW3D = (() => {
     }
     // Stock runs down as it is picked: whole layers of a pallet, and the height of what is left on a shelf. Lanes and deep racks
     // hold several boxes, one behind the other, and lose them from the back because the goods roll to the front.
+    function clearOut(goods, z) { for (let k = 0; k < z.n; k++) goods.setMatrixAt(z.first + k, M.makeScale(0, 0, 0)); }
     function fillTo(goods, z, f) {
       const n = z.n; for (let k = 0; k < n; k++) { const left = n > 1 ? f * n - k : f, on = k === 0 || left > .02, w = z.w / n, tall = Math.max(n > 1 && k ? .34 : .12, Math.ceil(Math.min(1, left) * 6) / 6) * z.h; goods.setMatrixAt(z.first + k, on ? M.compose(P.set(z.x + z.out * (k - (n - 1) / 2) * w, z.y + tall / 2, z.z), Q.identity(), S.set(w - (n > 1 ? .25 : 0), tall, z.d)) : M.makeScale(0, 0, 0)); }
     }
+    // Where the goods of slot l stand, in scene units. F is the footprint of the building.
+    function cell(B, F, l) { const q = B.slots[l], a = B.aisles[B.aisle[l]], x = a.x + (q.side ? 1 : -1) * (a.width / 2 + a.depth / 2); return { x: x - B.width / 2, y: q.base / 12 + .1, z: B.length / 2 - (F[l * 4 + 1] + F[l * 4 + 3] / 2), w: a.depth - .5, h: TYPE_HIGH[q.type], d: F[l * 4 + 3] - (q.type === 'bins' ? .2 : .45), out: q.side ? 1 : -1, n: ROWS[q.type] }; }
     function world(B) {
       const zOf = y => B.length / 2 - y, xOf = x => x - B.width / 2;
       const s = new T.Scene(); s.background = new T.Color('#0e0f11'); s.fog = new T.Fog('#0e0f11', 340, 900); s.add(new T.HemisphereLight('#ffffff', '#555a62', 2.2)); const sun = new T.DirectionalLight('#ffffff', 1.8); sun.position.set(-90, 160, 110); s.add(sun);
@@ -66,31 +69,56 @@ const VIEW3D = (() => {
       const line = new T.Group(), x0 = xOf(B.aisles[0].x) - 6, x1 = xOf(B.aisles[B.aisles.length - 1].x) + 6; mesh(line, box, lambert('#59616b'), (x0 + x1) / 2, 2.4, zOf(-9.8), x1 - x0, .3, 2.2); for (const e of [-1, 1]) mesh(line, box, lambert('#d9702a'), (x0 + x1) / 2, 2.6, zOf(-9.8) + e * 1.15, x1 - x0, .35, .12); for (let x = x0 + 2; x < x1; x += 9) mesh(line, box, lambert('#444b54'), x, 1.2, zOf(-9.8), .3, 2.4, 1.9); s.add(line);
       const totes = new T.InstancedMesh(box, lambert('#3f7fd0'), 300); totes.frustumCulled = false; totes.count = 0; line.add(totes);
       const goods = new T.InstancedMesh(box, new T.MeshLambertMaterial({ map: cartons() }), B.slots.reduce((a, q) => a + ROWS[q.type], 0)), size = [], slotOf = []; goods.frustumCulled = false; let first = 0; const F = VIEW2D.footprint(B);
-      B.slots.forEach((q, l) => { const a = B.aisles[B.aisle[l]], hi = TYPE_HIGH[q.type], x = a.x + (q.side ? 1 : -1) * (a.width / 2 + a.depth / 2); const n = ROWS[q.type]; size[l] = { x: xOf(x), y: q.base / 12 + .1, z: zOf(F[l * 4 + 1] + F[l * 4 + 3] / 2), w: a.depth - .5, h: hi, d: F[l * 4 + 3] - (q.type === 'bins' ? .2 : .45), out: q.side ? 1 : -1, n, first }; for (let k = 0; k < n; k++) { slotOf.push(l); goods.setColorAt(first++, C.set('#333')); } fillTo(goods, size[l], 1); }); s.add(goods);
+      B.slots.forEach((q, l) => { size[l] = { ...cell(B, F, l), first }; for (let k = 0; k < size[l].n; k++) { slotOf.push(l); goods.setColorAt(first++, C.set('#333')); } fillTo(goods, size[l], 1); }); s.add(goods);
       const glow = Array.from({ length: 14 }, () => { const m = mesh(s, box, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true }), 0, 0, 0, 1, 1, 1); m.visible = false; return m; }), mark = mesh(s, box, new T.MeshBasicMaterial({ color: '#ffffff', wireframe: true }), 0, 0, 0, 1, 1, 1); mark.visible = false;
-      return { B, xOf, zOf, s, goods, glow, mark, rmat, wmat, wall, roof, front, line, totes, floor, size, slotOf, stock: { key: '', i: 0, t: 0 }, walked: -1, people: [], trucks: [], eye: null, look: null, who: 0 };
+      return { B, xOf, zOf, s, goods, glow, mark, rmat, wmat, wall, roof, front, line, totes, floor, size, slotOf, stock: { key: '', i: 0, t: 0 }, left: new Float32Array(B.slots.length).fill(1), bare: new Uint8Array(B.slots.length), flying: null, walked: -1, people: [], trucks: [], eye: null, look: null, who: 0 };
     }
     function clear() { worlds.filter(Boolean).forEach(w => w.s.traverse(o => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } })); worlds = []; lastKey = ''; }
     const alike = (a, b) => a.slots.length === b.slots.length && a.width === b.width && a.length === b.length && a.depot.x === b.depot.x && a.aisles.every((q, i) => q.type === b.aisles[i].type);
     function setBuilding(b) { const same = pair && b.every((x, i) => alike(x, pair[i])); pair = b; B = b[0].width > b[1].width ? b[0] : b[1]; if (same) { lastKey = ''; return; } clear(); view(mode); }
-    function view(name) { moved = false;
-      mode = name; orbit.minDistance = 25; orbit.enabled = name !== 'ride'; worlds.forEach(w => { if (w) w.eye = null; }); if (name === 'ride') return; const w = W < 700 || lone ? W : W / 2, h = W < 700 && !lone ? H / 2 : H, ax = B.aisles[Math.floor(B.aisles.length / 2)].x - B.width / 2, X = B.width / 2 + 4, Z = B.length / 2; cam.aspect = w / h; cam.updateProjectionMatrix();
+    function view(name, who) { moved = false; lead = who ?? null; if (!B) { mode = name; return; }
+      mode = name; orbit.minDistance = 25; orbit.enabled = name !== 'ride' && name !== 'film'; worlds.forEach(w => { if (w) w.eye = null; }); if (name === 'ride' || name === 'film') return; const w = W < 700 || lone ? W : W / 2, h = W < 700 && !lone ? H / 2 : H, ax = B.aisles[Math.floor(B.aisles.length / 2)].x - B.width / 2, Z = B.length / 2; cam.aspect = w / h; cam.updateProjectionMatrix();
       if (name === 'aisle') { cam.position.set(ax, 15, Z + 56); orbit.target.set(ax, 5, 0); orbit.update(); return; }
-      // Step back from the middle until the whole floor is in view, and keep it centered.
-      const from = name === 'top' ? new T.Vector3(0, 1, .001) : new T.Vector3(-.42, .74, 1.02).normalize(), at = new T.Vector3(0, 0, 6), ends = [-X, X].flatMap(x => [[x, 0, Z + 26], [x, 0, -Z - 16], [x, 14, -Z - 16], [x, 12, Z + 4]]), v = new T.Vector3(); let d = 200;
-      for (let k = 0; k < 14; k++) { cam.position.copy(at).addScaledVector(from, d); cam.lookAt(at); cam.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const e of ends) { v.set(...e).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } const half = d * Math.tan(cam.fov * Math.PI / 360); at.addScaledVector(v.setFromMatrixColumn(cam.matrixWorld, 0), (x0 + x1) / 2 * half * cam.aspect); at.z -= (y0 + y1) / 2 * half / Math.max(.4, from.y); d *= Math.max((x1 - x0) / 1.9, (y1 - y0) / 1.8); }
-      cam.position.copy(at).addScaledVector(from, d); orbit.target.copy(at); orbit.update();
+      const { at, d, from } = whole(name === 'top' ? new T.Vector3(0, 1, .001) : new T.Vector3(-.42, .74, 1.02)); cam.position.copy(at).addScaledVector(from, d); orbit.target.copy(at); orbit.update();
     }
+    // How far to step back in this direction, and where to look, so that the whole floor is in view and centered.
+    function whole(from) {
+      from.normalize(); const X = B.width / 2 + 4, Z = B.length / 2, at = new T.Vector3(0, 0, 6), ends = [-X, X].flatMap(x => [[x, 0, Z + 26], [x, 0, -Z - 16], [x, 14, -Z - 16], [x, 12, Z + 4]]), v = new T.Vector3(); let d = 200;
+      for (let k = 0; k < 14; k++) { cam.position.copy(at).addScaledVector(from, d); cam.lookAt(at); cam.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const e of ends) { v.set(...e).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } const half = d * Math.tan(cam.fov * Math.PI / 360); at.addScaledVector(v.setFromMatrixColumn(cam.matrixWorld, 0), (x0 + x1) / 2 * half * cam.aspect); at.z -= (y0 + y1) / 2 * half / Math.max(.4, from.y); d *= Math.max((x1 - x0) / 1.9, (y1 - y0) / 1.8); }
+      cam.far = Math.max(1500, d * 3); orbit.maxDistance = Math.max(600, d * 1.5); cam.updateProjectionMatrix(); return { at, d, from };
+    }
+    // The story moves the camera itself: az and el are angles, zoom is a share of the distance that shows the whole floor, and
+    // lift moves the picture up.
+    let asked = null;
+    function pose(p) { asked = p; if (mode !== 'film') view('film'); }
+    function film(aspect) { if (!asked) return; cam.aspect = aspect; cam.updateProjectionMatrix(); const { az, el, zoom, lift = 0 } = asked, { at, d, from } = whole(new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))); cam.position.copy(at).addScaledVector(from, d * zoom * (aspect < .8 ? .74 : 1)); cam.lookAt(at); cam.projectionMatrix.elements[9] -= lift; }   // lift makes room for the words below; an upright phone comes closer and lets the sides go
     const near = (path, t, hint) => { const a = VIEW2D.at(path, t, hint), k = Math.min(a.i + 1, path.length / 4 - 1); a.dx = path[k * 4 + 1] - path[a.i * 4 + 1]; a.dy = path[k * 4 + 2] - path[a.i * 4 + 2]; return a; };
     const turn = (from, to, f) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return from + d * f; };
     function place(g, a, wd) { g.position.set(wd.xOf(a.x), 0, wd.zOf(a.y)); if (Math.abs(a.dx) + Math.abs(a.dy) > .01) { const h = Math.atan2(a.dx, -a.dy); g.rotation.y = g.userData.set ? turn(g.rotation.y, h, .3) : h; g.userData.set = true; } }
+    // The moves, as boxes that fly from slot to slot in a high arc, or in from the doors at the back.
+    const AIR = 900, spots = new Map(); let spotsOf = null;
+    function spot(side, l) { if (spotsOf !== pair) { spotsOf = pair; spots.clear(); } const k = side + '.' + l; let v = spots.get(k); if (!v) { const f = 'F' + side; if (!spots.has(f)) spots.set(f, VIEW2D.footprint(pair[side])); spots.set(k, v = cell(pair[side], spots.get(f), l)); } return v; }
+    function inTheAir(wd, list) {
+      if (!wd.flying) { wd.flying = new T.InstancedMesh(box, new T.MeshLambertMaterial({ map: cartons(), emissive: '#1a1a1a' }), AIR); wd.flying.frustumCulled = false; wd.flying.setColorAt(0, C.set('#fff')); wd.s.add(wd.flying); } const m = wd.flying, n = m.count = list ? Math.min(AIR, list.length) : 0; m.visible = n > 0;
+      for (let i = 0; i < n; i++) {
+        const v = list[i], b = spot(1, v.b), a = v.a ? spot(v.a[0], v.a[1]) : { x: b.x * .8, y: 3, z: -B.length / 2 - 34, w: 3, h: 3, d: 3 }, f = v.f < .5 ? 2 * v.f * v.f : 1 - (2 - 2 * v.f) ** 2 / 2, far = Math.hypot(b.x - a.x, b.z - a.z), at = k => a[k] + (b[k] - a[k]) * f, h = at('h');
+        m.setMatrixAt(i, M.compose(P.set(at('x'), at('y') + h / 2 + Math.sin(Math.PI * f) * (17 + far * .1), at('z')), Q.identity(), S.set(at('w') * 1.12, h * 1.12, at('d') * 1.12))); m.setColorAt(i, C.set(v.color));
+      }
+      if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+    }
+    // Slower computers get a less sharp picture before they get a slow one.
+    function keepUp(ms) { if (ms > 400) return; slow += (ms - slow) * .06; if (++seenFrames < 40 || slow < 38) return; if (sharp <= .7) { tired = slow > 90; return; } sharp = sharp > 1 ? 1 : .7; seenFrames = 0; slow = 0; resize(); }
     function draw(sides, t, o) {
       if (!B || !W) return; if (lone !== (sides.length === 1)) { lone = sides.length === 1; if (mode === 'corner' || mode === 'top') view(mode); } for (const s of sides) if (!worlds[s.i]) { worlds[s.i] = world(pair[s.i]); lastKey = ''; }
       const key = o.key + '|' + sides.map(s => s.key).join();
-      if (key !== lastKey) { sides.forEach(s => { const g = worlds[s.i].goods; worlds[s.i].slotOf.forEach((l, k) => g.setColorAt(k, C.set(o.color(l, s) || '#24272b'))); g.instanceColor.needsUpdate = true; }); lastKey = key; }
-      if (mode !== 'ride') orbit.update(); const stack = W < 700 && sides.length === 2, n = sides.length, w = stack ? W : W / n, h = stack ? H / 2 : H, solid = mode === 'ride' || mode === 'aisle' || cam.position.y < 34, wall = performance.now(), lag = Math.min(.5, (wall - lastDraw) / 1000), inside = mode === 'ride' || cam.position.y < 20 && Math.abs(cam.position.x) < B.width / 2 + 13, tick = performance.now() / 110;
-      cam.aspect = ride.aspect = w / h; cam.updateProjectionMatrix(); ride.updateProjectionMatrix();
-      lastDraw = wall;
+      if (key !== lastKey) { sides.forEach(s => {
+        const wd = worlds[s.i], g = wd.goods; let news = false; if (wd.full !== !!o.film) { wd.full = !!o.film; news = true; wd.bare.fill(2); }
+        wd.size.forEach((z, l) => { const c = o.color(l, s), none = c ? 0 : 1; if (c) { C.set(c); for (let k = 0; k < z.n; k++) g.setColorAt(z.first + k, C); } if (none !== wd.bare[l]) { wd.bare[l] = none; news = true; if (none) clearOut(g, z); else fillTo(g, z, wd.full ? 1 : wd.left[l]); } });
+        g.instanceColor.needsUpdate = true; if (news) { g.instanceMatrix.needsUpdate = true; g.boundingSphere = null; }
+      }); lastKey = key; }
+      if (mode !== 'ride' && mode !== 'film') orbit.update(); const stack = W < 700 && sides.length === 2, n = sides.length, w = stack ? W : W / n, h = stack ? H / 2 : H, solid = mode === 'ride' || mode === 'aisle' || cam.position.y < 34, wall = performance.now(), lag = Math.min(.5, (wall - lastDraw) / 1000), inside = mode === 'ride' || cam.position.y < 20 && Math.abs(cam.position.x) < B.width / 2 + 13, tick = performance.now() / 110;
+      cam.aspect = ride.aspect = w / h; cam.updateProjectionMatrix(); ride.updateProjectionMatrix(); if (mode === 'film') film(w / h);
+      if (lastDraw) keepUp(wall - lastDraw); lastDraw = wall;
       sides.forEach((s, i) => {
         const wd = worlds[s.i], sim = s.sim, { xOf, zOf } = wd; s.hints3 = sim.hints3 || (sim.hints3 = []); wd.roof.visible = inside; wd.front.visible = mode === 'ride'; wd.wall.material.opacity = inside ? 1 : .35; wd.wall.material.depthWrite = inside; wd.rmat.opacity = wd.wmat.opacity = solid ? 1 : .15; if (wd.rmat.depthWrite !== solid) { wd.rmat.depthWrite = wd.wmat.depthWrite = solid; }
         const spots = sim.paths.map((p, j) => {
@@ -100,16 +128,17 @@ const VIEW3D = (() => {
         sim.trucks.forEach((p, j) => { const g = wd.trucks[j] || (wd.trucks[j] = truck()); if (!g.parent) wd.s.add(g); const a = near(p, t, s.hints3[100 + j] || (s.hints3[100 + j] = {})); place(g, a, wd); g.userData.load.visible = a.state !== 3; }); wd.trucks.forEach((g, j) => { g.visible = j < sim.trucks.length; });
         wd.floor.visible = !!o.steps; if (o.steps && Math.abs(t - wd.walked) > 20 + (t > sim.end ? 1e9 : 0) || o.steps && wd.walkedKey !== s.key) { const v = VIEW2D.footsteps(wd.B, sim, t).now; for (let c = 0; c < v.length; c++) wd.floor.setColorAt(c, C.set(v[c] < .5 ? '#2a2d32' : VIEW2D.heat(v[c] / o.top))); wd.floor.instanceColor.needsUpdate = true; wd.walked = t; wd.walkedKey = s.key; }
         wd.line.visible = sim.belt.length > 0; if (wd.line.visible) { const on = VIEW2D.totes(sim, t); wd.totes.count = Math.min(300, on.length); for (let j = 0; j < wd.totes.count; j++) wd.totes.setMatrixAt(j, M.compose(P.set(xOf(on[j]), 3.2, zOf(-9.8)), Q.identity(), S.set(1.9, 1.2, 1.4))); wd.totes.instanceMatrix.needsUpdate = true; }
-        const st = wd.stock, sk = sim.stock; if (st.key !== s.key || t < st.t) { st.key = s.key; st.i = 0; } let seen = 0; while (st.i < sk.length && sk[st.i] <= t) { fillTo(wd.goods, wd.size[sk[st.i + 1]], sk[st.i + 2]); st.i += 3; seen++; } st.t = t; if (seen) { wd.goods.instanceMatrix.needsUpdate = true; wd.goods.boundingSphere = null; }
+        const st = wd.stock, sk = sim.stock; if (st.key !== s.key || t < st.t) { st.key = s.key; st.i = 0; } let seen = 0; while (st.i < sk.length && sk[st.i] <= t) { const l = sk[st.i + 1]; wd.left[l] = sk[st.i + 2]; if (!wd.bare[l] && !wd.full) { fillTo(wd.goods, wd.size[l], wd.left[l]); seen++; } st.i += 3; } st.t = t; if (seen) { wd.goods.instanceMatrix.needsUpdate = true; wd.goods.boundingSphere = null; }
+        if (o.film || wd.flying) inTheAir(wd, o.film);
         const pk = sim.picks; let lo = 0, hi = pk.length / 4, used = 0; while (lo < hi) { const m = lo + hi >> 1; if (pk[m * 4] < t) lo = m + 1; else hi = m; }
         for (let j = lo - 1; j >= 0 && pk[j * 4] > t - 40 && used < wd.glow.length; j--) { const m = wd.glow[used++]; wd.goods.getMatrixAt(wd.size[pk[j * 4 + 1]].first, M); M.decompose(m.position, Q, m.scale); m.scale.multiplyScalar(1.05); m.material.opacity = .8 * (1 - (t - pk[j * 4]) / 40); m.visible = true; } for (; used < wd.glow.length; used++) wd.glow[used].visible = false;
         const sel = o.select ? o.select(s) : []; wd.mark.visible = sel.length > 0; if (sel.length) { const z = wd.size[sel[0][0]]; wd.mark.position.set(z.x, z.y + z.h / 2, z.z); wd.mark.scale.set(z.w + .3, z.h + .3, z.d + .2); }
         let eye = cam;
         if (mode === 'ride') {   // behind one picker, turning with them; someone else takes over when they are done
-          if (spots[wd.who] === undefined || spots[wd.who].state === 3 && t > sim.end * .9) { const k = spots.findIndex(a => a.state !== 3); if (k >= 0) wd.who = k; }
+          if (lead != null) { wd.who = lead; lead = null; } if (spots[wd.who] === undefined || spots[wd.who].state === 3 && t > sim.end * .9) { const k = spots.findIndex(a => a.state !== 3); if (k >= 0) wd.who = k; }
           const g = wd.people[wd.who], r = g.rotation.y, back = P.set(g.position.x - Math.sin(r) * 13, 9.5, g.position.z - Math.cos(r) * 13), ahead = S.set(g.position.x + Math.sin(r) * 14, 3.6, g.position.z + Math.cos(r) * 14); if (!wd.eye) { wd.eye = back.clone(); wd.look = ahead.clone(); } wd.eye.lerp(back, 1 - Math.exp(-lag * 5)); wd.look.lerp(ahead, 1 - Math.exp(-lag * 7)); ride.position.copy(wd.eye); ride.lookAt(wd.look); eye = ride;
         }
-        const x = stack ? 0 : i * w, y = stack ? (1 - i) * h : 0, pad = i && !stack ? 1 : 0; gl.setViewport(x + pad, y, w - pad, h); gl.setScissor(x + pad, y, w - pad, h); gl.render(wd.s, eye);
+        const x = stack ? 0 : i * w, y = stack ? (1 - i) * h : 0, pad = i && !stack ? 1 : 0; gl.setViewport(x + pad, y, w - pad, h); gl.setScissor(x + pad, y, w - pad, h); const off = eye === cam ? cam.position.length() : 0; wd.s.fog.near = Math.max(340, off * 1.1); wd.s.fog.far = Math.max(900, off * 2.6); gl.render(wd.s, eye);
       });
     }
     function pick(px, py, on) {   // on: the plans in view, 0 and 1
@@ -122,7 +151,7 @@ const VIEW3D = (() => {
       const b = pair[side], q = b.slots[l], a = b.aisles[b.aisle[l]], x = a.x - b.width / 2, z = b.length / 2 - b.y[l], out = q.side ? 1 : -1; mode = 'aisle'; orbit.enabled = true;
       cam.position.set(x - out * (a.width / 2 - .6), 6.2, z + 11); orbit.target.set(x + out * (a.width / 2 + 1), Math.max(1.5, q.z / 12), z); orbit.minDistance = 4; orbit.update();
     }
-    return { resize, setBuilding, draw, pick, view, see };
+    return { resize, setBuilding, draw, pick, view, see, pose, stats: () => ({ ms: slow, sharp, tired, calls: gl.info.render.calls, triangles: gl.info.render.triangles }) };
   }
   return { create };
 })();

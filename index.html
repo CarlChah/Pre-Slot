@@ -62,7 +62,7 @@ main { padding: 12px 18px 28px; display: flex; flex-direction: column; gap: 12px
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 16px 16px; min-width: 0; }
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 -6px 14px; overflow-x: auto; } .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 11px; font-weight: 600; font-size: 13.5px; color: var(--muted); white-space: nowrap; } .tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--ink); } .tabs button:focus-visible { outline-offset: -3px; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 26px; } .two.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .two > div { min-width: 0; } .lead { font-size: 13px; color: var(--ink-2); margin: 3px 0 10px; max-width: 74ch; }
-.scroll { overflow: auto; max-height: 300px; } table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; } th, td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; } th { position: sticky; top: 0; z-index: 1; background: var(--panel); color: var(--muted); font-weight: 500; font-size: 12.5px; } .num { text-align: right; } td.name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; } tr.go { cursor: pointer; } tr.go:hover td { background: rgba(255,255,255,.04); } td small { color: var(--muted); }
+.gap { margin-top: 18px !important; } .lead a { color: #84b9f3; } .scroll { overflow: auto; max-height: 300px; } table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; } th, td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; } th { position: sticky; top: 0; z-index: 1; background: var(--panel); color: var(--muted); font-weight: 500; font-size: 12.5px; } .num { text-align: right; } td.name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; } tr.go { cursor: pointer; } tr.go:hover td { background: rgba(255,255,255,.04); } td small { color: var(--muted); }
 .tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; } .tools input[type=search] { width: 240px; }
 svg.chart { display: block; width: 100%; overflow: visible; } svg.chart text { font: 12px var(--body); fill: var(--muted); } svg.chart text.v { fill: var(--ink); } svg.chart .hit { fill: transparent; } svg.chart .hit:hover { fill: rgba(255,255,255,.05); }
 .keys { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px; } .keys i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
@@ -107,11 +107,24 @@ body.touring main { padding-bottom: 300px; }
 .newitem { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px; margin-top: 10px; } .newitem label { display: grid; gap: 3px; font-size: 12.5px; min-width: 0; } .newitem .full { grid-column: 1 / -1; } .newitem input, .newitem select { width: 100%; min-width: 0; } .newnote { font-size: 13px; color: var(--ink-2); margin: -2px 0 10px; } .newnote .link { margin: 0; font-size: inherit; }
 .says { margin: 0; padding-left: 17px; font-size: 13px; color: var(--ink-2); } .says li { margin-bottom: 4px; } .says .link { margin: 0; font-size: inherit; } .alts td { padding: 5px 6px; } .alts .this td { color: var(--ink); } .alts .up { color: var(--good); } .alts .down { color: var(--bad); } #spot .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
 @media (max-width: 1000px) { .store { grid-template-columns: minmax(0, 1fr); } .kinds { grid-template-columns: 1fr; } }
+
+.wait, .tile .wait { display: inline-block; font-size: inherit; width: 7ch; height: .62em; border-radius: 5px; background: rgba(255,255,255,.09); } p .wait, small .wait { width: 16ch; } .btn.play svg { width: 10px; height: 10px; margin-right: 7px; fill: currentColor; }
+/* the story: only the floor, and what it says */
+body.story { overflow: hidden; } body.story .live { position: fixed; inset: 0; z-index: 60; padding: 0; border: 0; border-radius: 0; background: #0e0f11; } body.story .live > .bar, body.story #card, body.story #tip, body.story .working, body.story #labels { display: none !important; } body.story.race #labels { display: flex !important; top: 70px; } body.story #labels div { background: none; } body.story #labels b { font-size: 18px; } body.story #labels span { font-size: 15px; } body.story .stage, body.story .stage.pair { height: 100dvh; max-height: none; min-height: 0; margin: 0; } body.story .stage canvas { border-radius: 0; }
+.story { position: absolute; inset: 0; z-index: 9; cursor: default; background: linear-gradient(transparent 52%, rgba(8,9,10,.62) 74%, rgba(8,9,10,.92)); } .story.last { background: linear-gradient(transparent 36%, rgba(8,9,10,.7) 62%, rgba(8,9,10,.94)); } .story button { cursor: pointer; }
+.story .bars { position: absolute; top: 0; left: 0; right: 0; display: flex; gap: 6px; padding: 0 16px; } .story .bars button { flex: 1; height: 28px; padding: 12px 0; border: 0; background: none; } .story .bars button::before { content: none; } .story .bars i { display: block; height: 4px; width: 0; border-radius: 2px; background: var(--ink); } .story .bars button { background: linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,.22)) center / 100% 4px no-repeat; }
+.story .keys { position: absolute; top: 30px; right: 16px; display: flex; gap: 8px; margin: 0; } .story .keys button { width: 38px; height: 38px; border: 1px solid var(--line-2); border-radius: 50%; background: rgba(14,15,17,.7); display: grid; place-items: center; font-size: 21px; line-height: 1; } .story .keys svg { width: 13px; fill: var(--ink); } .story .keys .b, .story .keys .on .a { display: none; } .story .keys .on .b { display: inline; }
+.story .say { position: absolute; left: clamp(18px, 5vw, 84px); right: clamp(18px, 5vw, 84px); bottom: clamp(26px, 6vh, 66px); max-width: 900px; } .story h2 { font-size: clamp(34px, 5vw, 68px); line-height: 1.02; text-wrap: balance; } .story p { margin-top: 10px; font-size: clamp(16px, 1.5vw, 21px); line-height: 1.4; color: var(--ink-2); max-width: 62ch; }
+.story .count { position: absolute; right: clamp(18px, 5vw, 84px); bottom: clamp(26px, 6vh, 66px); text-align: right; } .story .count b { display: block; font: 600 clamp(40px, 6vw, 84px)/1 var(--display); color: var(--good); font-variant-numeric: tabular-nums; } .story .count span { font-size: clamp(14px, 1.3vw, 18px); color: var(--ink-2); } .story .end { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; } .story .end .btn { padding: 10px 17px; font-size: 14.5px; } .story .end .btn:not(.primary) { background: rgba(14,15,17,.6); } .story.last h2 { color: var(--good); }
+.story .count.low b { color: var(--ink); }
+@media (min-width: 701px) { .story:has(.count:not([hidden])) .say { max-width: 56vw; } } @media (max-width: 700px) { table.wrap td:first-child { white-space: normal; } .story .count { top: 78px; right: 18px; left: 18px; bottom: auto; text-align: left; } .top { display: grid; grid-template-columns: 1fr 1fr; } .brand { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: no-preference) { .wait { animation: wait 1.2s ease-in-out infinite alternate; } @keyframes wait { to { opacity: .4; } } }
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand"><h1>Pre-Slot</h1><p>Where every item should go, and which moves are worth making</p></div>
+  <button class="btn play" id="openStory"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1l10 6-10 6z"/></svg>Play the story</button>
   <button class="btn" id="openTour">Show me around</button>
   <button class="btn" id="openUpload">Use my data</button>
   <button class="btn primary" id="savePlan">Download the plan</button>
@@ -133,6 +146,12 @@ body.touring main { padding-bottom: 300px; }
       <canvas id="c2" tabindex="0" aria-label="Floor plan with every slot. The tab Where to store it lists the same slots."></canvas><canvas id="c3" aria-label="The same floor in 3D" hidden></canvas>
       <div id="labels" hidden></div><div class="tip" id="tip" hidden></div><aside class="card" id="card" hidden></aside>
       <div class="working" id="working" role="status" hidden></div>
+      <div class="story" id="story" role="dialog" aria-label="The story of this plan" hidden>
+        <div class="bars"></div>
+        <div class="keys"><button data-s="pause" aria-label="Pause"><svg viewBox="0 0 14 14"><path class="a" d="M2 1h3.5v12H2zM8.500 1H12v12H8.500z"/><path class="b" d="M3 1l10 6-10 6z"/></svg></button><button data-s="close" aria-label="Leave the story">×</button></div>
+        <div class="count" hidden><b></b><span></span></div>
+        <div class="say"><h2></h2><p></p><div class="end" hidden><button class="btn primary" data-s="close">Explore it yourself</button><button class="btn" data-s="sure">How sure is this?</button><button class="btn" data-s="data">Use my data</button><button class="btn" data-s="again">Play again</button></div></div>
+      </div>
     </div>
     <div class="bar play">
       <button class="btn round" id="play" aria-label="Pause"></button><b class="clock" id="clock"></b>
@@ -823,8 +842,25 @@ const PRESLOT_WORKER = (() => {
     let closer = 0; if (from >= 0) for (const v of near) if (v < near[from]) closer++;
     return { item: s, best: best.sort((a, b) => a.sec - b.sec), no, mates, orders: mine, days: W.days.length, closer: from >= 0 ? closer / near.length : 1 };
   }
-  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf })[m.cmd](m);
-  return { run, plan, look, ask, where, busy, limitOf, outlook };
+  // How sure the savings are: seconds saved on every day on its own, and what is left of them when some of the items swap
+  // their sales with others, as they do over the months. The plans stay as they are.
+  const DAYS = 40, SWAPS = [.1, .2, .3, .5];
+  function sure({ at }) {
+    const { P, now, base, orders } = W, seen = new Set(W.check), list = W.days.slice(-DAYS), byDay = new Map(list.map(d => [d, []])); for (const o of orders) if (byDay.has(o.day)) byDay.get(o.day).push(o);
+    const both = (part, max) => { const one = (B, like) => E.useZones(E.problem(B, P.items, part, P.rules, max), null, like), b = one(W.B, P), a = now.B === W.B ? b : one(now.B, now.P); return [E.judge(a, base), E.judge(b, at)]; };
+    const days = list.map(day => { const [a, b] = both(byDay.get(day)); return { day, check: seen.has(day), lines: a.lines, today: a.total, plan: b.total }; });
+    const part = orders.filter(o => seen.has(o.day)), sold = [...P.lines.keys()].filter(s => P.lines[s] > 0), drift = SWAPS.map(share => {
+      let today = 0, plan = 0; for (const seed of [1, 2, 3]) {
+        const rnd = E.random(seed * 97), pick = sold.map(s => [rnd(), s]).sort((x, y) => x[0] - y[0]).slice(0, Math.round(sold.length * share)).map(x => x[1]), to = Int32Array.from(P.items.keys()); pick.forEach((s, i) => { to[s] = pick[(i + 1) % pick.length]; });
+        const [a, b] = both(part.map(o => ({ day: o.day, lines: o.lines.map(([s, q]) => [to[s], q]) })), MAX_TRIPS); today += a.total / 3; plan += b.total / 3; } return { share, saved: today - plan }; }), [a, b] = both(part, MAX_TRIPS);
+    return { days, drift, saved: a.total - b.total };
+  }
+  // The seconds for each line with which the starting plan runs at a given number of lines per picker hour.
+  function match({ rate }) {
+    const { Q } = W.now, { base } = W, at = pickSec => { const rules = { ...Q.rules, pickSec }; return E.judge({ ...Q, rules, waitK: .5 * (pickSec + 2 * rules.unitSec) }, base).rate; }; let lo = 0, hi = 600; if (at(lo) < rate) return { pickSec: null, most: at(lo) }; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(m) > rate) lo = m; else hi = m; } return { pickSec: Math.round(hi * 10) / 10 };
+  }
+  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match })[m.cmd](m);
+  return { run, plan, look, ask, where, busy, limitOf, sure, match, outlook };
 })();
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   let kept = null;
@@ -5907,6 +5943,38 @@ const RACKS = (() => {
   return { icon, front };
 })();
 
+/* Which box flies where, and when, to get from the starting plan to the new one. The story uses it to show the moves.
+   No page code in here, so the tests can check that the film ends in exactly the plan on the page. */
+const FILM = (() => {
+  // plan: what the worker returned. at: the plan to end in. n: how many of the ranked moves are made.
+  // seconds: how long the film may take. fly: how long one box is in the air.
+  // A flight is { item, a, b, t0, t1, step }: a is the slot it leaves, as [building, slot], or null when it comes from the dock.
+  function script({ plan, at, n, items, seconds, fly }) {
+    const { base, from, steps, out, changed, free, perItem } = plan, nS = plan.slots.length, who = new Int32Array(nS).fill(-1), flights = [], ready = new Map(), open = new Float64Array(nS), gone = new Set(out);
+    const list = [];   // what happens, in order: the boxes that take off together
+    if (free) [...Array(items).keys()].filter(s => at[s] >= 0).sort((a, b) => perItem[b][0] - perItem[a][0]).forEach(s => list.push([[s, null, at[s]], ...(at[items + s] >= 0 ? [[s, null, at[items + s]]] : [])]));
+    else {
+      from.forEach((l, k) => { if (l >= 0 && !(changed && gone.has(k % items))) who[l] = k % items; });
+      if (changed) for (const s of out) if (from[s] >= 0) list.push([[s, base[s] >= 0 ? [0, base[s]] : null, from[s]]]);
+      const now = Int32Array.from(from); for (const m of steps.slice(0, n)) {
+        const go = [[m.item, [1, now[m.item]], m.to, m.second]]; if (m.swap >= 0) { const to = m.second ? m.swapTo : m.from; go.push([m.swap, [1, now[m.swap]], to]); now[m.swap] = to; } if (!m.second) now[m.item] = m.to; list.push(go);
+      }
+    }
+    const gap = Math.max(0, seconds - fly) / Math.max(1, list.length - 1), first = Int32Array.from(who);
+    list.forEach((go, k) => {   // a box waits until it has landed itself, and until the one before it has left the place
+      const t0 = Math.max(k * gap, ...go.map(([s]) => ready.get(s) || 0), ...go.map(([, , b]) => open[b])), t1 = t0 + fly;
+      for (const [item, a, b, stays] of go) { flights.push({ item, a, b, t0, t1, step: k + 1, stays: !!stays }); ready.set(item, t1); if (a && a[0] === 1 && !stays) open[a[1]] = t0; }
+    });
+    const events = flights.flatMap(f => [...(f.a && f.a[0] === 1 && !f.stays ? [[f.t0, 0, f]] : []), [f.t1, 1, f]]).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    return { first, flights, events, steps: list.length, end: flights.reduce((a, f) => Math.max(a, f.t1), 0) };
+  }
+  // Plays a script: go(t) moves the clock on, and then who says which item stands in each slot.
+  function player(s) {
+    const p = { who: Int32Array.from(s.first), i: 0, landed: 0, air: [], go(t) { let news = false; for (; p.i < s.events.length && s.events[p.i][0] <= t; p.i++) { const [, lands, f] = s.events[p.i]; news = true; if (lands) { p.who[f.b] = f.item; p.landed = Math.max(p.landed, f.step); } else if (p.who[f.a[1]] === f.item) p.who[f.a[1]] = -1; } p.air = s.flights.filter(f => f.t0 <= t && f.t1 > t); return news; } }; return p;
+  }
+  return { script, player };
+})();
+
 /* The floor plan, drawn on a canvas. Each half shows one plan with the same crew and orders. The back wall is at the top. */
 const VIEW2D = (() => {
   const TYPES = PRESLOT.TYPES;
@@ -6016,10 +6084,10 @@ const VIEW3D = (() => {
   function create(canvas) {
     const T = THREE, gl = new T.WebGLRenderer({ canvas, antialias: true }); gl.outputColorSpace = T.SRGBColorSpace; gl.setScissorTest(true);
     const cam = new T.PerspectiveCamera(36, 1, .5, 1500), ride = new T.PerspectiveCamera(58, 1, .5, 900), orbit = new T.OrbitControls(cam, canvas); orbit.enableDamping = true; orbit.dampingFactor = .12; orbit.maxPolarAngle = 1.45; orbit.minDistance = 25; orbit.maxDistance = 600;
-    let pair = null, B = null, W = 0, H = 0, worlds = [], lastKey = '', mode = 'corner', lastDraw = 0, lone = false, moved = false; const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), C = new T.Color(), ray = new T.Raycaster(), UP = new T.Vector3(0, 1, 0);
+    let pair = null, B = null, W = 0, H = 0, worlds = [], lastKey = '', mode = 'corner', lastDraw = 0, lone = false, moved = false, sharp = Math.min(2, window.devicePixelRatio || 1), slow = 0, seenFrames = 0, tired = false, lead = null; const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), C = new T.Color(), ray = new T.Raycaster(), UP = new T.Vector3(0, 1, 0);
     const lambert = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), box = new T.BoxGeometry(1, 1, 1), ball = new T.SphereGeometry(1, 14, 10), drum = new T.CylinderGeometry(1, 1, 1, 14), disc = new T.CircleGeometry(1, 20), shared = new Set([box, ball, drum, disc]);
     orbit.addEventListener('start', () => { moved = true; });
-    function resize() { const r = canvas.getBoundingClientRect(), was = W / H; W = r.width; H = r.height; gl.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); gl.setSize(W, H, false); if (B && H && !moved && Math.abs(W / H - was) > .02 && (mode === 'corner' || mode === 'top')) view(mode); }   // frames the building again unless someone turned the camera
+    function resize() { const r = canvas.getBoundingClientRect(), was = W / H; W = r.width; H = r.height; gl.setPixelRatio(sharp); gl.setSize(W, H, false); if (B && H && !moved && !(Math.abs(W / H - was) <= .02) && (mode === 'corner' || mode === 'top')) view(mode); }   // frames the building again unless someone turned the camera
     function sign(text, w = 128, h = 128, size = 84) {   // painted text, for aisle signs and floor names
       const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#1d3f73'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#fff'; g.font = `600 ${size}px "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 5); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
     }
@@ -6040,9 +6108,12 @@ const VIEW3D = (() => {
     }
     // Stock runs down as it is picked: whole layers of a pallet, and the height of what is left on a shelf. Lanes and deep racks
     // hold several boxes, one behind the other, and lose them from the back because the goods roll to the front.
+    function clearOut(goods, z) { for (let k = 0; k < z.n; k++) goods.setMatrixAt(z.first + k, M.makeScale(0, 0, 0)); }
     function fillTo(goods, z, f) {
       const n = z.n; for (let k = 0; k < n; k++) { const left = n > 1 ? f * n - k : f, on = k === 0 || left > .02, w = z.w / n, tall = Math.max(n > 1 && k ? .34 : .12, Math.ceil(Math.min(1, left) * 6) / 6) * z.h; goods.setMatrixAt(z.first + k, on ? M.compose(P.set(z.x + z.out * (k - (n - 1) / 2) * w, z.y + tall / 2, z.z), Q.identity(), S.set(w - (n > 1 ? .25 : 0), tall, z.d)) : M.makeScale(0, 0, 0)); }
     }
+    // Where the goods of slot l stand, in scene units. F is the footprint of the building.
+    function cell(B, F, l) { const q = B.slots[l], a = B.aisles[B.aisle[l]], x = a.x + (q.side ? 1 : -1) * (a.width / 2 + a.depth / 2); return { x: x - B.width / 2, y: q.base / 12 + .1, z: B.length / 2 - (F[l * 4 + 1] + F[l * 4 + 3] / 2), w: a.depth - .5, h: TYPE_HIGH[q.type], d: F[l * 4 + 3] - (q.type === 'bins' ? .2 : .45), out: q.side ? 1 : -1, n: ROWS[q.type] }; }
     function world(B) {
       const zOf = y => B.length / 2 - y, xOf = x => x - B.width / 2;
       const s = new T.Scene(); s.background = new T.Color('#0e0f11'); s.fog = new T.Fog('#0e0f11', 340, 900); s.add(new T.HemisphereLight('#ffffff', '#555a62', 2.2)); const sun = new T.DirectionalLight('#ffffff', 1.8); sun.position.set(-90, 160, 110); s.add(sun);
@@ -6076,31 +6147,56 @@ const VIEW3D = (() => {
       const line = new T.Group(), x0 = xOf(B.aisles[0].x) - 6, x1 = xOf(B.aisles[B.aisles.length - 1].x) + 6; mesh(line, box, lambert('#59616b'), (x0 + x1) / 2, 2.4, zOf(-9.8), x1 - x0, .3, 2.2); for (const e of [-1, 1]) mesh(line, box, lambert('#d9702a'), (x0 + x1) / 2, 2.6, zOf(-9.8) + e * 1.15, x1 - x0, .35, .12); for (let x = x0 + 2; x < x1; x += 9) mesh(line, box, lambert('#444b54'), x, 1.2, zOf(-9.8), .3, 2.4, 1.9); s.add(line);
       const totes = new T.InstancedMesh(box, lambert('#3f7fd0'), 300); totes.frustumCulled = false; totes.count = 0; line.add(totes);
       const goods = new T.InstancedMesh(box, new T.MeshLambertMaterial({ map: cartons() }), B.slots.reduce((a, q) => a + ROWS[q.type], 0)), size = [], slotOf = []; goods.frustumCulled = false; let first = 0; const F = VIEW2D.footprint(B);
-      B.slots.forEach((q, l) => { const a = B.aisles[B.aisle[l]], hi = TYPE_HIGH[q.type], x = a.x + (q.side ? 1 : -1) * (a.width / 2 + a.depth / 2); const n = ROWS[q.type]; size[l] = { x: xOf(x), y: q.base / 12 + .1, z: zOf(F[l * 4 + 1] + F[l * 4 + 3] / 2), w: a.depth - .5, h: hi, d: F[l * 4 + 3] - (q.type === 'bins' ? .2 : .45), out: q.side ? 1 : -1, n, first }; for (let k = 0; k < n; k++) { slotOf.push(l); goods.setColorAt(first++, C.set('#333')); } fillTo(goods, size[l], 1); }); s.add(goods);
+      B.slots.forEach((q, l) => { size[l] = { ...cell(B, F, l), first }; for (let k = 0; k < size[l].n; k++) { slotOf.push(l); goods.setColorAt(first++, C.set('#333')); } fillTo(goods, size[l], 1); }); s.add(goods);
       const glow = Array.from({ length: 14 }, () => { const m = mesh(s, box, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true }), 0, 0, 0, 1, 1, 1); m.visible = false; return m; }), mark = mesh(s, box, new T.MeshBasicMaterial({ color: '#ffffff', wireframe: true }), 0, 0, 0, 1, 1, 1); mark.visible = false;
-      return { B, xOf, zOf, s, goods, glow, mark, rmat, wmat, wall, roof, front, line, totes, floor, size, slotOf, stock: { key: '', i: 0, t: 0 }, walked: -1, people: [], trucks: [], eye: null, look: null, who: 0 };
+      return { B, xOf, zOf, s, goods, glow, mark, rmat, wmat, wall, roof, front, line, totes, floor, size, slotOf, stock: { key: '', i: 0, t: 0 }, left: new Float32Array(B.slots.length).fill(1), bare: new Uint8Array(B.slots.length), flying: null, walked: -1, people: [], trucks: [], eye: null, look: null, who: 0 };
     }
     function clear() { worlds.filter(Boolean).forEach(w => w.s.traverse(o => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } })); worlds = []; lastKey = ''; }
     const alike = (a, b) => a.slots.length === b.slots.length && a.width === b.width && a.length === b.length && a.depot.x === b.depot.x && a.aisles.every((q, i) => q.type === b.aisles[i].type);
     function setBuilding(b) { const same = pair && b.every((x, i) => alike(x, pair[i])); pair = b; B = b[0].width > b[1].width ? b[0] : b[1]; if (same) { lastKey = ''; return; } clear(); view(mode); }
-    function view(name) { moved = false;
-      mode = name; orbit.minDistance = 25; orbit.enabled = name !== 'ride'; worlds.forEach(w => { if (w) w.eye = null; }); if (name === 'ride') return; const w = W < 700 || lone ? W : W / 2, h = W < 700 && !lone ? H / 2 : H, ax = B.aisles[Math.floor(B.aisles.length / 2)].x - B.width / 2, X = B.width / 2 + 4, Z = B.length / 2; cam.aspect = w / h; cam.updateProjectionMatrix();
+    function view(name, who) { moved = false; lead = who ?? null; if (!B) { mode = name; return; }
+      mode = name; orbit.minDistance = 25; orbit.enabled = name !== 'ride' && name !== 'film'; worlds.forEach(w => { if (w) w.eye = null; }); if (name === 'ride' || name === 'film') return; const w = W < 700 || lone ? W : W / 2, h = W < 700 && !lone ? H / 2 : H, ax = B.aisles[Math.floor(B.aisles.length / 2)].x - B.width / 2, Z = B.length / 2; cam.aspect = w / h; cam.updateProjectionMatrix();
       if (name === 'aisle') { cam.position.set(ax, 15, Z + 56); orbit.target.set(ax, 5, 0); orbit.update(); return; }
-      // Step back from the middle until the whole floor is in view, and keep it centered.
-      const from = name === 'top' ? new T.Vector3(0, 1, .001) : new T.Vector3(-.42, .74, 1.02).normalize(), at = new T.Vector3(0, 0, 6), ends = [-X, X].flatMap(x => [[x, 0, Z + 26], [x, 0, -Z - 16], [x, 14, -Z - 16], [x, 12, Z + 4]]), v = new T.Vector3(); let d = 200;
-      for (let k = 0; k < 14; k++) { cam.position.copy(at).addScaledVector(from, d); cam.lookAt(at); cam.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const e of ends) { v.set(...e).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } const half = d * Math.tan(cam.fov * Math.PI / 360); at.addScaledVector(v.setFromMatrixColumn(cam.matrixWorld, 0), (x0 + x1) / 2 * half * cam.aspect); at.z -= (y0 + y1) / 2 * half / Math.max(.4, from.y); d *= Math.max((x1 - x0) / 1.9, (y1 - y0) / 1.8); }
-      cam.position.copy(at).addScaledVector(from, d); orbit.target.copy(at); orbit.update();
+      const { at, d, from } = whole(name === 'top' ? new T.Vector3(0, 1, .001) : new T.Vector3(-.42, .74, 1.02)); cam.position.copy(at).addScaledVector(from, d); orbit.target.copy(at); orbit.update();
     }
+    // How far to step back in this direction, and where to look, so that the whole floor is in view and centered.
+    function whole(from) {
+      from.normalize(); const X = B.width / 2 + 4, Z = B.length / 2, at = new T.Vector3(0, 0, 6), ends = [-X, X].flatMap(x => [[x, 0, Z + 26], [x, 0, -Z - 16], [x, 14, -Z - 16], [x, 12, Z + 4]]), v = new T.Vector3(); let d = 200;
+      for (let k = 0; k < 14; k++) { cam.position.copy(at).addScaledVector(from, d); cam.lookAt(at); cam.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const e of ends) { v.set(...e).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } const half = d * Math.tan(cam.fov * Math.PI / 360); at.addScaledVector(v.setFromMatrixColumn(cam.matrixWorld, 0), (x0 + x1) / 2 * half * cam.aspect); at.z -= (y0 + y1) / 2 * half / Math.max(.4, from.y); d *= Math.max((x1 - x0) / 1.9, (y1 - y0) / 1.8); }
+      cam.far = Math.max(1500, d * 3); orbit.maxDistance = Math.max(600, d * 1.5); cam.updateProjectionMatrix(); return { at, d, from };
+    }
+    // The story moves the camera itself: az and el are angles, zoom is a share of the distance that shows the whole floor, and
+    // lift moves the picture up.
+    let asked = null;
+    function pose(p) { asked = p; if (mode !== 'film') view('film'); }
+    function film(aspect) { if (!asked) return; cam.aspect = aspect; cam.updateProjectionMatrix(); const { az, el, zoom, lift = 0 } = asked, { at, d, from } = whole(new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))); cam.position.copy(at).addScaledVector(from, d * zoom * (aspect < .8 ? .74 : 1)); cam.lookAt(at); cam.projectionMatrix.elements[9] -= lift; }   // lift makes room for the words below; an upright phone comes closer and lets the sides go
     const near = (path, t, hint) => { const a = VIEW2D.at(path, t, hint), k = Math.min(a.i + 1, path.length / 4 - 1); a.dx = path[k * 4 + 1] - path[a.i * 4 + 1]; a.dy = path[k * 4 + 2] - path[a.i * 4 + 2]; return a; };
     const turn = (from, to, f) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return from + d * f; };
     function place(g, a, wd) { g.position.set(wd.xOf(a.x), 0, wd.zOf(a.y)); if (Math.abs(a.dx) + Math.abs(a.dy) > .01) { const h = Math.atan2(a.dx, -a.dy); g.rotation.y = g.userData.set ? turn(g.rotation.y, h, .3) : h; g.userData.set = true; } }
+    // The moves, as boxes that fly from slot to slot in a high arc, or in from the doors at the back.
+    const AIR = 900, spots = new Map(); let spotsOf = null;
+    function spot(side, l) { if (spotsOf !== pair) { spotsOf = pair; spots.clear(); } const k = side + '.' + l; let v = spots.get(k); if (!v) { const f = 'F' + side; if (!spots.has(f)) spots.set(f, VIEW2D.footprint(pair[side])); spots.set(k, v = cell(pair[side], spots.get(f), l)); } return v; }
+    function inTheAir(wd, list) {
+      if (!wd.flying) { wd.flying = new T.InstancedMesh(box, new T.MeshLambertMaterial({ map: cartons(), emissive: '#1a1a1a' }), AIR); wd.flying.frustumCulled = false; wd.flying.setColorAt(0, C.set('#fff')); wd.s.add(wd.flying); } const m = wd.flying, n = m.count = list ? Math.min(AIR, list.length) : 0; m.visible = n > 0;
+      for (let i = 0; i < n; i++) {
+        const v = list[i], b = spot(1, v.b), a = v.a ? spot(v.a[0], v.a[1]) : { x: b.x * .8, y: 3, z: -B.length / 2 - 34, w: 3, h: 3, d: 3 }, f = v.f < .5 ? 2 * v.f * v.f : 1 - (2 - 2 * v.f) ** 2 / 2, far = Math.hypot(b.x - a.x, b.z - a.z), at = k => a[k] + (b[k] - a[k]) * f, h = at('h');
+        m.setMatrixAt(i, M.compose(P.set(at('x'), at('y') + h / 2 + Math.sin(Math.PI * f) * (17 + far * .1), at('z')), Q.identity(), S.set(at('w') * 1.12, h * 1.12, at('d') * 1.12))); m.setColorAt(i, C.set(v.color));
+      }
+      if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+    }
+    // Slower computers get a less sharp picture before they get a slow one.
+    function keepUp(ms) { if (ms > 400) return; slow += (ms - slow) * .06; if (++seenFrames < 40 || slow < 38) return; if (sharp <= .7) { tired = slow > 90; return; } sharp = sharp > 1 ? 1 : .7; seenFrames = 0; slow = 0; resize(); }
     function draw(sides, t, o) {
       if (!B || !W) return; if (lone !== (sides.length === 1)) { lone = sides.length === 1; if (mode === 'corner' || mode === 'top') view(mode); } for (const s of sides) if (!worlds[s.i]) { worlds[s.i] = world(pair[s.i]); lastKey = ''; }
       const key = o.key + '|' + sides.map(s => s.key).join();
-      if (key !== lastKey) { sides.forEach(s => { const g = worlds[s.i].goods; worlds[s.i].slotOf.forEach((l, k) => g.setColorAt(k, C.set(o.color(l, s) || '#24272b'))); g.instanceColor.needsUpdate = true; }); lastKey = key; }
-      if (mode !== 'ride') orbit.update(); const stack = W < 700 && sides.length === 2, n = sides.length, w = stack ? W : W / n, h = stack ? H / 2 : H, solid = mode === 'ride' || mode === 'aisle' || cam.position.y < 34, wall = performance.now(), lag = Math.min(.5, (wall - lastDraw) / 1000), inside = mode === 'ride' || cam.position.y < 20 && Math.abs(cam.position.x) < B.width / 2 + 13, tick = performance.now() / 110;
-      cam.aspect = ride.aspect = w / h; cam.updateProjectionMatrix(); ride.updateProjectionMatrix();
-      lastDraw = wall;
+      if (key !== lastKey) { sides.forEach(s => {
+        const wd = worlds[s.i], g = wd.goods; let news = false; if (wd.full !== !!o.film) { wd.full = !!o.film; news = true; wd.bare.fill(2); }
+        wd.size.forEach((z, l) => { const c = o.color(l, s), none = c ? 0 : 1; if (c) { C.set(c); for (let k = 0; k < z.n; k++) g.setColorAt(z.first + k, C); } if (none !== wd.bare[l]) { wd.bare[l] = none; news = true; if (none) clearOut(g, z); else fillTo(g, z, wd.full ? 1 : wd.left[l]); } });
+        g.instanceColor.needsUpdate = true; if (news) { g.instanceMatrix.needsUpdate = true; g.boundingSphere = null; }
+      }); lastKey = key; }
+      if (mode !== 'ride' && mode !== 'film') orbit.update(); const stack = W < 700 && sides.length === 2, n = sides.length, w = stack ? W : W / n, h = stack ? H / 2 : H, solid = mode === 'ride' || mode === 'aisle' || cam.position.y < 34, wall = performance.now(), lag = Math.min(.5, (wall - lastDraw) / 1000), inside = mode === 'ride' || cam.position.y < 20 && Math.abs(cam.position.x) < B.width / 2 + 13, tick = performance.now() / 110;
+      cam.aspect = ride.aspect = w / h; cam.updateProjectionMatrix(); ride.updateProjectionMatrix(); if (mode === 'film') film(w / h);
+      if (lastDraw) keepUp(wall - lastDraw); lastDraw = wall;
       sides.forEach((s, i) => {
         const wd = worlds[s.i], sim = s.sim, { xOf, zOf } = wd; s.hints3 = sim.hints3 || (sim.hints3 = []); wd.roof.visible = inside; wd.front.visible = mode === 'ride'; wd.wall.material.opacity = inside ? 1 : .35; wd.wall.material.depthWrite = inside; wd.rmat.opacity = wd.wmat.opacity = solid ? 1 : .15; if (wd.rmat.depthWrite !== solid) { wd.rmat.depthWrite = wd.wmat.depthWrite = solid; }
         const spots = sim.paths.map((p, j) => {
@@ -6110,16 +6206,17 @@ const VIEW3D = (() => {
         sim.trucks.forEach((p, j) => { const g = wd.trucks[j] || (wd.trucks[j] = truck()); if (!g.parent) wd.s.add(g); const a = near(p, t, s.hints3[100 + j] || (s.hints3[100 + j] = {})); place(g, a, wd); g.userData.load.visible = a.state !== 3; }); wd.trucks.forEach((g, j) => { g.visible = j < sim.trucks.length; });
         wd.floor.visible = !!o.steps; if (o.steps && Math.abs(t - wd.walked) > 20 + (t > sim.end ? 1e9 : 0) || o.steps && wd.walkedKey !== s.key) { const v = VIEW2D.footsteps(wd.B, sim, t).now; for (let c = 0; c < v.length; c++) wd.floor.setColorAt(c, C.set(v[c] < .5 ? '#2a2d32' : VIEW2D.heat(v[c] / o.top))); wd.floor.instanceColor.needsUpdate = true; wd.walked = t; wd.walkedKey = s.key; }
         wd.line.visible = sim.belt.length > 0; if (wd.line.visible) { const on = VIEW2D.totes(sim, t); wd.totes.count = Math.min(300, on.length); for (let j = 0; j < wd.totes.count; j++) wd.totes.setMatrixAt(j, M.compose(P.set(xOf(on[j]), 3.2, zOf(-9.8)), Q.identity(), S.set(1.9, 1.2, 1.4))); wd.totes.instanceMatrix.needsUpdate = true; }
-        const st = wd.stock, sk = sim.stock; if (st.key !== s.key || t < st.t) { st.key = s.key; st.i = 0; } let seen = 0; while (st.i < sk.length && sk[st.i] <= t) { fillTo(wd.goods, wd.size[sk[st.i + 1]], sk[st.i + 2]); st.i += 3; seen++; } st.t = t; if (seen) { wd.goods.instanceMatrix.needsUpdate = true; wd.goods.boundingSphere = null; }
+        const st = wd.stock, sk = sim.stock; if (st.key !== s.key || t < st.t) { st.key = s.key; st.i = 0; } let seen = 0; while (st.i < sk.length && sk[st.i] <= t) { const l = sk[st.i + 1]; wd.left[l] = sk[st.i + 2]; if (!wd.bare[l] && !wd.full) { fillTo(wd.goods, wd.size[l], wd.left[l]); seen++; } st.i += 3; } st.t = t; if (seen) { wd.goods.instanceMatrix.needsUpdate = true; wd.goods.boundingSphere = null; }
+        if (o.film || wd.flying) inTheAir(wd, o.film);
         const pk = sim.picks; let lo = 0, hi = pk.length / 4, used = 0; while (lo < hi) { const m = lo + hi >> 1; if (pk[m * 4] < t) lo = m + 1; else hi = m; }
         for (let j = lo - 1; j >= 0 && pk[j * 4] > t - 40 && used < wd.glow.length; j--) { const m = wd.glow[used++]; wd.goods.getMatrixAt(wd.size[pk[j * 4 + 1]].first, M); M.decompose(m.position, Q, m.scale); m.scale.multiplyScalar(1.05); m.material.opacity = .8 * (1 - (t - pk[j * 4]) / 40); m.visible = true; } for (; used < wd.glow.length; used++) wd.glow[used].visible = false;
         const sel = o.select ? o.select(s) : []; wd.mark.visible = sel.length > 0; if (sel.length) { const z = wd.size[sel[0][0]]; wd.mark.position.set(z.x, z.y + z.h / 2, z.z); wd.mark.scale.set(z.w + .3, z.h + .3, z.d + .2); }
         let eye = cam;
         if (mode === 'ride') {   // behind one picker, turning with them; someone else takes over when they are done
-          if (spots[wd.who] === undefined || spots[wd.who].state === 3 && t > sim.end * .9) { const k = spots.findIndex(a => a.state !== 3); if (k >= 0) wd.who = k; }
+          if (lead != null) { wd.who = lead; lead = null; } if (spots[wd.who] === undefined || spots[wd.who].state === 3 && t > sim.end * .9) { const k = spots.findIndex(a => a.state !== 3); if (k >= 0) wd.who = k; }
           const g = wd.people[wd.who], r = g.rotation.y, back = P.set(g.position.x - Math.sin(r) * 13, 9.5, g.position.z - Math.cos(r) * 13), ahead = S.set(g.position.x + Math.sin(r) * 14, 3.6, g.position.z + Math.cos(r) * 14); if (!wd.eye) { wd.eye = back.clone(); wd.look = ahead.clone(); } wd.eye.lerp(back, 1 - Math.exp(-lag * 5)); wd.look.lerp(ahead, 1 - Math.exp(-lag * 7)); ride.position.copy(wd.eye); ride.lookAt(wd.look); eye = ride;
         }
-        const x = stack ? 0 : i * w, y = stack ? (1 - i) * h : 0, pad = i && !stack ? 1 : 0; gl.setViewport(x + pad, y, w - pad, h); gl.setScissor(x + pad, y, w - pad, h); gl.render(wd.s, eye);
+        const x = stack ? 0 : i * w, y = stack ? (1 - i) * h : 0, pad = i && !stack ? 1 : 0; gl.setViewport(x + pad, y, w - pad, h); gl.setScissor(x + pad, y, w - pad, h); const off = eye === cam ? cam.position.length() : 0; wd.s.fog.near = Math.max(340, off * 1.1); wd.s.fog.far = Math.max(900, off * 2.6); gl.render(wd.s, eye);
       });
     }
     function pick(px, py, on) {   // on: the plans in view, 0 and 1
@@ -6132,7 +6229,7 @@ const VIEW3D = (() => {
       const b = pair[side], q = b.slots[l], a = b.aisles[b.aisle[l]], x = a.x - b.width / 2, z = b.length / 2 - b.y[l], out = q.side ? 1 : -1; mode = 'aisle'; orbit.enabled = true;
       cam.position.set(x - out * (a.width / 2 - .6), 6.2, z + 11); orbit.target.set(x + out * (a.width / 2 + 1), Math.max(1.5, q.z / 12), z); orbit.minDistance = 4; orbit.update();
     }
-    return { resize, setBuilding, draw, pick, view, see };
+    return { resize, setBuilding, draw, pick, view, see, pose, stats: () => ({ ms: slow, sharp, tired, calls: gl.info.render.calls, triangles: gl.info.render.triangles }) };
   }
   return { create };
 })();
@@ -6174,7 +6271,7 @@ async function doPlan(keepMoves) {
 }
 // Puts a finished plan on the page.
 function adopt(p, n, look) {
-  S.plan = p; S.n = n; S.wantN = null; p.old = p.old || p.slots; S.slots = [p.old, p.slots]; S.B = E.building(p.slots, S.building.depot); S.Bs = [p.changed ? E.building(p.old, S.building.depot) : S.B, S.B]; S.B.aisles.forEach((a, i) => { a.fresh = p.changed && a.type !== S.Bs[0].aisles[i].type; }); S.out = new Set(p.out); S.lineRank = ranks(p.perItem.map(v => v[0])); S.placing = null; show(look); views.forEach(v => v && v.setBuilding(S.Bs)); drawSetup(); drawDays(); drawAll();
+  S.plan = p; S.n = n; S.wantN = null; p.old = p.old || p.slots; S.slots = [p.old, p.slots]; S.B = E.building(p.slots, S.building.depot); S.Bs = [p.changed ? E.building(p.old, S.building.depot) : S.B, S.B]; S.B.aisles.forEach((a, i) => { a.fresh = p.changed && a.type !== S.Bs[0].aisles[i].type; }); S.out = new Set(p.out); S.lineRank = ranks(p.perItem.map(v => v[0])); S.placing = null; show(look); S.pre = null; views.forEach(v => v && v.setBuilding(S.Bs)); drawSetup(); drawDays(); drawAll(); if (S.wantStory) startStory();
 }
 // An empty building can be searched for longer. A second helper does it while this plan stays in use, and its plan is
 // taken only when it needs less work on the check days.
@@ -6217,8 +6314,9 @@ function slotColor(l, side) {
   if (S.color === 'refill') return REFILLS[f.refill > 2 ? 4 : f.refill > 1 ? 3 : f.refill > .5 ? 2 : f.refill > .15 ? 1 : 0];
   if (S.color === 'steps') return '#2f3338'; if (S.color === 'family') return S.data.items[s].family === famNow() ? ONE : DIM;
   if (S.color === 'moves') return moves(s) || (i && second(S.look.at, s) === l && second(S.plan.from, s) !== l) ? ONE : DIM;
-  const r = S.lineRank[s]; return SPEEDS[r > .92 ? 4 : r > .78 ? 3 : r > .55 ? 2 : r > .25 ? 1 : 0];
+  return speedOf(s);
 }
+const speedOf = (s, rank = S.lineRank) => { const r = rank[s]; return SPEEDS[r > .92 ? 4 : r > .78 ? 3 : r > .55 ? 2 : r > .25 ? 1 : 0]; };
 const LEGENDS = {
   speed: `<span>Rarely <i class="ramp" style="width:80px;background:linear-gradient(90deg,${SPEEDS})"></i> often picked</span>`, refill: `<span>Rarely <i class="ramp" style="width:80px;background:linear-gradient(90deg,${REFILLS})"></i> twice a day or more</span>`,
   reach: `<span><i style="background:${REACH.good}"></i>Easy reach</span><span><i style="background:${REACH.stretch}"></i>Bend or stretch</span><span><i style="background:${REACH.heavy}"></i>Heavy, out of reach</span>`, moves: `<span><i style="background:${ONE}"></i>Moves</span><span><i style="background:${DIM}"></i>Stays</span>`,
@@ -6231,20 +6329,31 @@ const famLegend = () => { const f = famNow(), n = [0, 1].map(i => Math.max(1, Ma
 const drawLegend = () => { $('#legend').innerHTML = (S.color === 'family' ? S.plan ? famLegend() : '' : LEGENDS[S.color]) + '<span><i class="dot" style="background:#fff"></i>Picker</span><span><i class="dot" style="background:#dc3c3d"></i>Waiting</span><span><i style="background:#9887ef"></i>Refill truck</span>' + (S.plan && S.plan.zones ? '<span><i style="background:#d2ab78"></i>Tote</span>' : ''); };
 const clock = t => { const m = Math.floor((START_CLOCK + t) / 60), h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const endTime = () => S.look ? Math.max(S.look.simToday.end, S.look.simPlan.end) + 60 : 1;
+// The floor as it is, at once, while the plan is still being worked out.
+function preview() {
+  const { items, orders } = S.data, slots = S.data.slots || E.slotsFromSettings(S.building), B = E.building(slots, S.building.depot), id = new Map(slots.map((q, l) => [q.id, l])), who = new Int32Array(slots.length).fill(-1), n = new Float64Array(items.length); for (const o of orders) for (const [s] of o.lines) n[s]++;
+  if (S.start === 'today') items.forEach((it, s) => { for (const k of [it.slot, it.slot2]) if (id.has(k) && who[id.get(k)] < 0) who[id.get(k)] = s; }); const rank = ranks([...n]), none = [], sim = { end: 1, paths: none, trucks: none, picks: none, belt: none, stock: none }, on = S.show === 'both' ? [0, 1] : [S.show === 'plan' ? 1 : 0];
+  S.pre = { color: (l, side) => side.i === 0 && who[l] >= 0 ? speedOf(who[l], rank) : DIM, sides: () => on.map(i => ({ i, key: 'pre' + i, title: i ? 'New plan' : baseName(), color: i ? PLAN : TODAY, sim, hints: [], value: i ? 'Being worked out' : `${plural(items.length, 'item')}` })) }; views.forEach(v => v && v.setBuilding([B, B]));
+  const wait = '<span class="wait"></span>'; $('#amount').innerHTML = `<div><b>${wait}</b><p>${wait}</p></div>`; $('#tiles').innerHTML = ['Saved a year', 'Labor a day', 'Lines per picker hour', 'Walking per line', 'Refills a day', 'Picks in easy reach'].map(t => `<div class="tile"><span>${t}</span><b>${wait}</b><small>${wait}</small></div>`).join(''); $('#tab').innerHTML = `<p class="lead">The list comes with the plan.</p>`; $('#foot').textContent = '';
+}
 let last = 0, visible = true; new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(stage);
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (S.look && visible && !document.hidden) {
     if (S.playing && !S.dragging) { S.t += dt * S.speed; if (S.t >= endTime()) { S.t = endTime(); S.playing = false; drawPlay(); } }
-    const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.draw(sides(), S.t, { key: S.color + (S.color === 'family' ? famNow() : '') + (S.placing ? 'p' + S.placing.item : ''), color: slotColor, steps: S.color === 'steps', top: S.color === 'steps' ? Math.max(...[S.look.simToday, S.look.simPlan].map((s, i) => VIEW2D.footsteps(S.Bs[i], s, s.steps ? s.steps.t : 0).top)) : 1, select: s => marks(s.i) });
+    if (story) storyTick(dt); const m = story && story.play;
+    const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.draw(sides(), S.t, { key: S.color + (S.color === 'family' ? famNow() : '') + (S.placing ? 'p' + S.placing.item : '') + (m ? 'm' + story.stamp : ''), color: m ? (l => m.who[l] < 0 ? null : speedOf(m.who[l])) : slotColor, film: m && m.air.map(f => ({ a: f.a, b: f.b, f: (story.t - f.t0) / (f.t1 - f.t0), color: speedOf(f.item) })), steps: S.color === 'steps', top: S.color === 'steps' ? Math.max(...[S.look.simToday, S.look.simPlan].map((s, i) => VIEW2D.footsteps(S.Bs[i], s, s.steps ? s.steps.t : 0).top)) : 1, select: s => marks(s.i) });
+    if (S.auto && !story && S.dim === '3d' && v && v.stats().tired) { S.auto = false; setDim('2d'); }   // nobody asked for 3D, and this computer is too slow for it
     if (S.dim === '3d') drawLabels(); $('#clock').textContent = clock(S.t); if (!S.dragging) $('#time').value = S.t / endTime() * 1000;
-  }
+  } else if (S.pre && visible && !document.hidden) { const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.draw(S.pre.sides(), 0, { key: 'pre', color: S.pre.color }); if (S.dim === '3d') drawLabels(S.pre.sides()); }
   requestAnimationFrame(frame);
 }
-function drawLabels() { const el = $('#labels'), v = sides(), stack = v.length === 2 && innerWidth < 700, k = v.map(s => s.title + s.value).join() + stack; if (el.dataset.k !== k) { el.dataset.k = k; el.className = stack ? 'stack' : ''; el.innerHTML = v.map(s => `<div><b><i style="background:${s.color}"></i>${s.title}</b><span>${s.value}</span></div>`).join(''); } }
+function drawLabels(v = sides()) { const el = $('#labels'), stack = v.length === 2 && innerWidth < 700, k = v.map(s => s.title + s.value).join() + stack; if (el.dataset.k !== k) { el.dataset.k = k; el.className = stack ? 'stack' : ''; el.innerHTML = v.map(s => `<div><b><i style="background:${s.color}"></i>${s.title}</b><span>${s.value}</span></div>`).join(''); } }
 function marks(i) { const out = [], at = S.at[i]; if (S.item != null) for (const l of [at[S.item], second(at, S.item)]) if (l >= 0) out.push([l, '#ffffff']); if (S.hover && S.hover.item >= 0 && S.hover.item !== S.item && at[S.hover.item] >= 0) out.push([at[S.hover.item], '#ecebe8']); return out; }
+// 3D from the start, but only on a computer whose graphics card does the work.
+function strong3d() { try { const g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); if (!g) return false; const x = g.getExtension('WEBGL_debug_renderer_info'), name = x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ''; const lose = g.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); return !/swiftshader|llvmpipe|software|basic render/i.test(name); } catch (e) { return false; } }
 function setDim(d) {
-  if (d === '3d' && !views[1]) { try { views[1] = VIEW3D.create(c3); if (S.B) { c3.hidden = false; views[1].resize(); views[1].setBuilding(S.Bs); } } catch (e) { toast('This browser cannot show 3D.'); return; } }
+  if (d === '3d' && !views[1]) { try { views[1] = VIEW3D.create(c3); if (S.Bs || S.pre) { c3.hidden = false; views[1].resize(); if (S.Bs) views[1].setBuilding(S.Bs); else preview(); } } catch (e) { toast('This browser cannot show 3D.'); return; } }
   S.dim = d; if (d === '2d') unride(); else if (S.cam === 'ride') setCam('ride'); c2.hidden = d !== '2d'; c3.hidden = d !== '3d'; $('#cams').hidden = $('#labels').hidden = d !== '3d'; views[d === '3d' ? 1 : 0].resize(); press('#dim', d);
 }
 new ResizeObserver(() => { const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.resize(); }).observe(stage);
@@ -6289,7 +6398,7 @@ $('#card').addEventListener('click', async e => {
 /* ---------- setup ---------- */
 const slotCount = b => b.racks.reduce((a, t) => a + b.bays * 2 * b.levels[t] * b.perLevel[t], 0), countOf = list => E.KINDS.map(t => [t, list.filter(x => x === t).length]).filter(x => x[1]), aislesOf = () => { if (!S.data || !S.data.slots) return S.building.racks.map((t, i) => [String(i + 1), t]); if (!S.data.aisles) { const m = new Map(); for (const q of S.data.slots) if (!m.has(q.aisle)) m.set(q.aisle, q.type); S.data.aisles = [...m]; } return S.data.aisles; }, kindsNow = () => aislesOf().map(a => a[1]);   // the racks before any change
 const SETUP = {
-  data: ['Your data', () => S.data.name], start: ['Starting point', () => S.start === 'today' ? "Today's slots" : 'Empty building'], building: ['Building', () => `${S.plan ? S.plan.slots.length.toLocaleString() : fmt(slotCount(S.building))} slots, ${S.plan ? S.B.aisles.length : ''} aisles`],
+  data: ['Your data', () => S.data.name], start: ['Starting point', () => S.start === 'today' ? "Today's slots" : 'Empty building'], building: ['Building', () => `${S.plan ? S.plan.slots.length.toLocaleString() : fmt(slotCount(S.building))} slots, ${S.plan ? S.B.aisles.length : aislesOf().length} aisles`],
   racks: ['Rack types', () => { const n = Object.keys(S.racks).length; const k = countOf(kindsNow()); return n ? `${plural(n, 'aisle')} changed` : k.length > 1 ? `${k.length} kinds of rack` : k.length ? E.TYPES[k[0][0]].name : ''; }],
   goal: ['Goal', () => E.GOALS[S.goal].name], crew: ['Crew and demand', () => `${plural(S.rules.pickers, 'picker')}${S.rules.method === 'zones' ? ' in zones' : ''}${season() !== 'Normal' ? ', ' + season().toLowerCase() : ''}`], rules: ['Rules and costs', () => `$${S.rules.wage} an hour, ${[S.rules.keepHeavyLow, S.rules.separateAlikes, S.rules.keepFamilies, S.rules.heavyFirst, S.rules.secondSlots].filter(Boolean).length} rules on`],
 };
@@ -6354,7 +6463,7 @@ $('#pop').addEventListener('click', e => {
 });
 document.addEventListener('pointerdown', e => { if (open && !e.target.closest('#pop, #setup')) closePop(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#upload').open) { if (open) closePop(); else if (stopNo >= 0) endTour(); else if (document.body.classList.contains('full') && S.item == null && !S.placing) setFull(false); else if (S.placing) { S.placing = null; drawCard(); } else if (S.item != null) { S.item = null; drawCard(); } } });
-addEventListener('resize', () => { if (open) drawPop(); });
+let wasPhone = innerWidth < 700; addEventListener('resize', () => { if (open) drawPop(); if (phone() !== wasPhone) { wasPhone = phone(); drawTab(); } });
 
 /* ---------- results ---------- */
 const HOURS = 3600;
@@ -6391,7 +6500,7 @@ function drawTiles() {
   const tile = (n, val, sub) => `<div class="tile"><span>${n}</span><b>${val}</b><small>${sub}</small></div>`;
   $('#tiles').innerHTML = tile('Saved a year', money(Math.round(v.year / 100) * 100), v.cost ? `${money(v.cost)} once${v.racks ? ', with the racks' : ' to move'}` : S.plan.free ? 'against the ABC plan' : 'no moves yet') + tile('Labor a day', `${fmt(b.total / HOURS, 1)} h`, `${fmt(a.total / HOURS, 1)} h ${was}, ${d(a.total, b.total, true)}`) + tile('Lines per picker hour', fmt(b.rate), `${fmt(a.rate)} ${was}, ${d(a.rate, b.rate, false)}`) + tile('Walking per line', `${fmt(b.walkFeet / b.lines)} ft`, `${fmt(a.walkFeet / a.lines)} ft ${was}, ${d(a.walkFeet, b.walkFeet, true)}`) + tile('Refills a day', fmt(b.refills), `${fmt(a.refills)} ${was}, ${d(a.refills, b.refills, true)}`) + tile('Picks in easy reach', pct(b.golden), `${pct(a.golden)} ${was}`);
 }
-const TABS = { store: 'Where to store it', moves: 'Moves', labor: 'Labor', reach: 'Reach', refills: 'Refills and fit', traffic: 'Aisle traffic', busy: 'Busy days', compare: 'Compare plans' };
+const TABS = { store: 'Where to store it', moves: 'Moves', labor: 'Labor', reach: 'Reach', refills: 'Refills and fit', traffic: 'Aisle traffic', busy: 'Busy days', sure: 'How sure is this?', compare: 'Compare plans' };
 function drawTabs() { $('#tabs').innerHTML = Object.entries(TABS).map(([k, n]) => `<button role="tab" data-v="${k}" aria-selected="${k === S.tab}">${k === 'moves' && S.plan && S.plan.free ? 'Put-away' : k === 'traffic' && S.plan && S.plan.zones ? 'Zone balance' : k === 'compare' && S.saved.length ? `${n} (${S.saved.length})` : n}</button>`).join(''); }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.tab = b.dataset.v; drawTabs(); drawTab(); } });
 const slotName = l => l < 0 ? '–' : esc(S.slots[1][l].id), oldName = l => l < 0 ? '–' : esc(S.slots[0][l].id), itemRow = (s, cells) => `<tr class="go" data-s="${s}"><td class="name">${esc(S.data.items[s].name)} <small>${esc(S.data.items[s].id)}</small></td>${cells}</tr>`;
@@ -6405,31 +6514,41 @@ const PANES = {
   refills: () => { const { today: a, plan: b } = S.look, ty = Object.fromEntries(E.KINDS.map(k => [k, E.TYPES[k].short])); return `<div class="two even"><div><h2>Refills by slot type</h2><p class="lead">Trips a day to restock, from what each slot really holds.</p>${CHARTS.pairs(Object.keys(ty).filter(k => a.linesType[k] || b.linesType[k]).map(k => [ty[k], a.refillType[k], b.refillType[k]]), v => fmt(v))}</div><div><h2>Items refilled more than once a day</h2><p class="lead">${b.wide ? `${plural(b.wide, 'item has', 'items have')} a second slot already. ` : ''}For the pallet items here, ship large orders straight from reserve, or try double-deep racks.</p>${list(1, s => S.facts[1][s] && S.facts[1][s].refill > 1, s => S.facts[1][s].refill, [['Slot', s => slotName(S.look.at[s])], ['Units a day', s => fmt(S.plan.perItem[s][1]), 1], ['Slot holds', s => fmt(S.facts[1][s].cap), 1], ['Refills a day', s => fmt(S.facts[1][s].refill, 1), 1]], 'No item needs more than one refill a day.')}</div></div>`; },
   traffic: () => S.plan.zones ? zonePane() : `<h2>Picks a day in each aisle</h2><p class="lead">Fast movers packed into one aisle save steps until pickers start to queue. In the simulated day they wait ${fmt(S.look.simPlan.wait / 60)} minutes in the new plan, ${fmt(S.look.simPlan.blocked / 60)} of them for a refill truck, against ${fmt(S.look.simToday.wait / 60)} and ${fmt(S.look.simToday.blocked / 60)} ${S.start === 'today' ? 'today' : 'with ABC'}. Racks loaded from behind keep the trucks out of the aisle.</p>${CHARTS.aisles()}`,
   busy: () => busyPane(),
+  sure: () => surePane(),
   compare: () => comparePane(),
   store: () => storePane(),
 };
 const list = (i, keep, by, cols, none) => { const r = S.data.items.map((_, s) => s).filter(keep).sort((a, b) => by(b) - by(a)); return r.length ? `<div class="scroll" style="max-height:230px"><table><tr><th>Item</th>${cols.map(c => `<th class="${c[2] ? 'num' : ''}">${c[0]}</th>`).join('')}</tr>${r.slice(0, 100).map(s => itemRow(s, cols.map(c => `<td class="${c[2] ? 'num' : ''}">${c[1](s)}</td>`).join(''))).join('')}</table></div>` : `<p class="lead">${none}</p>`; };
-function simTable() { const a = S.look.simToday, b = S.look.simPlan, rows = [['Last order picked', clock(a.end), clock(b.end)], ['Lines per picker hour', fmt(a.rate), fmt(b.rate)], ['Hours walking', fmt(a.walk / HOURS, 1), fmt(b.walk / HOURS, 1)], S.plan.zones ? ['Hours waiting for totes', fmt(a.wait / HOURS, 1), fmt(b.wait / HOURS, 1)] : ['Minutes waiting for a bay', fmt(a.wait / 60), fmt(b.wait / 60)], ...(S.plan.zones ? [] : [['of these, for a refill truck', fmt(a.blocked / 60), fmt(b.blocked / 60)]]), ['Refills done', fmt(a.refills), fmt(b.refills)], ['Picks from a slot that had run dry', fmt(a.shorts), fmt(b.shorts)]]; return `<table><tr><th></th><th class="num">${baseName()}</th><th class="num">New plan</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td></tr>`).join('')}</table>`; }
+function simTable() { const a = S.look.simToday, b = S.look.simPlan, rows = [['Last order picked', clock(a.end), clock(b.end)], ['Lines per picker hour', fmt(a.rate), fmt(b.rate)], ['Hours walking', fmt(a.walk / HOURS, 1), fmt(b.walk / HOURS, 1)], S.plan.zones ? ['Hours waiting for totes', fmt(a.wait / HOURS, 1), fmt(b.wait / HOURS, 1)] : ['Minutes waiting for a bay', fmt(a.wait / 60), fmt(b.wait / 60)], ...(S.plan.zones ? [] : [['of these, for a refill truck', fmt(a.blocked / 60), fmt(b.blocked / 60)]]), ['Refills done', fmt(a.refills), fmt(b.refills)], ['Picks from a slot that had run dry', fmt(a.shorts), fmt(b.shorts)]]; return `<table class="wrap"><tr><th></th><th class="num">${baseName()}</th><th class="num">New plan</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td></tr>`).join('')}</table>`; }
 const tipAttr = t => `data-tip="${esc(t)}"`;
+// A phone gets narrower drawings, so that the words in them keep their size.
+const phone = () => innerWidth < 700, wideOf = w => phone() ? 350 : w;
+const side = (name, L, y, dy) => L ? `<text x="${L - 10}" y="${y + dy}" text-anchor="end" class="v">${name}</text>` : `<text x="0" y="${y - 6}" class="v">${name}</text>`;   // a bar's name, beside it or above it
 const CHARTS = {
   keys: () => `<div class="keys"><span><i style="background:${TODAY}"></i>${baseName()}</span><span><i style="background:${PLAN}"></i>New plan</span></div>`,
-  pairs(rows, show) { const W = 620, L = 158, R = 64, h = 42, max = Math.max(1e-9, ...rows.flatMap(r => [r[1], r[2]])), x = v => Math.max(0, v / max * (W - L - R)); return CHARTS.keys() + `<svg class="chart" viewBox="0 0 ${W} ${rows.length * h}" role="img" aria-label="${esc(rows.map(r => `${r[0]}: ${show(r[1])} ${baseName()}, ${show(r[2])} new plan`).join('; '))}">${rows.map((r, i) => { const y = i * h + 6, bar = (v, dy, c) => `<path d="M${L} ${y + dy}h${Math.max(1, x(v) - 3)}q3 0 3 3v7q0 3 -3 3h-${Math.max(1, x(v) - 3)}z" fill="${c}"/><text class="v" x="${L + x(v) + 8}" y="${y + dy + 10.500}">${show(v)}</text>`; return `<g><text x="${L - 10}" y="${y + 19}" text-anchor="end" class="v">${r[0]}</text>${bar(r[1], 0, TODAY)}${bar(r[2], 15, PLAN)}</g>`; }).join('')}</svg>`; },
+  pairs(rows, show) { const W = wideOf(620), up = phone() ? 17 : 0, L = up ? 0 : 158, R = 64, h = 42 + up, max = Math.max(1e-9, ...rows.flatMap(r => [r[1], r[2]])), x = v => Math.max(0, v / max * (W - L - R)); return CHARTS.keys() + `<svg class="chart" viewBox="0 0 ${W} ${rows.length * h}" role="img" aria-label="${esc(rows.map(r => `${r[0]}: ${show(r[1])} ${baseName()}, ${show(r[2])} new plan`).join('; '))}">${rows.map((r, i) => { const y = i * h + 6 + up, bar = (v, dy, c) => `<path d="M${L} ${y + dy}h${Math.max(1, x(v) - 3)}q3 0 3 3v7q0 3 -3 3h-${Math.max(1, x(v) - 3)}z" fill="${c}"/><text class="v" x="${L + x(v) + 8}" y="${y + dy + 10.500}">${show(v)}</text>`; return `<g>${side(r[0], L, y, 19)}${bar(r[1], 0, TODAY)}${bar(r[2], 15, PLAN)}</g>`; }).join('')}</svg>`; },
   curve() {
-    const c = S.plan.curve, W = 560, H = 235, L = 44, R = 12, T = 12, B = 34, N = c[c.length - 1].n || 1, val = p => p.saved / HOURS * S.rules.wage, max = Math.max(1, ...c.map(val)) * 1.08, x = n => L + n / N * (W - L - R), y = v => H - B - Math.max(0, v) / max * (H - T - B), step = nice(max / 5);
+    const c = S.plan.curve, W = wideOf(560), H = 235, L = 44, R = 12, T = 12, B = 34, N = c[c.length - 1].n || 1, val = p => p.saved / HOURS * S.rules.wage, max = Math.max(1, ...c.map(val)) * 1.08, x = n => L + n / N * (W - L - R), y = v => H - B - Math.max(0, v) / max * (H - T - B), step = nice(max / 5);
     const pts = c.map(p => [x(p.n), y(val(p))]), i = c.findIndex(p => p.n >= S.n), a = c[Math.max(0, i - 1)], b = c[i < 0 ? c.length - 1 : i], f = b.n > a.n ? (S.n - a.n) / (b.n - a.n) : 0, now = val(a) + (val(b) - val(a)) * f; let g = ''; for (let v = 0; v <= max; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">$${fmt(v)}</text>`;
     const xs = nice(N / 4); for (let n = 0; n <= N; n += xs) g += `<text x="${x(n)}" y="${H - B + 17}" text-anchor="middle">${fmt(n)}</text>`;
-    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dollars saved a day by number of moves">${g}<text x="${(L + W - R) / 2}" y="${H - 1}" text-anchor="middle">Moves made</text><polyline points="${pts.map(p => p.join()).join(' ')}" fill="none" stroke="${PLAN}" stroke-width="2" stroke-linejoin="round"/><line x1="${x(S.n)}" x2="${x(S.n)}" y1="${T}" y2="${H - B}" stroke="rgba(255,255,255,.3)" stroke-dasharray="3 3"/><circle cx="${x(S.n)}" cy="${y(now)}" r="5" fill="${PLAN}" stroke="#141518" stroke-width="2"/><text class="v" x="${x(S.n) + (S.n > N * .7 ? -9 : 9)}" y="${y(now) + 20}" text-anchor="${S.n > N * .7 ? 'end' : 'start'}">${money(now)} a day</text>${c.map((p, k) => { const x0 = k ? (x(c[k - 1].n) + x(p.n)) / 2 : L, x1 = k < c.length - 1 ? (x(c[k + 1].n) + x(p.n)) / 2 : W - R; return `<rect class="hit" x="${x0}" y="${T}" width="${Math.max(1, x1 - x0)}" height="${H - T - B}" data-n="${p.n}" style="cursor:pointer" ${tipAttr(`${plural(p.n, 'move')}, ${plural(p.hours, 'hour')} of work: saves ${money(val(p))} a day`)}/>`; }).join('')}</svg>`;
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dollars saved a day by number of moves">${g}<text x="${(L + W - R) / 2}" y="${H - 1}" text-anchor="middle">Moves made</text><polyline points="${pts.map(p => p.join()).join(' ')}" fill="none" stroke="${PLAN}" stroke-width="2" stroke-linejoin="round"/><line x1="${x(S.n)}" x2="${x(S.n)}" y1="${T}" y2="${H - B}" stroke="rgba(255,255,255,.3)" stroke-dasharray="3 3"/><circle cx="${x(S.n)}" cy="${y(now)}" r="5" fill="${PLAN}" stroke="#141518" stroke-width="2"/><text class="v" x="${x(S.n) + (S.n > N * .7 ? -9 : 9)}" y="${y(now) + (phone() ? 38 : 20)}" text-anchor="${S.n > N * .7 ? 'end' : 'start'}">${money(now)} a day</text>${c.map((p, k) => { const x0 = k ? (x(c[k - 1].n) + x(p.n)) / 2 : L, x1 = k < c.length - 1 ? (x(c[k + 1].n) + x(p.n)) / 2 : W - R; return `<rect class="hit" x="${x0}" y="${T}" width="${Math.max(1, x1 - x0)}" height="${H - T - B}" data-n="${p.n}" style="cursor:pointer" ${tipAttr(`${plural(p.n, 'move')}, ${plural(p.hours, 'hour')} of work: saves ${money(val(p))} a day`)}/>`; }).join('')}</svg>`;
   },
   finish(b) {   // when the last order is done, by orders in the day
-    const W = 620, H = 235, L = 52, R = 84, T = 12, B = 36, xs = b.rows.map(r => r[0].orders), x0 = xs[0], x1 = xs[xs.length - 1], shift = S.rules.shiftHours * HOURS, all = b.rows.flatMap(r => [r[0].end, r[1].end]), lo = Math.floor(Math.min(...all, shift) / HOURS - .5) * HOURS, hi = Math.ceil(Math.max(...all, shift) / HOURS + .3) * HOURS, x = v => L + (v - x0) / Math.max(1, x1 - x0) * (W - L - R), y = v => H - B - (v - lo) / (hi - lo) * (H - T - B), hr = Math.max(1, Math.ceil((hi - lo) / HOURS / 6)); let g = '';
+    const W = wideOf(620), H = 235, L = 52, R = phone() ? 66 : 84, T = 12, B = 36, xs = b.rows.map(r => r[0].orders), x0 = xs[0], x1 = xs[xs.length - 1], shift = S.rules.shiftHours * HOURS, all = b.rows.flatMap(r => [r[0].end, r[1].end]), lo = Math.floor(Math.min(...all, shift) / HOURS - .5) * HOURS, hi = Math.ceil(Math.max(...all, shift) / HOURS + .3) * HOURS, x = v => L + (v - x0) / Math.max(1, x1 - x0) * (W - L - R), y = v => H - B - (v - lo) / (hi - lo) * (H - T - B), hr = Math.max(1, Math.ceil((hi - lo) / HOURS / 6)); let g = '';
     for (let v = lo; v <= hi; v += hr * HOURS) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${clock(v).replace(':00', '')}</text>`; for (const v of xs) g += `<text x="${x(v)}" y="${H - B + 17}" text-anchor="middle">${fmt(v)}</text>`;
     const line = (i, c) => `<polyline points="${b.rows.map(r => `${x(r[i].orders)},${y(r[i].end)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>${b.rows.map(r => `<circle cx="${x(r[i].orders)}" cy="${y(r[i].end)}" r="4" fill="${c}" stroke="#141518" stroke-width="2"/>`).join('')}`;
     return CHARTS.keys() + `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="When the last order is picked, by orders in the day">${g}<line x1="${L}" x2="${W - R}" y1="${y(shift)}" y2="${y(shift)}" stroke="#ecebe8" stroke-dasharray="5 4" opacity=".6"/><text class="v" x="${W - R + 8}" y="${y(shift) + 4}">Shift ends</text>${line(0, TODAY)}${line(1, PLAN)}<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">Orders in the day, and when the last one is picked</text>${b.rows.map((r, k) => { const a = k ? (x(xs[k - 1]) + x(xs[k])) / 2 : L, z = k < xs.length - 1 ? (x(xs[k + 1]) + x(xs[k])) / 2 : W - R; return `<rect class="hit" x="${a}" y="${T}" width="${Math.max(1, z - a)}" height="${H - T - B}" ${tipAttr(`${fmt(r[0].orders)} orders: done at ${clock(r[0].end)} ${S.start === 'today' ? "with today's slots" : 'with ABC'}, ${clock(r[1].end)} in the new plan`)}/>`; }).join('')}</svg>`;
   },
+  days(list) {   // hours saved, day by day; the days the plan had never seen in blue
+    const W = wideOf(620), H = 210, L = 34, B = 30, T = 8, v = list.map(d => (d.today - d.plan) / HOURS), hi = Math.max(.01, ...v) * 1.08, lo = Math.min(0, ...v) * 1.08, y = x => T + (hi - x) / (hi - lo) * (H - T - B), gw = (W - L - 16) / list.length, bw = Math.min(34, Math.max(2, gw - 3)), st = nice((hi - lo) / 4), every = Math.ceil(46 / gw); let g = ''; for (let x = Math.ceil(lo / st) * st; x <= hi; x += st) g += `<line x1="${L}" x2="${W}" y1="${y(x)}" y2="${y(x)}" stroke="rgba(255,255,255,${Math.abs(x) < 1e-9 ? .25 : .08})"/><text x="${L - 7}" y="${y(x) + 4}" text-anchor="end">${fmt(x, st < 1 ? 1 : 0)}</text>`;
+    const short = d => { const t = new Date(d + 'T12:00:00Z'); return isNaN(t) ? d : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+    return `<div class="keys"><span><i style="background:#5b6068"></i>Used to make the plan</span><span><i style="background:${PLAN}"></i>Never seen before</span></div><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hours saved on each day">${g}${list.map((d, i) => { const x = L + gw * (i + .5), up = v[i] >= 0, y0 = y(0), h = Math.max(1, Math.abs(y(v[i]) - y0)), c = Math.min(3, h, bw / 2); return `<path d="M${x - bw / 2} ${y0}v${up ? -(h - c) : h - c}q0 ${up ? -c : c} ${c} ${up ? -c : c}h${bw - 2 * c}q${c} 0 ${c} ${up ? c : -c}V${y0}z" fill="${d.check || !S.plan.unseen ? PLAN : '#5b6068'}"/>${(list.length - 1 - i) % every ? '' : `<text x="${x}" y="${H - B + 17}" text-anchor="middle">${esc(short(d.day))}</text>`}<rect class="hit" x="${x - gw / 2}" y="${T}" width="${gw}" height="${H - T - B}" ${tipAttr(`${dayName(d.day)}: ${fmt(d.lines)} lines, ${fmt(d.today / HOURS, 1)} hours before, ${fmt(d.plan / HOURS, 1)} with the new plan`)}/>`; }).join('')}</svg>`;
+  },
+  left(rows) { const W = wideOf(620), up = phone() ? 17 : 0, L = up ? 0 : 268, R = 74, h = 27 + up * 1.2, max = Math.max(1, ...rows.map(r => r[1])), x = v => Math.max(1, v / max * (W - L - R)); return `<svg class="chart" viewBox="0 0 ${W} ${rows.length * h}" role="img" aria-label="${esc(rows.map(r => `${r[0]}: ${money(Math.round(r[1] / 100) * 100)}`).join('; '))}">${rows.map(([n, v], i) => { const y = i * h + 5 + up, w = x(v); return `${side(n, L, y, 12.500)}<path d="M${L} ${y}h${Math.max(0, w - 3)}q3 0 3 3v11q0 3 -3 3h-${Math.max(0, w - 3)}z" fill="${PLAN}" opacity="${i ? .62 : 1}"/><text class="v" x="${L + w + 8}" y="${y + 12.500}">${money(Math.round(v / 100) * 100)}</text>`; }).join('')}</svg>`; },
   aisles() {
-    const A = S.B.aisles, a = S.look.today.aisleLines, b = S.look.plan.aisleLines, W = 1100, H = 190, L = 44, B = 40, n = A.length, gw = (W - L) / n, bw = Math.min(26, gw / 2 - 5), max = Math.max(1, ...a, ...b) * 1.05, y = v => H - B - v / max * (H - B - 8), st = nice(max / 3); let g = ''; for (let v = 0; v <= max; v += st) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+    const A = S.B.aisles, a = S.look.today.aisleLines, b = S.look.plan.aisleLines, n = A.length, W = phone() ? Math.max(350, 44 + n * 66) : Math.max(1100, 44 + n * 46), H = 190, L = 44, B = 40, gw = (W - L) / n, bw = Math.min(26, gw / 2 - 5), max = Math.max(1, ...a, ...b) * 1.05, y = v => H - B - v / max * (H - B - 8), st = nice(max / 3); let g = ''; for (let v = 0; v <= max; v += st) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
     const bar = (x, v, c) => v > 0 ? `<path d="M${x} ${H - B}V${Math.min(H - B, y(v) + 3)}q0 -3 3 -3h${bw - 6}q3 0 3 3V${H - B}z" fill="${c}"/>` : '';
-    return CHARTS.keys() + `<div style="overflow-x:auto"><svg class="chart" style="min-width:640px" viewBox="0 0 ${W} ${H}" role="img" aria-label="Picks a day by aisle, before and after">${g}${A.map((q, i) => { const x = L + gw * (i + .5); return `${bar(x - bw - 1, a[i], TODAY)}${bar(x + 1, b[i], PLAN)}<text x="${x}" y="${H - B + 16}" text-anchor="middle" class="v">${esc(q.name)}</text><text x="${x}" y="${H - B + 32}" text-anchor="middle">${E.TYPES[q.type].short}</text><rect class="hit" x="${x - gw / 2}" y="0" width="${gw}" height="${H - B}" ${tipAttr(`Aisle ${q.name}: ${fmt(a[i])} picks ${S.start === 'today' ? 'today' : 'with ABC'}, ${fmt(b[i])} in the new plan`)}/>`; }).join('')}</svg></div>`;
+    return CHARTS.keys() + `<div style="overflow-x:auto"><svg class="chart" style="min-width:${phone() ? W : 640}px" viewBox="0 0 ${W} ${H}" role="img" aria-label="Picks a day by aisle, before and after">${g}${A.map((q, i) => { const x = L + gw * (i + .5); return `${bar(x - bw - 1, a[i], TODAY)}${bar(x + 1, b[i], PLAN)}<text x="${x}" y="${H - B + 16}" text-anchor="middle" class="v">${esc(q.name)}</text><text x="${x}" y="${H - B + 32}" text-anchor="middle">${E.TYPES[q.type].short}</text><rect class="hit" x="${x - gw / 2}" y="0" width="${gw}" height="${H - B}" ${tipAttr(`Aisle ${q.name}: ${fmt(a[i])} picks ${S.start === 'today' ? 'today' : 'with ABC'}, ${fmt(b[i])} in the new plan`)}/>`; }).join('')}</svg></div>`;
   },
 };
 /* ---------- the schedule for the moves ---------- */
@@ -6540,6 +6659,23 @@ function busyPane() {
   return `<div class="two even"><div><h2>${plural(crew, 'picker')} can finish ${fmt(y)} orders a day in the new plan</h2><p class="lead">With ${was} it is ${fmt(x)}${Math.abs(d) >= .005 ? `, so the plan ${d > 0 ? 'adds' : 'costs'} ${fmt(Math.abs(d) * 100)}% of capacity without adding people` : ''}. The shift is ${S.rules.shiftHours} hours.</p>${CHARTS.finish(b)}</div>
     <div><h2>${S.plan.zones ? 'When the last order is picked' : 'Pickers needed to finish in the shift'}</h2><p class="lead">Busier days are filled with orders from the other check days.</p><table><tr><th>Day</th><th class="num">Orders</th><th class="num">${baseName()}</th><th class="num">New plan</th></tr>${b.rows.map(r => `<tr><td>${r.v === 1 ? esc(dayName(S.plan.check[S.plan.check.length - 1])) : `${fmt((r.v - 1) * 100)}% busier`}</td><td class="num">${fmt(r[0].orders)}</td><td class="num">${need(r[0])}</td><td class="num">${need(r[1])}</td></tr>`).join('')}</table>${S.plan.zones ? '<p class="hint" style="margin-top:10px">A zone plan is made for one crew size. Change the pickers under Crew and demand to plan for another.</p>' : ''}</div></div>`;
 }
+// Is it true? Every day on its own, and what is left when our numbers are off or the sales change.
+async function loadSure() { const box = S.sure = { stamp: S.stamp }; await new Promise(r => setTimeout(r, 60)); try { const r = await ask({ cmd: 'sure', at: S.look.at }); if (S.sure === box) { Object.assign(box, r, { done: true }); if (S.tab === 'sure') drawTab(); } } catch (e) { if (S.sure === box) S.sure = null; } }
+const TEXTBOOK = 'https://www2.isye.gatech.edu/~spyros/courses/IE6202/Fall-2002/Bartholdi-Hackman.pdf';
+function surePane() {
+  const v = savings(), { today: a, plan: b } = S.look; if (v.day <= 0) return `<h2>How sure is this?</h2><p class="lead">There are no savings to check yet. ${S.plan.free || S.plan.steps.length ? 'Make more moves, or try another goal.' : 'No move pays back in time with this setup.'}</p>`;
+  if ((!S.sure || S.sure.stamp !== S.stamp) && !busy) loadSure(); const q = S.sure; if (!q || !q.done) return '<h2>How sure is this?</h2><p class="lead">Running both plans on every single day…</p>';
+  const gap = k => a.sec[k] - b.sec[k], left = f => Object.keys(a.sec).reduce((x, k) => x + gap(k) * (f[k] || 1), 0) / (a.total - b.total), won = q.days.filter(d => d.today > d.plan).length, drift = k => { const d = q.drift.find(x => x.share === k); return q.saved > 0 ? d.saved / q.saved : 0; }, was = S.start === 'today' ? "today's slots" : 'the ABC plan';
+  const rows = [['As planned', 1], ['Walking is 25% faster than we think', left({ walk: .75 })], ['Refills take 25% less time', left({ refill: .75 })], ['Both of these', left({ walk: .75, refill: .75 })], ['1 in 5 items trades its sales with another', drift(.2)], ['Half of all items do', drift(.5)]], checks = q.days.filter(d => d.check).length, some = q.days.length < S.plan.days.length;
+  return `<div class="two even"><div><h2>The new plan wins on ${q.days.length === 1 ? (won ? 'the only day' : 'no day') : `${won === q.days.length ? 'all' : won}${some ? ' of the last' : won === q.days.length ? '' : ' of'} ${q.days.length} days`}</h2><p class="lead">Hours of work it saves on each day, against ${was}. ${S.plan.unseen ? `It was made from the gray days, so they look better than they should. Only the ${checks === 1 ? 'blue one, which it had' : `${checks} blue ones, which it had`} never seen, count toward the savings on this page.` : 'With four or more days of orders, some are kept back as a fair test.'}</p>${CHARTS.days(q.days)}</div>
+    <div><h2>What is left if we are wrong</h2><p class="lead">Saved a year, with the same slots and one thing different at a time.${rows.slice(4).some(r => r[1] > 1.02) ? ` When sales change, ${S.start === 'today' ? "today's slots suffer" : 'the ABC plan suffers'} even more.` : ''}${rows[1][1] > 1.02 ? ' The new plan walks more to save refills, so faster walking helps it.' : ''}</p>${CHARTS.left(rows.map(([n, f]) => [n, v.year * f]))}
+    <h3 class="gap">Does your crew pick ${fmt(a.rate)} lines an hour?</h3><p class="lead">That is what this model gives each picker ${S.start === 'today' ? 'today' : 'with the ABC plan'}. Put in your real number and every line gets the time that is missing, such as breaks and searching. It goes to both plans alike, so it does not add to the savings.${S.plan.zones ? '' : ` Walking is ${pct(a.sec.walk / a.pickSec)} of the picking time here. <a href="${TEXTBOOK}" target="_blank" rel="noopener">A standard textbook</a> gives 55% for travel.`}</p><form class="tools" id="match"><label class="field">Lines per picker hour <input type="number" name="rate" min="5" max="1000" step="1" value="${Math.round(a.rate)}" required></label><button class="btn small">Match it</button></form></div></div>`;
+}
+$('#tab').addEventListener('submit', async e => {
+  if (e.target.id !== 'match') return; e.preventDefault(); const rate = +e.target.elements.rate.value; if (!(rate >= 5) || busy) return; if (rate === Math.round(S.look.today.rate)) return toast('It already matches.');
+  const r = await ask({ cmd: 'match', rate }); if (r.pickSec == null || r.pickSec < 1) return toast(`Even with no time at all for the pick itself this crew gets to ${fmt(r.most || S.look.today.rate)}. Check the orders picked together under Crew and demand.`); if (r.pickSec > 600) return toast('That is too slow for the time standards. Check the number.');
+  S.rules.pickSec = r.pickSec; replan(true); toast(`Each line now takes ${fmt(r.pickSec, 1)} seconds of picking, so the crew does ${fmt(rate)} an hour. It is under Rules and costs.`);
+});
 const MOST = 5, METRICS = [['Saved a year', m => money(Math.round(m.year / 100) * 100), m => m.year], ['Labor cost a year', m => money(Math.round(m.spend / 1000) * 1000), m => -m.spend], ['One-time cost', m => m.cost ? money(m.cost) : '–'], ['Paid back in', m => m.cost ? isFinite(m.back) ? m.back < 1 ? `${fmt(m.back * 12, 1)} months` : `${fmt(m.back, 1)} years` : 'never' : '–', m => m.cost ? -m.back : 0], ['The racks alone, paid back in', (m, c) => { const a = racksAlone(c.set, m); return !changesRacks(c.set) ? '–' : !a ? '…' : a.back === Infinity ? 'never pay back' : a.back < 1 ? `${fmt(a.back * 12, 1)} months` : `${fmt(a.back, 1)} years`; }, null, cols => cols.some(c => changesRacks(c.set))], ['Labor a day', m => `${fmt(m.labor, 1)} h`, m => -m.labor], ['Lines per picker hour', m => fmt(m.rate), m => m.rate], ['Walking per line', m => `${fmt(m.walk)} ft`, m => -m.walk], ['Refills a day', m => fmt(m.refills), m => -m.refills], ['Picks in easy reach', m => pct(m.golden), m => m.golden], ['Waiting a day', m => `${fmt(m.wait, 1)} h`, m => -m.wait], ['Pick area', m => `${fmt(m.area / 1000, 1)}k sq ft`, m => -m.area], ['Aisles per family', m => fmt(m.families, 1), m => -m.families, cols => cols.some(c => c.set.rules.keepFamilies)]];
 const areaOf = B => (B.width + 8) * (B.length + 2 * E.CROSS);
 function measure(c, plan, look, n) { const a = look.today, b = look.plan, work = plan.free ? 0 : plan.moveOut + plan.steps.slice(0, n).reduce((x, m) => x + m.workMin, 0) / 60 + c.manual.length * .25, racks = plan.changed ? rackCost(plan.slots, c.racks, c.rules) : 0; return { year: (a.cost - b.cost) * c.rules.daysYear, cost: work * c.rules.wage + racks, back: a.cost - b.cost > 0 ? (work * c.rules.wage + racks) / (a.cost - b.cost) / c.rules.daysYear : Infinity, labor: b.total / HOURS, rate: b.rate, walk: b.walkFeet / b.lines, refills: b.refills, golden: b.golden, wait: b.sec.wait / HOURS, spend: b.cost * c.rules.daysYear, area: areaOf(E.building(plan.slots, c.building.depot)), families: b.familyAisles, lines: Math.round(b.lines) }; }
@@ -6600,7 +6736,7 @@ function working(t) { $('#working').hidden = !t; if (t) $('#working').textConten
 function crewFor(d, slots) { const days = new Set(d.orders.map(o => o.day)).size || 1, lines = d.orders.reduce((a, o) => a + o.lines.length, 0) / days, sec = 14 + .4 * Math.sqrt(slots), n = Math.ceil(lines * sec / 3600 / (S.rules.shiftHours * .85)); return Math.max(1, Math.min(60, n)); }
 // Enough orders on one cart for about 24 lines a trip: many small web orders, or one large store order.
 const togetherFor = d => Math.max(1, Math.min(12, Math.round(24 * d.orders.length / Math.max(1, d.orders.reduce((a, o) => a + o.lines.length, 0)))));
-function useData(d, sample) { BARE.clear(); S.data = S.base = d; S.added = []; S.next = null; F.form = null; S.fam = ''; S.sample = !!sample; S.locked.clear(); S.manual = []; S.growth = {}; S.volume = 100; S.saved = []; S.wantN = null; S.item = null; S.placing = null; S.day = null; S.plan = null; S.look = null; S.t = 600; S.building = sample || d.slots || d.items.some(i => i.slot) ? copy(E.BUILDING) : E.suggest(d.items, d.orders, copy(E.BUILDING)); S.rules.pickers = sample ? E.RULES.pickers : crewFor(d, (d.slots || E.slotsFromSettings(S.building)).length); S.rules.ordersPerTrip = sample ? E.RULES.ordersPerTrip : togetherFor(d); S.rules.trucks = sample ? E.RULES.trucks : Math.max(1, Math.min(30, Math.ceil(S.rules.pickers * .4))); S.racks = {}; S.aisles.clear(); S.B = S.Bs = null; S.start = d.items.some(i => i.slot) ? 'today' : 'empty'; drawSetup(); replan(false); }
+function useData(d, sample) { BARE.clear(); S.data = S.base = d; S.added = []; S.next = null; F.form = null; S.fam = ''; S.sample = !!sample; S.locked.clear(); S.manual = []; S.growth = {}; S.volume = 100; S.saved = []; S.wantN = null; S.item = null; S.placing = null; S.day = null; S.plan = null; S.look = null; S.t = 600; S.building = sample || d.slots || d.items.some(i => i.slot) ? copy(E.BUILDING) : E.suggest(d.items, d.orders, copy(E.BUILDING)); S.rules.pickers = sample ? E.RULES.pickers : crewFor(d, (d.slots || E.slotsFromSettings(S.building)).length); S.rules.ordersPerTrip = sample ? E.RULES.ordersPerTrip : togetherFor(d); S.rules.trucks = sample ? E.RULES.trucks : Math.max(1, Math.min(30, Math.ceil(S.rules.pickers * .4))); S.racks = {}; S.aisles.clear(); S.B = S.Bs = null; S.start = d.items.some(i => i.slot) ? 'today' : 'empty'; drawSetup(); preview(); replan(false); }
 /* The "Use my data" dialog: what is needed, reading the files, and a place to check and correct how they were understood. */
 let up = null;   // { files: [{ name, maps }], opt, result, wide } while the dialog is open
 const NEED = { Orders: ['Needed', 'An order history, two weeks or more. One row per order line.', 'Order ID, Item ID', 'Date, Quantity'], Items: ['Recommended', 'Your item list. Without it, sizes are only a guess.', 'Item ID', 'Length, Width, Height, Weight, and Current slot to compare with today'], Slots: ['Optional', 'Your pick slots. Without them you get a building sized for your items, and can change it.', 'Slot ID', 'Type, Aisle, Bay, Level, or IDs like 04-12-B2 that say where they are'] };
@@ -6701,7 +6837,7 @@ function unride() { if (pace) { if (S.speed === 5) setSpeed(pace); pace = 0; } }
 const setColor = c => { S.color = c; $('#color').value = c; drawLegend(); }, setSpeed = v => { S.speed = v; $('#speed').value = v; }, setTab = t => { S.tab = t; drawTabs(); drawTab(); }, play = t => { if (t != null) S.t = t; S.playing = true; drawPlay(); };
 /* "Show me around": a hands-on walk through the page. Every stop points at one control, says what it is for and asks for
    one small try. It works with whatever plan is on the page, also with people's own data. */
-let stopNo = -1, mark = {}, queued = null, hello = false, timer = 0;
+let stopNo = -1, mark = {}, queued = null, hello = false, timer = 0, home = '2d';
 const live = () => stopNo >= 0 || hello, wide = () => innerWidth >= 700, ring = document.createElement('div'); ring.className = 'ring'; ring.hidden = true; document.body.append(ring);
 const STOPS = [
   { at: '#stage', mid: true, go() { setShow(wide() ? 'both' : 'plan'); setDim('2d'); setColor('speed'); setSpeed(60); play(600); },
@@ -6716,9 +6852,9 @@ const STOPS = [
     task: () => `${wide() ? 'Click' : 'Tap'} one or two aisles, then a kind of rack.`, did: () => JSON.stringify(S.racks) !== mark.racks },
   { at: '#setup', go() { mark.set = JSON.stringify([S.goal, S.rules, S.building, S.start, S.growth, S.volume]); }, text: () => ['Make it your operation', 'Building, goal, crew, demand, rules and costs are all here. After every change the plan is worked out again, in a few seconds.'],
     task: () => 'Open Goal and pick another one, or change the crew.', did: () => JSON.stringify([S.goal, S.rules, S.building, S.start, S.growth, S.volume]) !== mark.set },
-  { at: '#stage', mid: true, go() { setColor('speed'); setSpeed(60); setDim('3d'); setCam('ride'); play(5400); }, text: () => ['Walk the aisles', `You are behind ${S.show === 'both' ? 'one picker on each plan' : 'one picker'}. They walk, reach, and wait for each other while trucks refill the slots. For a meeting, the button at the end of the time bar fills the screen.`],
+  { at: '#stage', mid: true, go() { setColor('speed'); setSpeed(60); setDim('3d'); setCam('ride'); play(5400); }, text: () => ['Walk the aisles', `You are behind ${S.show === 'both' ? 'one picker on each plan' : 'one picker'}. They walk, reach, and wait for each other while trucks refill the slots. For a meeting, Play the story at the top shows it all in about a minute.`],
     task: () => 'Try the Aisle, Corner and Above cameras.', did: () => S.cam !== 'ride' || S.dim !== '3d' },
-  { at: '.panel', go() { unride(); setDim('2d'); setColor('speed'); setSpeed(60); setTab('busy'); }, text: () => ['Test it on a busy day', 'This runs busier and busier days on both plans. It finds the most orders the crew can finish in a shift, and the people a peak needs. The other tabs show labor, reach, refills and traffic.'] },
+  { at: '.panel', go() { unride(); setDim('2d'); setColor('speed'); setSpeed(60); setTab('busy'); }, text: () => ['Test it on a busy day', 'This runs busier and busier days on both plans. It finds the most orders the crew can finish in a shift, and the people a peak needs. The other tabs show labor, reach, refills and traffic, and how sure the savings are.'] },
   { at: '#openUpload', inside: '#needs:not([hidden]) .needs', then: '#drop', go() { openUpload(); }, text: () => ['Use your own data', 'An order history is enough to start. An item list with sizes and current slots makes it exact. Drop the files as your system exports them, check how the columns were read, and press Use this data. Nothing leaves your browser.'],
     task: () => 'Add a file, or get the template to see an example.', did: () => !!up && up.files.length > 0 || !S.sample },
   { at: '#savePlan', go() { if ($('#upload').open) $('#upload').close(); setTab('store'); scrollTo({ top: 0, behavior: 'smooth' }); }, text: () => ['Take it to the floor', 'Download the plan gives you an Excel file with where to store every item, the moves night by night, and the racks that change. Compare plans, the last tab, keeps several setups side by side, and Save my work, under Your data, keeps everything for next time.'] },
@@ -6732,8 +6868,8 @@ function settle() {
 function follow() { if (!live()) return; settle(); const s = STOPS[stopNo], t = $('#tour .try'); if (s && s.did && t && !t.classList.contains('done') && S.look && s.did()) t.classList.add('done'); }
 function drawTour() {
   if (queued != null && S.look && !busy) { const i = queued; queued = null; return goTo(i); }
-  const el = $('#tour'); el.hidden = !live(); document.body.classList.toggle('touring', stopNo >= 0); clearInterval(timer); if (!live()) { ring.hidden = true; settle(); return; } if (!S.look && queued == null) return; timer = setInterval(follow, 150); const had = el.contains(document.activeElement);
-  if (hello) { el.innerHTML = `<button class="x" data-t="end" aria-label="Close">×</button><h2>Where should every item go?</h2><p>This made-up distributor has ${plural(S.data.items.length, 'item')}. The left side runs the day with today's slots, the right side with a better plan. Look around for two minutes, or load your own files.</p><div><button class="btn small primary" data-t="start">Show me around</button><button class="btn small" data-t="upload">Use my data</button><button class="btn small" data-t="end">Just look</button></div>`; return settle(); }
+  const el = $('#tour'); el.hidden = !live() || hello && !S.look; document.body.classList.toggle('touring', stopNo >= 0); clearInterval(timer); if (!live()) { ring.hidden = true; settle(); return; } if (!S.look && queued == null) return; timer = setInterval(follow, 150); const had = el.contains(document.activeElement);
+  if (hello) { el.innerHTML = `<button class="x" data-t="end" aria-label="Close">×</button><h2>Where should every item go?</h2><p>This made-up distributor has ${plural(S.data.items.length, 'item')}. The left side runs the day with today's slots, the right side with a better plan. The story takes a minute.</p><div><button class="btn small primary" data-t="story">Play the story</button><button class="btn small" data-t="start">Show me around</button><button class="btn small" data-t="upload">Use my data</button><button class="btn small" data-t="end">Just look</button></div>`; return settle(); }
   const s = STOPS[stopNo], last = stopNo === STOPS.length - 1, waits = queued != null, [h, p] = waits ? ['One moment', 'The plan is being worked out with your change.'] : s.text(), task = !waits && s.task ? s.task() : '', did = task && s.did();
   el.innerHTML = `<button class="x" data-t="end" aria-label="Close the tour">×</button><h2>${h}</h2><p>${p}</p>${task ? `<p class="try ${did ? 'done' : ''}"><i></i><span>${task}</span></p>` : ''}<div><span>${stopNo + 1} of ${STOPS.length}</span>${stopNo ? '<button class="btn small" data-t="back">Back</button>' : ''}<button class="btn small primary" data-t="${last ? 'end' : 'next'}" ${waits ? 'disabled' : ''}>${last ? 'Done' : 'Next'}</button></div>`; if (had) { const b = el.querySelector('.primary'); if (b) b.focus({ preventScroll: true }); } settle();
 }
@@ -6744,20 +6880,89 @@ function goTo(i) {
 }
 function endTour() {
   const toured = stopNo >= 0; stopNo = -1; queued = null; hello = false; if ($('#upload').open) $('#upload').close(); drawTour(); try { localStorage.setItem('pre-slot-seen', '1'); } catch (e) { /* private window */ } if (!toured) return;
-  unride(); setDim('2d'); setColor('speed'); setSpeed(60); if (S.plan && !S.plan.free && S.look && S.n !== S.plan.steps.length) { S.n = S.plan.steps.length; refresh(); } $('#openTour').focus({ preventScroll: true });
+  unride(); setDim(home); setColor('speed'); setSpeed(60); if (S.plan && !S.plan.free && S.look && S.n !== S.plan.steps.length) { S.n = S.plan.steps.length; refresh(); } $('#openTour').focus({ preventScroll: true });
 }
-function startTour() { hello = false; goTo(0); const b = $('#tour .primary'); if (b) b.focus({ preventScroll: true }); }
+function startTour() { hello = false; home = S.dim; goTo(0); const b = $('#tour .primary'); if (b) b.focus({ preventScroll: true }); }
 function welcome() { let seen = false; try { seen = !!localStorage.getItem('pre-slot-seen'); } catch (e) { /* private window */ } if (!seen) { hello = true; drawTour(); } }
 $('#openTour').addEventListener('click', startTour);
-$('#tour').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t; if (t === 'end') endTour(); else if (t === 'start') startTour(); else if (t === 'upload') { endTour(); openUpload(); } else goTo(stopNo + (t === 'next' ? 1 : -1)); });
+$('#tour').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t; if (t === 'end') endTour(); else if (t === 'start') startTour(); else if (t === 'story') startStory(); else if (t === 'upload') { endTour(); openUpload(); } else goTo(stopNo + (t === 'next' ? 1 : -1)); });
 document.addEventListener('pointerdown', e => { if (hello && !e.target.closest('#tour')) endTour(); });   // using the page is an answer too
 document.addEventListener('keydown', e => { if (stopNo < 0 || e.altKey || e.ctrlKey || e.metaKey || /INPUT|SELECT|TEXTAREA|CANVAS/.test(e.target.tagName) || e.target.closest('[role=tablist]')) return; if (e.key === 'ArrowRight' && queued == null) goTo(Math.min(STOPS.length - 1, stopNo + 1)); if (e.key === 'ArrowLeft' && stopNo > 0) goTo(stopNo - 1); });
 addEventListener('scroll', () => { if (live()) settle(); }, { passive: true }); $('#upload').addEventListener('scroll', () => { if (live()) settle(); }, { passive: true }); $('#upload').addEventListener('close', () => { if (live()) settle(); });
 
+/* "Play the story": about a minute of film made from the plan on the page, for a meeting. Every number in it is read from
+   the plan, so it also works with people's own data. Space stops and goes on, the arrows change the scene, Escape leaves. */
+let story = null;
+const FLY = 1.15, ease = f => f < .5 ? 2 * f * f : 1 - (2 - 2 * f) ** 2 / 2, mix = (a, b, f) => a + (b - a) * f;
+const camera = p => { if (views[1] && S.dim === '3d') views[1].pose(p); }, glide = (from, to, f) => camera(Object.fromEntries(Object.keys(from).map(k => [k, mix(from[k], to[k], f)])));
+const yearly = sec => sec / HOURS * S.rules.wage * S.rules.daysYear, round100 = v => money(Math.round(v / 100) * 100);
+function savedAfter(n) { const c = S.plan.curve, i = c.findIndex(p => p.n >= n); if (i < 0) return c.length ? c[c.length - 1].saved : 0; const b = c[i], a = c[Math.max(0, i - 1)]; return a.saved + (b.saved - a.saved) * (b.n > a.n ? (n - a.n) / (b.n - a.n) : 1); }
+// The best stretch of the day to ride along: a picker sets off into an aisle, walks a lot, picks a few times and does not stand
+// in line, with nobody else in the way of the camera. Early in the day, when the slots are still full, and between tall racks
+// if there are any.
+function goodRide(sim, B, need) {
+  const list = [], tall = x => { const a = B.aisles.reduce((m, q) => Math.abs(q.x - x) < Math.abs(m.x - x) ? q : m); return a.type === 'pallet' || a.type === 'double'; }; sim.paths.forEach((p, who) => {
+    for (let i = 0; i + 7 < p.length; i += 4) {
+      if (p[i + 3] || p[i] < 300 || p[i] > Math.max(3600, sim.end * .4) || p[i + 6] - p[i + 2] < 8) continue; const t = p[i]; let score = tall(p[i + 1]) ? 80 : 0, picks = 0, k = i;
+      for (; k + 7 < p.length && p[k] < t + need && p[k + 3] !== 3; k += 4) { if (p[k + 3] === 0) score += Math.abs(p[k + 6] - p[k + 2]); else if (p[k + 3] === 2) score -= 12 * (p[k + 4] - p[k]); else if (++picks < 6) score += 12; }
+      if (p[k] >= t + need) list.push({ t, who, score });
+    }
+  });
+  const others = ({ t, who }) => { let n = 0; const hints = sim.paths.map(() => ({ i: 0 })); for (let k = 0; k < need; k += 3) { const me = VIEW2D.at(sim.paths[who], t + k, hints[who]); sim.paths.forEach((p, j) => { if (j !== who) { const o = VIEW2D.at(p, t + k, hints[j]); if (Math.abs(o.x - me.x) < 4 && Math.abs(o.y - me.y) < 17) n++; } }); } return n; };
+  return list.sort((a, b) => b.score - a.score).slice(0, 24).map(r => ({ ...r, score: r.score - 15 * others(r) })).sort((a, b) => b.score - a.score)[0] || { t: 1500, who: 0 };
+}
+function scenes() {
+  const { today: a, plan: b } = S.look, p = S.plan, N = S.data.items.length, v = savings(), old = p.free ? 'the ABC plan' : 'today', out = [], add = s => out.push(s);
+  const by = S.data.items.map((_, s) => s).sort((x, y) => p.perItem[y][0] - p.perItem[x][0]), top = by.slice(0, Math.max(1, Math.round(N / 10))).filter(s => slotAt(0, s)), all = p.perItem.reduce((x, r) => x + r[0], 0), share = top.reduce((x, s) => x + p.perItem[s][0], 0) / Math.max(1e-9, all), spots = new Set(top.map(s => slotAt(0, s).aisle)).size, aisles = S.Bs[0].aisles.length;
+  add({ len: 9, go() { setShow('today'); setColor('speed'); S.t = 1800; S.speed = 20; S.playing = true; }, tick: f => glide({ az: -.95, el: .5, zoom: 1, lift: .16 }, { az: -.2, el: .42, zoom: .72, lift: .12 }, ease(f)),
+    title: `${fmt(N)} items, ${fmt(S.slots[0].length)} slots`, text: `The brighter a box, the more often it is picked. The busiest ${plural(top.length, 'item')} bring ${pct(share)} of the picks. ${p.free ? 'A simple ABC plan puts them' : 'Today they sit'} in ${spots === aisles && aisles > 1 ? `all ${aisles}` : `${spots} of ${aisles}`} aisles.` });
+  add({ len: 10, go() { setShow('today'); const r = goodRide(S.look.simToday, S.Bs[0], 66); S.t = r.t; S.speed = 6; S.playing = true; if (views[1] && S.dim === '3d') views[1].view('ride', r.who); },
+    title: `Walking is ${pct(a.sec.walk / a.pickSec)} of the picking time`, text: `${fmt(a.walkFeet / a.lines)} feet for every line. Together the crew walks ${fmt(a.walkFeet / 5280)} miles a day.` });
+  const n = S.n, moving = p.free ? N : n + (p.changed ? p.out.length : 0);
+  if (moving && views[1] && S.dim === '3d') {
+    const len = Math.min(17, 7 + moving / 20), script = FILM.script({ plan: p, at: S.look.at, n, items: N, seconds: len, fly: FLY }), full = savedAfter(n), scale = full > 0 && v.day > 0 ? v.day / S.rules.wage * HOURS / full : 0, outs = p.changed ? script.steps - n : 0;
+    if (script.steps) add({ len: Math.max(len, script.end) + 1.6, go() { setShow('plan'); setColor('speed'); S.t = 0; S.playing = false; story.play = FILM.player(script); story.stamp = 0; story.play.go(-1); },
+      tick(f, t) { const m = story.play; if (m.go(t)) story.stamp++; glide({ az: .55, el: .95, zoom: .94, lift: .14 }, { az: -.42, el: .62, zoom: .8, lift: .16 }, ease(f)); const k = Math.max(0, m.landed - outs); const saved = yearly(savedAfter(k) * scale); return p.free ? [`${fmt(m.landed)} of ${fmt(script.steps)}`, 'items in their slots'] : scale ? [round100(Math.abs(saved)), `${saved < 0 ? 'more labor' : 'saved'} a year ${k ? `after ${plural(k, 'move')}` : 'before the first move'}`, saved < 0] : [fmt(m.landed), 'moves made']; },
+      title: p.free ? 'Every item gets its place' : p.changed ? 'New racks, then the moves' : `${plural(n, 'move')}, the best first`, text: p.free ? 'The busiest come first. Each one goes where walking, reaching and refilling take the least time.' : `The first moves save the most. All of them take ${fmt(v.work)} hours of work, once.` });
+  }
+  const e0 = S.look.simToday.end, e1 = S.look.simPlan.end, early = Math.round((e0 - e1) / 60);
+  add({ len: 15, race: true, go() { setShow(innerWidth < 700 && innerHeight < 560 ? 'plan' : 'both'); setColor('speed'); S.t = 0; S.speed = Math.max(e0, e1) / 13; S.playing = true; }, tick: f => glide({ az: -.42, el: .8, zoom: .86, lift: .2 }, { az: -.28, el: .66, zoom: .76, lift: .2 }, f),
+    title: 'Same crew, same orders', text: early > 2 ? `One day on both plans. With the new plan the last order is picked at ${clock(e1)}, ${early < 90 ? plural(early, 'minute') : `${fmt(early / 60, 1)} hours`} earlier.` : `One day on both plans, minute by minute.` });
+  const less = 1 - b.total / a.total, tested = p.unseen ? `Measured on ${plural(p.check.length, 'day')} of orders that were not used to make the plan.` : '';
+  add({ len: Infinity, last: true, go() { setShow('plan'); S.t = 5400; S.speed = 20; S.playing = true; }, tick: (f, t) => camera({ az: -.42 + t * .03, el: .5, zoom: .82, lift: .26 }),
+    title: v.year > 0 ? `${round100(v.year)} a year` : 'No plan beats this one yet', text: v.year > 0 ? `${fmt(less * 100, 1)}% less labor than ${old}.${v.cost ? ` The ${v.racks ? 'racks and moves cost' : 'moves cost'} ${money(v.cost)} once and pay back in ${longTime(v.days)}.` : ''} ${tested}` : `The slots already suit these orders. Try another goal, other racks or a busier season. ${tested}` });
+  return out;
+}
+function startStory() {
+  if (story) return; if (!S.look || busy) { S.wantStory = true; return toast('The story starts when the plan is ready.'); } S.wantStory = false; if (live()) endTour(); closePop();
+  const { show, dim, cam, color, t, speed, playing } = S; story = { keep: { show, dim, cam, color, t, speed, playing }, i: -1, t: 0, paused: false, focus: document.activeElement }; S.item = null; S.placing = null; drawCard(); hideTip();
+  document.body.classList.add('story'); try { if (document.fullscreenEnabled) document.documentElement.requestFullscreen().then(() => { if (story) story.fs = true; }).catch(() => {}); } catch (e) { /* stays a full page */ }
+  setDim('3d'); story.list = scenes(); $('#story').hidden = false; $('#story .bars').innerHTML = story.list.map((_, i) => `<button data-i="${i}" aria-label="Scene ${i + 1}"><i></i></button>`).join(''); scene(0); $('#story [data-s=pause]').focus({ preventScroll: true });
+}
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), rise = t => { const f = calm.matches ? 1 : 1 - (1 - Math.min(1, t / .7)) ** 3, el = $('#story .say'); el.style.opacity = f; el.style.transform = f < 1 ? `translateY(${16 * (1 - f)}px)` : ''; };   // the words come up
+function scene(i) {
+  const s = story.list[i]; story.i = i; story.t = 0; story.play = null; story.count = ''; story.stamp = 0; s.go(); if (views[1] && S.dim === '3d' && s.tick) views[1].view('film'); if (story.paused) hold(false);
+  const box = $('#story'); box.classList.toggle('last', !!s.last); document.body.classList.toggle('race', !!s.race); $('#story h2').textContent = s.title; $('#story p').textContent = s.text; $('#story .count').hidden = true; rise(0); $('#story .end').hidden = !s.last; $('#story [data-s=pause]').hidden = !!s.last; if (s.tick) s.tick(0, 0);
+}
+function hold(on) { story.paused = on; if (on) { story.was = S.playing; S.playing = false; } else if (story.was) { S.playing = true; story.was = false; } const b = $('#story [data-s=pause]'); b.setAttribute('aria-label', on ? 'Go on' : 'Pause'); b.classList.toggle('on', on); }
+function storyTick(dt) {
+  const s = story.list[story.i]; if (story.paused) return; story.t += dt; const f = Math.min(1, story.t / s.len), n = s.tick && s.tick(isFinite(s.len) ? f : 0, story.t); rise(story.t); document.querySelectorAll('#story .bars i').forEach((b, i) => { b.style.width = (i < story.i || s.last ? 1 : i > story.i ? 0 : f) * 100 + '%'; });
+  if (n) { const k = n.join(); if (k !== story.count) { story.count = k; const c = $('#story .count'); c.hidden = false; c.firstElementChild.textContent = n[0]; c.lastElementChild.textContent = n[1]; c.classList.toggle('low', !!n[2]); } } if (f >= 1 && story.i < story.list.length - 1) scene(story.i + 1);
+}
+function endStory() {
+  if (!story) return; const { keep, focus } = story; story = null; document.body.classList.remove('story', 'race'); $('#story').hidden = true; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* was a full page */ }
+  setShow(keep.show); setColor(keep.color); S.t = keep.t; S.speed = keep.speed; $('#speed').value = keep.speed; S.playing = keep.playing; drawPlay(); setDim(keep.dim); if (views[1]) views[1].view(keep.cam || 'corner'); if (focus && focus.focus) focus.focus({ preventScroll: true });
+}
+$('#openStory').addEventListener('click', startStory);
+$('#story').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) { if (!story.list[story.i].last) hold(!story.paused); return; } if (b.dataset.i) return scene(+b.dataset.i); const k = b.dataset.s; if (k === 'pause') hold(!story.paused); else if (k === 'again') scene(0); else { endStory(); if (k === 'data') openUpload(); else if (k === 'tour') startTour(); else if (k === 'sure') { setTab('sure'); $('.panel').scrollIntoView({ block: 'start' }); } } });
+document.addEventListener('keydown', e => { if (!story || e.altKey || e.ctrlKey || e.metaKey) return; const last = story.list.length - 1; if (e.key === 'Escape') endStory(); else if (e.key === 'ArrowRight' || e.key === 'PageDown') scene(Math.min(last, story.i + 1)); else if (e.key === 'ArrowLeft' || e.key === 'PageUp') scene(Math.max(0, story.i - 1)); else if (e.key === ' ' && !story.list[story.i].last) hold(!story.paused); else return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
+document.addEventListener('keyup', e => { if (story && e.key === ' ' && !story.list[story.i].last) e.preventDefault(); }, true);   // a button in focus would answer the space bar as well
+document.addEventListener('fullscreenchange', () => { if (story && story.fs && !document.fullscreenElement) endStory(); });
+
 
 /* ---------- live view controls ---------- */
 const seg = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { press(id, b.dataset.v); f(b.dataset.v); } });
-const setShow = v => { S.show = v; press('#show', v); stage.classList.toggle('pair', v === 'both'); }; seg('#show', setShow); seg('#dim', setDim); seg('#cams', setCam); $('#cams button').setAttribute('aria-pressed', 'true');
+const setShow = v => { S.show = v; press('#show', v); stage.classList.toggle('pair', v === 'both'); }; seg('#show', setShow); seg('#dim', d => { S.auto = false; setDim(d); }); seg('#cams', setCam); $('#cams button').setAttribute('aria-pressed', 'true');
 $('#color').addEventListener('change', e => { S.color = e.target.value; drawLegend(); }); $('#legend').addEventListener('change', e => { if (e.target.id === 'fam') { S.fam = e.target.value; drawLegend(); $('#fam').focus(); } }); $('#speed').value = S.speed; $('#speed').addEventListener('change', e => { S.speed = +e.target.value; }); $('#day').addEventListener('change', e => { S.day = e.target.value; S.t = 600; refresh(); });
 // Full view: the floor, the slider and the results on the whole screen, for a meeting or a wall screen.
 function setFull(on) {
@@ -6768,8 +6973,8 @@ $('#full').addEventListener('click', () => setFull(!document.body.classList.cont
 $('#play').addEventListener('click', () => { S.playing = !S.playing; if (S.playing && S.t >= endTime() - 1) S.t = 0; drawPlay(); });
 $('#time').addEventListener('input', e => { S.dragging = true; S.t = e.target.value / 1000 * endTime(); }); $('#time').addEventListener('change', () => { S.dragging = false; });
 
-window.PRESLOT_APP = { S, refresh, useData };   // for tests
-S.data = S.base = SAMPLE.build(); hire(); setShow(S.show); press('#dim', S.dim); drawPlay(); drawLegend(); drawSetup(); drawTabs(); views[0].resize(); requestAnimationFrame(frame); doPlan(false); working('Working out the plan…'); welcome();
+window.PRESLOT_APP = { S, refresh, useData, views, story: () => story };   // for tests
+S.data = S.base = SAMPLE.build(); hire(); setShow(S.show); press('#dim', S.dim); drawPlay(); drawLegend(); drawSetup(); drawTabs(); views[0].resize(); preview(); if (innerWidth >= 700 && strong3d()) { setDim('3d'); S.auto = true; } requestAnimationFrame(frame); doPlan(false); working('Working out the plan…'); welcome();
 })();
 
 </script>
