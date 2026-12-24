@@ -134,14 +134,24 @@ test('orders without dates are spread over the days somebody says, and the page 
   const r = D.check(sheets, 'x', {}); assert.equal(r.summary.undated, 10); assert.equal(days({}), 10); assert.ok(r.issues.some(x => /only a guess/.test(x.text))); assert.equal(days({ days: 60 }), 60); assert.equal(days({ days: 1 }), 1);
   const list = [...new Set(D.check(sheets, 'x', { days: 120 }).data.orders.map(o => o.day))]; assert.deepEqual([...list].sort(), list);
 });
-test('a slot that many items share gives no picture of today, and two digits can be the level and the place', () => {
+test('items that share a slot each get a part of it, and two digits can be the level and the place', () => {
   const at = []; for (const a of 'ABCD') for (let b = 1; b <= 10; b++) for (const p of ['11', '12', '13', '21', '22', '23']) at.push(`${a}-${String(b).padStart(2, '0')}-${p}`);
   const orders = n => 'Order ID,Date,SKU,Quantity,Location\n' + Array.from({ length: 800 }, (_, i) => `${i},2026-01-${String(5 + i % 8).padStart(2, '0')},S${i % n},1,${at[(i % n) % 90]}`).join('\n');
-  const many = D.check(csv({ Orders: orders(300) }), 'x'); assert.ok(many.data); assert.equal(many.summary.located, 0); assert.equal(many.data.slots, null); assert.ok(many.issues.some(x => /share a slot with others/.test(x.text)));
-  const few = D.check(csv({ Orders: orders(95) }), 'x'); assert.equal(few.summary.located, 90); const s = few.data.slots.find(x => x.id === 'A-01-22'); assert.deepEqual([s.level, s.pos], [1, 1]);
+  const many = D.check(csv({ Orders: orders(300) }), 'x'); assert.ok(many.data); assert.equal(many.summary.located, 300); assert.ok(many.issues.some(x => /90 slots hold more than one item/.test(x.text)));
+  const slots = many.data.slots, ids = new Set(slots.map(s => s.id)); assert.equal(slots.length, 300); assert.equal(ids.size, 300); assert.equal(new Set(slots.map(s => s.home)).size, 90); assert.ok(many.data.items.every(i => ids.has(i.slot))); assert.equal(new Set(many.data.items.map(i => i.slot)).size, 300);
+  for (const s of slots) assert.ok(s.w > 0 && s.pos >= 0 && s.pos < s.posCount, s.id);
+  const pile = D.check(csv({ Orders: orders(90) + '\n' + Array.from({ length: 40 }, (_, i) => `9${i},2026-01-12,P${i},1,DOCK-1`).join('\n') }), 'x'); assert.equal(pile.summary.located, 90); assert.ok(pile.issues.some(x => /DOCK-1 holds 40 items/.test(x.text))); assert.ok(!pile.data.slots.some(s => /DOCK/.test(s.id)));
+  const few = D.check(csv({ Orders: orders(95) }), 'x'); assert.equal(few.summary.located, 95); const s = few.data.slots.find(x => x.id === 'A-01-23'); assert.deepEqual([s.level, s.pos], [1, 2]); const half = few.data.slots.filter(x => x.home === 'A-01-22'); assert.deepEqual(half.map(x => [x.id, x.level, x.pos]), [['A-01-22 (1)', 1, 2], ['A-01-22 (2)', 1, 3]]);
   const moved = D.check(csv({ Orders: 'Order ID,Date,SKU,Quantity,Location\n' + at.slice(0, 60).map((l, i) => `${i},2026-01-05,S${i},1,${l}`).join('\n') + '\n901,2026-03-20,S0,1,D-10-23\n902,2026-03-21,S0,1,D-10-23\n' }), 'x'); assert.equal(moved.data.items[0].slot, 'D-10-23');
 });
 
+test('top levels where nobody picks are reserve, unless the file says what they are', () => {
+  const at = []; for (const a of 'ABCD') for (let b = 1; b <= 10; b++) for (const p of ['11', '12', '13', '21', '22', '23', '30', '40']) at.push(`${a}-${String(b).padStart(2, '0')}-${p}`);
+  const low = at.filter(x => /[12].$/.test(x)), Orders = 'Order ID,Date,SKU,Quantity,Location\n' + Array.from({ length: 800 }, (_, i) => `${i},2026-01-${String(5 + i % 8).padStart(2, '0')},S${i % 200},1,${low[i % 200]}`).join('\n');
+  const r = D.check(csv({ Orders, Slots: 'Slot\n' + at.join('\n') }), 'x'); assert.equal(r.data.slots.length, 240); assert.ok(r.issues.some(x => /80 slots from level 3 up left out as reserve/.test(x.text))); assert.equal(r.summary.located, 200);
+  const told = D.check(csv({ Orders, Slots: 'Slot,Type\n' + at.map(x => x + ',Shelf').join('\n') }), 'x'); assert.equal(told.data.slots.length, 320);
+  const few = D.check(csv({ Orders: Orders + '\n900,2026-01-12,T1,1,A-01-30\n', Slots: 'Slot\n' + at.join('\n') }), 'x'); assert.equal(few.data.slots.length, 241); assert.equal(few.summary.located, 201);
+});
 test('one pick history is enough: today comes from the slots the lines were picked from', () => {
   const lines = D0.orders.slice(0, 4000).flatMap(o => o.lines.map(([i, q]) => `${o.day},${o.id},${D0.items[i].id},${q},${D0.items[i].slot},P1`)).join('\n'), r = D.check(csv({ pick_history: 'Pick Date,Order,SKU,Qty Picked,From Location,Picker\n' + lines }), 'x');
   assert.ok(r.summary.located > 900 && r.summary.located === r.summary.items); const home = new Map(D0.items.map(i => [i.id, i.slot])); assert.ok(r.data.items.every(i => i.slot === home.get(i.id))); assert.ok(r.issues.some(x => /comes from the order lines/.test(x.text)));
