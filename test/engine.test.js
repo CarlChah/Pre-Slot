@@ -15,6 +15,19 @@ test('the route a picker walks is as long as the length the optimizer uses', () 
   for (const routing of ['short', 's', 'return']) { const { P } = tiny(3, { routing }), at = E.fill(P, 'abc'), feet = E.router(P);
     for (const t of P.trips) { const pts = E.route(P, t, at); let d = 0; for (let i = 1; i < pts.length; i++) d += Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y); assert.ok(Math.abs(d - feet(t, at)) < .05, `${routing}: ${d} and ${feet(t, at)}`); assert.equal(pts.filter(p => p.pick).length, t.items.length); } }
 });
+test('with a cross-aisle in the middle, people change aisles there and the lengths still match', () => {
+  for (const routing of ['short', 's', 'return']) for (const method of ['cart', 'zones']) for (const cross of [1, 2, 3, 5]) {
+    const { P: old, slots, items, orders } = tiny(3, { routing, method, pickers: 3 }), B = E.building(slots, small.depot, cross), P = E.problem(B, items, orders, old.rules), at = E.fill(P, 'abc'); E.useZones(P, at); E.useZones(old, at, P); assert.equal(B.length, old.B.length + 14); assert.equal(B.midY, cross * 8 + 7);
+    const feet = E.router(P), before = E.router(old), walks = [-7, B.midY, B.length + 7, B.depot.y], Z = P.zones;
+    for (const t of P.trips) { const total = feet(t, at), part = Z && [...feet.part], legs = Z ? [...part.keys()].filter(z => part[z]) : [0]; let sum = 0, picked = 0, aisles = 0;
+      for (const z of legs) { const pts = Z ? E.route(P, t, at, Z, z) : E.route(P, t, at); picked += pts.filter(p => p.pick).length; aisles += new Set(pts.filter(p => p.pick).map(p => p.x)).size; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y); sum += dx + dy; if (dx > .01) assert.ok(dy < .01 && walks.some(y => Math.abs(y - a.y) < .01), `${routing}: through the racks at ${a.y}`); } }
+      assert.ok(Math.abs(sum + (Z ? legs.length * P.rules.passSec * E.SPEED : 0) - total) < .05, `${routing} ${method}: ${sum} and ${total}`); assert.equal(picked, t.items.length); if (routing === 'short') assert.ok(total <= before(t, at) + 28 * aisles + .05); } }
+});
+test('a cross-aisle saves walking in a long building, and no item is spread over both sides of it', () => {
+  const d = SAMPLE.build(), slots = E.slotsFromSettings(E.BUILDING), walk = cross => { const P = E.problem(E.building(slots, .5, cross), d.items, d.orders.slice(0, 1500), rules()), at = E.fill(P, 'abc'), feet = E.router(P); return P.trips.reduce((a, t) => a + feet(t, at), 0); }; assert.ok(walk(8) < .95 * walk(0));
+  const B = E.building(slots, .5, 8); B.beside.forEach((list, l) => list.forEach(m => assert.equal(B.y[l] > B.midY, B.y[m] > B.midY))); for (const odd of [0, 16, 99, -3, NaN, undefined]) assert.equal(E.building(slots, .5, odd).length, 128);
+  const r = W.plan({ data: d, building: { ...E.BUILDING, cross: 8 }, rules: E.RULES, start: 'today', growth: {}, volume: 100, locked: [], ms: 1500 }); assert.ok(r.steps.length > 0 && !r.unplaced.length);
+});
 test('the shortest-way rule is never longer than the simple rules', () => {
   const a = ['short', 's', 'return'].map(routing => { const { P } = tiny(5, { routing }), at = E.fill(P, 'abc'), feet = E.router(P); return P.trips.map(t => feet(t, at)); });
   a[0].forEach((v, i) => { assert.ok(v <= a[1][i] + .01); assert.ok(v <= a[2][i] + .01); });

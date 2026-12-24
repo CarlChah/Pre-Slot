@@ -184,8 +184,8 @@ body.story { overflow: hidden; } body.story .live { position: fixed; inset: 0; z
 <script id="engine">
 /* The slotting engine. No page code in here, so it also runs in a worker and in Node tests.
 
-   A building is a row of pick aisles between a front and a back cross-aisle. Every slot has a size, a weight limit, a
-   pick height and a zone. A plan says which slot each item sits in. Plans are judged on the pick trips that the real
+   A building is a row of pick aisles between a front and a back cross-aisle, and if wanted a third one that cuts every
+   aisle in two. Every slot has a size, a weight limit, a pick height and a zone. A plan says which slot each item sits in. Plans are judged on the pick trips that the real
    orders create, in seconds of work a day:
      walk     the length of every trip under the chosen routing rule
      reach    extra time for picks below or above the comfortable height, doubled for heavy items
@@ -214,7 +214,7 @@ const PRESLOT = (() => {
   const BUILDING = {
     racks: [...row('pallet', 6), ...row('flow', 3), ...row('shelf', 2)], bays: 16,   // the kind of rack in every aisle, from left to right
     levels: { pallet: 1, double: 1, lane: 1, deck: 3, flow: 3, shelf: 4, bins: 6 }, perLevel: { pallet: 2, double: 2, lane: 2, deck: 2, flow: 2, shelf: 2, bins: 6 },
-    depot: 0.5, hazmatBays: 3,
+    depot: 0.5, hazmatBays: 3, cross: 0,   // cross: how many bays stand in front of a middle cross-aisle, 0 for none
   };
   const RULES = {
     method: 'cart', passSec: 14, routing: 'short', ordersPerTrip: 4, pickers: 7, shiftHours: 8,
@@ -268,8 +268,8 @@ const PRESLOT = (() => {
     return out;
   }
   // Aisle positions, side by side, and the numbers the optimizer needs for every slot.
-  function building(slots, depotShare = 0.5) {
-    const names = [...new Set(slots.map(s => s.aisle))], bays = slots.reduce((m, s) => Math.max(m, s.bay), 1), length = bays * 8;
+  function building(slots, depotShare = 0.5, cross = 0) {
+    const names = [...new Set(slots.map(s => s.aisle))], bays = slots.reduce((m, s) => Math.max(m, s.bay), 1), mid = cross >= 1 && Math.round(cross) < bays ? Math.round(cross) : 0, length = bays * 8 + (mid ? 2 * CROSS : 0);
     const aisles = []; let x = 0, behind = 0;
     for (const name of names) {
       const type = slots.find(s => s.aisle === name).type, T = TYPES[type]; x += Math.max(T.rear, behind, aisles.length ? 0.5 : 0); behind = T.rear;   // racks loaded from behind share the aisle between them
@@ -279,12 +279,13 @@ const PRESLOT = (() => {
     x += behind + 0.5;
     const n = slots.length, B = {
       slots, aisles, bays, length, width: x - 0.5, top: 2 * CROSS + length, nBays: names.length * bays,
+      mid, midY: mid * 8 + (mid && CROSS), starts: Float32Array.from({ length: bays }, (_, b) => b * 8 + (mid && b >= mid ? 2 * CROSS : 0)),   // the middle cross-aisle: how many bays are in front of it and where it is; and where each bay begins
       depot: { x: Math.max(4, Math.min(x - 4.5, (x - 0.5) * depotShare)), y: -CROSS - 4 },
       aisle: new Uint16Array(n), y: new Float32Array(n), z: new Float32Array(n), bayKey: new Uint32Array(n), shape: new Uint16Array(n), kind: new Uint16Array(n),
     };
     const index = new Map(names.map((a, i) => [a, i])), shapes = new Map(), kinds = new Map(); B.shapes = []; B.kinds = [];
     slots.forEach((s, i) => {
-      B.aisle[i] = index.get(s.aisle); B.y[i] = (s.bay - 1) * 8 + (s.pos + 0.5) * 8 / s.posCount; B.z[i] = s.z;
+      B.aisle[i] = index.get(s.aisle); B.y[i] = B.starts[s.bay - 1] + (s.pos + 0.5) * 8 / s.posCount; B.z[i] = s.z;
       B.bayKey[i] = B.aisle[i] * bays + s.bay - 1;
       const key = [s.type, s.w, s.d, s.h, s.maxW].join();
       if (!shapes.has(key)) { shapes.set(key, B.shapes.length); B.shapes.push({ type: s.type, w: s.w, d: s.d, h: s.h, maxW: s.maxW }); }
@@ -295,7 +296,7 @@ const PRESLOT = (() => {
     });
     // The slots right beside each one, on the same level and of the same kind. An item can spread into them.
     const along = new Map(); slots.forEach((s, i) => { const k = [s.aisle, s.side, s.level].join('|'); if (!along.has(k)) along.set(k, []); along.get(k).push(i); });
-    B.beside = slots.map(() => []); for (const list of along.values()) { list.sort((a, b) => B.y[a] - B.y[b]); for (let k = 1; k < list.length; k++) { const a = list[k - 1], b = list[k]; if (B.kind[a] === B.kind[b] && B.bayKey[b] - B.bayKey[a] <= 1) { B.beside[a].push(b); B.beside[b].push(a); } } }
+    B.beside = slots.map(() => []); for (const list of along.values()) { list.sort((a, b) => B.y[a] - B.y[b]); for (let k = 1; k < list.length; k++) { const a = list[k - 1], b = list[k]; if (B.kind[a] === B.kind[b] && B.bayKey[b] - B.bayKey[a] <= 1 && (!mid || B.y[a] > B.midY === B.y[b] > B.midY)) { B.beside[a].push(b); B.beside[b].push(a); } } }
     return B;
   }
 
@@ -377,11 +378,13 @@ const PRESLOT = (() => {
   // Length in feet of one trip. An aisle can be walked through, or entered and left at the same end.
   function router(P) {
     const { B, rules } = P, nA = B.aisles.length, lo = new Float32Array(nA), hi = new Float32Array(nA), L = B.length, X = B.aisles.map(a => a.x), dx = B.depot.x, out = -B.depot.y - CROSS;
+    const M = B.midY, front1 = new Float32Array(nA), back0 = new Float32Array(nA);   // with a middle cross-aisle: the last pick in front of it and the first one behind it
     const through = L + 2 * CROSS, NONE = 65535, Z = P.zones, passFeet = rules.passSec * SPEED, part = Z && new Float64Array(Z.n);
     // Feet for the picks k0..k1 of two flat lists: the aisle and the depth of each pick.
     function feetOf(A, Y, k0, k1) {
       let first = nA, last = -1; for (let i = 0; i < nA; i++) hi[i] = -1;
       for (let k = k0; k < k1; k++) { const a = A[k], y = Y[k]; if (a === NONE) continue; if (hi[a] < 0) { lo[a] = hi[a] = y; if (a < first) first = a; if (a > last) last = a; } else if (y > hi[a]) hi[a] = y; else if (y < lo[a]) lo[a] = y; }
+      if (M) { for (let a = first; a <= last; a++) { front1[a] = -1; back0[a] = Infinity; } for (let k = k0; k < k1; k++) { const a = A[k], y = Y[k]; if (a === NONE) continue; if (y < M) { if (y > front1[a]) front1[a] = y; } else if (y < back0[a]) back0[a] = y; } }
       if (last < 0) return 0; if (!Z) return leg(first, last, dx, out);
       let feet = 0; part.fill(0);   // zone picking: every zone with a pick is a walk of its own, and passing the tote on counts as steps
       for (let z = Z.of[first]; z <= Z.of[last]; z++) { let a = Z.first[z], b = Z.last[z]; while (a <= b && hi[a] < 0) a++; if (a > b) continue; while (hi[b] < 0) b--; feet += part[z] = passFeet + leg(a, b, Z.x[z], 0); }
@@ -390,6 +393,7 @@ const PRESLOT = (() => {
     function leg(first, last, dx, out) {
       let front = 0, back = Infinity;
       if (rules.routing === 'return') { for (let a = first; a <= last; a++) if (hi[a] >= 0) front += 2 * (hi[a] + CROSS); }
+      else if (M) front = blocks(first, last);
       else if (rules.routing === 's') {
         let atBack = false;
         for (let a = first; a <= last; a++) if (hi[a] >= 0) { if (a === last && !atBack) front += 2 * (hi[a] + CROSS); else { front += through; atBack = !atBack; } }
@@ -398,6 +402,12 @@ const PRESLOT = (() => {
         front = f; back = b;
       }
       return front + 2 * out + Math.abs(X[first] - dx) + (X[last] - X[first]) + Math.abs(X[last] - dx);
+    }
+    // The same with a middle cross-aisle. A picker comes to every aisle on one of three cross-aisles and leaves on one of them.
+    const now = [0, 0, 0]; function blocks(first, last) {
+      now[0] = 0; now[1] = now[2] = Infinity;
+      for (let a = first; a <= last; a++) if (hi[a] >= 0) { const c = crossing(B, rules.routing === 's' && a < last, lo[a], front1[a], back0[a], hi[a]), [f, m, b] = now; now[0] = Math.min(f + c.ff, m + c.fm, b + c.fb); now[1] = Math.min(f + c.fm, m + c.mm, b + c.mb); now[2] = Math.min(f + c.fb, m + c.mb, b + c.bb); }
+      return now[0];
     }
     // All trips laid end to end, with every item's places in them, so one move can be tried and undone cheaply.
     function ledger(at) {
@@ -409,12 +419,20 @@ const PRESLOT = (() => {
     function tripFeet(trip, at, extra = -1) { let n = trip.items.length; if (n >= one.A.length) { one.A = new Uint16Array(n + 1); one.Y = new Float32Array(n + 1); } for (let k = 0; k < n; k++) { const l = at[trip.items[k]]; one.A[k] = l < 0 ? NONE : B.aisle[l]; one.Y[k] = l < 0 ? 0 : B.y[l]; } if (extra >= 0) { one.A[n] = B.aisle[extra]; one.Y[n++] = B.y[extra]; } return feetOf(one.A, one.Y, 0, n); }
     tripFeet.ledger = ledger; tripFeet.part = part; return tripFeet;   // part: the feet of the last trip, zone by zone
   }
+  // Feet to pick everything in one aisle that a middle cross-aisle cuts in two, from any of its three ends to any other: f front, m middle, b back.
+  // lo..front1 are the picks in front of it, back0..hi the ones behind it. whole: turn only at a cross-aisle, as in S-shape.
+  const CR = { ff: 0, fm: 0, fb: 0, mm: 0, mb: 0, bb: 0 };
+  function crossing(B, whole, lo, front1, back0, hi) {
+    const M = B.midY, d1 = M + CROSS, d2 = B.length + CROSS - M, near = lo < M, far = hi > M, m1 = near ? 2 * (whole ? d1 : M - lo) : 0, m2 = far ? 2 * (whole ? d2 : hi - M) : 0;
+    CR.ff = far ? 2 * d1 + m2 : near ? 2 * (whole ? d1 : front1 + CROSS) : 0; CR.fm = d1 + m2; CR.fb = d1 + d2; CR.mm = m1 + m2; CR.mb = d2 + m1; CR.bb = near ? 2 * d2 + m1 : far ? 2 * (whole ? d2 : B.length + CROSS - back0) : 0; return CR;
+  }
   // The same trip as stops in walking order, for the live view. Feet match tripFeet. In zone picking, only the part in zone z.
   function route(P, trip, at, Z, z) {
     const { B, rules } = P, byAisle = new Map(), L = B.length, frontY = -CROSS, backY = L + CROSS, home = Z ? [{ x: Z.x[z], y: frontY }] : [{ x: B.depot.x, y: B.depot.y }, { x: B.depot.x, y: frontY }];
     trip.items.forEach((s, k) => { const l = at[s]; if (l < 0) return; const a = B.aisle[l]; if (Z && Z.of[a] !== z) return; if (!byAisle.has(a)) byAisle.set(a, []); byAisle.get(a).push({ s, l, y: B.y[l], lines: trip.picks[k][0], qty: trip.picks[k][1] }); });
     const seq = [...byAisle.keys()].sort((a, b) => a - b), pts = [...home];
     if (!seq.length) return pts;
+    if (B.mid && rules.routing !== 'return') { blockRoute(B, rules, seq, byAisle, pts); pts.push(...home.reverse()); return pts; }
     const how = [];   // t: walk through, r: in and out
     if (rules.routing === 'return') seq.forEach(() => how.push('r'));
     else if (rules.routing === 's') { let atBack = false; seq.forEach((a, i) => { if (i === seq.length - 1 && !atBack) how.push('r'); else { how.push('t'); atBack = !atBack; } }); }
@@ -435,6 +453,19 @@ const PRESLOT = (() => {
     });
     pts.push(...home.reverse());
     return pts;
+  }
+
+  // The stops of a trip in a building with a middle cross-aisle, by the same rule as `blocks`.
+  function blockRoute(B, rules, seq, byAisle, pts) {
+    const M = B.midY, ends = [-CROSS, M, B.length + CROSS], NAMES = [['ff', 'fm', 'fb'], ['fm', 'mm', 'mb'], ['fb', 'mb', 'bb']], trace = []; let now = [0, Infinity, Infinity];
+    const info = seq.map((a, i) => { const ys = byAisle.get(a).map(p => p.y), front = ys.filter(y => y < M), back = ys.filter(y => y >= M); return { whole: rules.routing === 's' && i < seq.length - 1, lo: Math.min(...ys), hi: Math.max(...ys), front1: front.length ? Math.max(...front) : -1, back0: back.length ? Math.min(...back) : Infinity }; });
+    for (const k of info) { const c = crossing(B, k.whole, k.lo, k.front1, k.back0, k.hi), from = [0, 0, 0], next = [0, 1, 2].map(j => { let best = Infinity; for (let i = 0; i < 3; i++) { const v = now[i] + c[NAMES[i][j]]; if (v < best) { best = v; from[j] = i; } } return best; }); trace.push(from); now = next; }
+    const legs = []; for (let i = seq.length - 1, j = 0; i >= 0; i--) { const from = trace[i][j]; legs[i] = [from, j]; j = from; }
+    seq.forEach((a, i) => {
+      const [from, to] = legs[i], k = info[i], near = k.lo < M, far = k.hi > M, x = B.aisles[a].x, left = [...byAisle.get(a)], up = k.whole ? ends[2] : k.hi, down = k.whole ? ends[0] : k.lo, turns = [];
+      if (from + to === 0) turns.push(far ? up : k.whole ? M : k.front1); else if (from < 2 && to < 2) { if (from && to && near) turns.push(down, M); if (far) turns.push(up); } else if (from && to) { if (near) turns.push(down); else if (from === to) turns.push(k.whole ? M : k.back0); }
+      let y = ends[from]; pts.push({ x, y }); for (const goal of [...turns, ends[to]]) { const lo = Math.min(y, goal), hi = Math.max(y, goal), on = left.filter(p => p.y >= lo && p.y <= hi).sort((p, q) => goal > y ? p.y - q.y : q.y - p.y); for (const p of on) { left.splice(left.indexOf(p), 1); pts.push({ x, y: p.y, pick: p }); } pts.push({ x, y: goal }); y = goal; }
+    });
   }
 
   /* ---------- zones ---------- */
@@ -805,12 +836,12 @@ const PRESLOT_WORKER = (() => {
   // racks is { aisle: kind } for the aisles that get another kind of rack. From today's slots only the new plan has them;
   // from an empty building both plans do.
   function plan({ nightMin, data, building, racks, rules, start, growth, volume, locked, ms, prior, annealMs, lead }, progress) {
-    const old = data.slots || E.slotsFromSettings(building), today = start === 'today', slots = racks && Object.keys(racks).length ? E.reRack(old, racks, building) : old, changed = today && slots.some((s, i) => s !== old[i]), B = E.building(slots, building.depot), orders = outlook(data.orders, data.items, growth, volume);
+    const old = data.slots || E.slotsFromSettings(building), today = start === 'today', slots = racks && Object.keys(racks).length ? E.reRack(old, racks, building) : old, changed = today && slots.some((s, i) => s !== old[i]), B = E.building(slots, building.depot, building.cross), orders = outlook(data.orders, data.items, growth, volume);
     const days = [...new Set(orders.map(o => o.day))].sort(), nCheck = days.length >= 4 ? Math.max(1, Math.min(3, Math.floor(days.length / 4))) : 0, unseen = new Set(fullDays(days, orders).slice(-nCheck || Infinity));
     const past = nCheck ? orders.filter(o => !unseen.has(o.day)) : orders, check = nCheck ? orders.filter(o => unseen.has(o.day)) : orders, problems = B => [E.problem(B, data.items, past, rules, MAX_TRIPS), E.problem(B, data.items, check, rules)];
     const [P, Q] = problems(B), nI = data.items.length, notes = [], lock = new Set(locked || []); let base, from, now = { B, P, Q }, out = [], unplaced = [];
     if (today) {
-      if (changed) { const B0 = E.building(old, building.depot), [P0, Q0] = problems(B0); now = { B: B0, P: P0, Q: Q0 }; }
+      if (changed) { const B0 = E.building(old, building.depot, building.cross), [P0, Q0] = problems(B0); now = { B: B0, P: P0, Q: Q0 }; }
       base = from = todays(now.P, now.Q, data.items, notes, unplaced); E.useZones(now.P, base); E.useZones(now.Q, null, now.P);
       if (changed) {   // everything in an aisle that changes comes out and finds a place in the new building
         const at = new Map(slots.map((s, i) => [s, i])), to = Int32Array.from(old, s => at.get(s) ?? -1); from = Int32Array.from(base, l => l < 0 ? -1 : to[l]); each(from, (l, s) => { if (l < 0) { from[nI + s] = -1; if (base[s] >= 0) out.push(s); } });
@@ -9234,7 +9265,7 @@ const DATA = (() => {
    A file may be old, cut off or edited, so every value is checked on the way in and replaced by the normal one if it is odd. Text stays text, and the page shows it as text. */
 const WORK = (() => {
   const E = typeof PRESLOT !== 'undefined' ? PRESLOT : require('./engine.js');
-  const LIMITS = { pickers: [1, 60], trucks: [1, 30], ordersPerTrip: [1, 12], shiftHours: [1, 24], daysYear: [1, 366], horizonDays: [1, 5000], movePay: [10, 500], otherCost: [0, 1e7], rent: [0, 1000], wage: [0, 1000], bays: [1, 80], depot: [0, 1], hazmatBays: [0, 80], volume: [10, 1000] };
+  const LIMITS = { pickers: [1, 60], trucks: [1, 30], ordersPerTrip: [1, 12], shiftHours: [1, 24], daysYear: [1, 366], horizonDays: [1, 5000], movePay: [10, 500], otherCost: [0, 1e7], rent: [0, 1000], wage: [0, 1000], bays: [1, 80], depot: [0, 1], hazmatBays: [0, 80], cross: [0, 79], volume: [10, 1000] };
   const SIZE = { items: [100, 10000], orders: [20, 10000], lines: [1, 60], pickers: [1, 60] };   // of a made-up company
   const ENUMS = { method: ['cart', 'zones'], routing: ['short', 's', 'return'] };
   const num = (v, normal, [lo, hi] = [0, 1e6]) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : normal, str = (v, most = 200) => typeof v === 'string' ? v.slice(0, most) : typeof v === 'number' ? String(v) : '';
@@ -9248,7 +9279,7 @@ const WORK = (() => {
   }
   function building(v) {
     const { racks, levels, perLevel, ...rest } = E.BUILDING, o = v || {}, list = Array.isArray(o.racks) ? o.racks.filter(t => E.KINDS.includes(t)).slice(0, 200) : []; const b = { racks: list.length ? list : [...racks], levels: like(levels, o.levels), perLevel: like(perLevel, o.perLevel), ...like(rest, o) };
-    for (const t of E.KINDS) { b.levels[t] = Math.max(1, Math.min(12, Math.round(b.levels[t]))); b.perLevel[t] = Math.max(1, Math.min(16, Math.round(b.perLevel[t]))); } b.bays = Math.round(b.bays); b.hazmatBays = Math.round(b.hazmatBays); return b;
+    for (const t of E.KINDS) { b.levels[t] = Math.max(1, Math.min(12, Math.round(b.levels[t]))); b.perLevel[t] = Math.max(1, Math.min(16, Math.round(b.perLevel[t]))); } b.bays = Math.round(b.bays); b.hazmatBays = Math.round(b.hazmatBays); b.cross = Math.round(b.cross); return b;
   }
   function setup(v, nItems) {
     const o = v || {}, item = s => Number.isInteger(s) && s >= 0 && s < nItems, { weights, ...rules } = E.RULES, growth = {}, racks = {};
@@ -9496,7 +9527,7 @@ const VIEW2D = (() => {
   // Where every slot sits on the floor, in feet. Levels lie side by side, the lowest next to the aisle.
   function footprint(B) {
     const n = B.slots.length, R = new Float32Array(n * 4), levels = B.aisles.map((_, a) => { let m = 0; for (let l = 0; l < n; l++) if (B.aisle[l] === a) m = Math.max(m, B.slots[l].level); return m + 1; });
-    B.slots.forEach((s, l) => { const a = B.aisle[l], A = B.aisles[a], d = A.depth / levels[a], h = 8 / s.posCount, x = s.side ? A.x + A.width / 2 + s.level * d : A.x - A.width / 2 - (s.level + 1) * d; R.set([x, (s.bay - 1) * 8 + s.pos * h, d, h], l * 4); });
+    B.slots.forEach((s, l) => { const a = B.aisle[l], A = B.aisles[a], d = A.depth / levels[a], h = 8 / s.posCount, x = s.side ? A.x + A.width / 2 + s.level * d : A.x - A.width / 2 - (s.level + 1) * d; R.set([x, B.starts[s.bay - 1] + s.pos * h, d, h], l * 4); });
     return R;
   }
   const at = (path, t, hint) => {   // the path point at or before t
@@ -9506,20 +9537,20 @@ const VIEW2D = (() => {
   };
   // Where the totes are on the conveyor at time t. A tote is on the list from one zone to the next, or while it waits in line.
   function totes(sim, t) { const b = sim.belt, out = []; let lo = 0, hi = b.length / 4; while (lo < hi) { const m = lo + hi >> 1; if (b[m * 4] <= t) lo = m + 1; else hi = m; } for (let j = lo - 1; j >= 0 && j > lo - 400; j--) if (b[j * 4 + 2] > t) out.push(b[j * 4 + 1] + (b[j * 4 + 3] - b[j * 4 + 1]) * (t - b[j * 4]) / (b[j * 4 + 2] - b[j * 4])); return out; }
-  // Footsteps: how often people have walked each bay of each aisle, and each stretch of the two cross-aisles, up to time t.
+  // Footsteps: how often people have walked each bay of each aisle, and each stretch of the cross-aisles, up to time t.
   const HEAT = ['#2b1a12', '#5a2c14', '#96431a', '#d4601f', '#f58a4b', '#fdc49a', '#fff0e2'], heat = f => HEAT[Math.min(HEAT.length - 1, Math.floor(Math.sqrt(Math.max(0, f)) * HEAT.length))];
   function floorCells(B) {   // [middle x, middle y, width, length] in feet
-    const A = B.aisles, out = []; A.forEach(a => { for (let b = 0; b < B.bays; b++) out.push([a.x, b * 8 + 4, a.width - 1, 8]); }); for (const y of [-7, B.length + 7]) for (let k = 0; k + 1 < A.length; k++) out.push([(A[k].x + A[k + 1].x) / 2, y, A[k + 1].x - A[k].x, 5]); return out;
+    const A = B.aisles, out = []; A.forEach(a => { for (let b = 0; b < B.bays; b++) out.push([a.x, B.starts[b] + 4, a.width - 1, 8]); }); for (const y of [-7, B.length + 7, ...B.mid ? [B.midY] : []]) for (let k = 0; k + 1 < A.length; k++) out.push([(A[k].x + A[k + 1].x) / 2, y, A[k + 1].x - A[k].x, 5]); return out;
   }
   function footsteps(B, sim, t) {
     if (!sim.steps) {
-      const A = B.aisles, nB = B.nBays, list = [], span = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)), at = new Map(A.map((a, i) => [Math.round(a.x * 100), i]));
+      const A = B.aisles, nB = B.nBays, wide = B.mid ? 14 : 0, rows = B.mid ? 3 : 2, list = [], span = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)), at = new Map(A.map((a, i) => [Math.round(a.x * 100), i]));
       for (const p of sim.paths) for (let i = 4; i < p.length; i += 4) {
         const t1 = p[i], x0 = Math.min(p[i - 3], p[i + 1]), x1 = Math.max(p[i - 3], p[i + 1]), y0 = Math.min(p[i - 2], p[i + 2]), y1 = Math.max(p[i - 2], p[i + 2]);
-        if (y1 - y0 > .01 && x1 - x0 < .01) { const a = at.get(Math.round(x0 * 100)); if (a != null) for (let b = Math.max(0, Math.floor(y0 / 8)); b < B.bays && b * 8 < y1; b++) list.push([t1, a * B.bays + b, span(y0, y1, b * 8, b * 8 + 8) / 8]); }
-        else if (x1 - x0 > .01) for (let k = 0; k + 1 < A.length; k++) { const s = span(x0, x1, A[k].x, A[k + 1].x); if (s > 0) list.push([t1, nB + (y0 > 0 ? A.length - 1 : 0) + k, s / (A[k + 1].x - A[k].x)]); }
+        if (y1 - y0 > .01 && x1 - x0 < .01) { const a = at.get(Math.round(x0 * 100)); if (a != null) for (let b = Math.max(0, Math.floor((y0 - wide) / 8)); b < B.bays && B.starts[b] < y1; b++) { const s = span(y0, y1, B.starts[b], B.starts[b] + 8); if (s > 0) list.push([t1, a * B.bays + b, s / 8]); } }
+        else if (x1 - x0 > .01) for (let k = 0; k + 1 < A.length; k++) { const s = span(x0, x1, A[k].x, A[k + 1].x); if (s > 0) list.push([t1, nB + (y0 < 0 ? 0 : B.mid && Math.abs(y0 - B.midY) < 1 ? 2 : 1) * (A.length - 1) + k, s / (A[k + 1].x - A[k].x)]); }
       }
-      list.sort((a, b) => a[0] - b[0]); const all = new Float32Array(nB + 2 * (A.length - 1)); for (const [, c, v] of list) all[c] += v; sim.steps = { list, all, now: new Float32Array(all.length), i: 0, t: 0, top: all.reduce((a, v, c) => c < nB ? Math.max(a, v) : a, 1) };   // the cross-aisles are always busiest, so they do not set the scale
+      list.sort((a, b) => a[0] - b[0]); const all = new Float32Array(nB + rows * (A.length - 1)); for (const [, c, v] of list) all[c] += v; sim.steps = { list, all, now: new Float32Array(all.length), i: 0, t: 0, top: all.reduce((a, v, c) => c < nB ? Math.max(a, v) : a, 1) };   // the cross-aisles are always busiest, so they do not set the scale
     }
     const s = sim.steps; if (t < s.t) { s.now.fill(0); s.i = 0; } while (s.i < s.list.length && s.list[s.i][0] <= t) { const [, c, v] = s.list[s.i++]; s.now[c] += v; } s.t = t; return s;
   }
@@ -9693,8 +9724,9 @@ const VIEW3D = (() => {
       const many = (list, mat, geo = box) => { const m = new T.InstancedMesh(geo, mat, Math.max(1, list.length)); m.count = list.length; list.forEach((v, i) => set(m, i, ...v)); m.frustumCulled = false; s.add(m); return m; };
       // Everything that stands still is one mesh, however many colors it has. what is a list of [boxes, color].
       const still = (what, to = s) => { const n = what.reduce((a, [l]) => a + l.length, 0), m = new T.InstancedMesh(lit, plain(), Math.max(1, n)); m.count = n; m.frustumCulled = false; let i = 0; for (const [l, color] of what) { C.set(color); for (const v of l) { set(m, i, ...v); m.setColorAt(i++, C); } } to.add(m); return m; };
+      const runs = B.mid ? [[0, B.mid * 8], [B.mid * 8 + 14, L]] : [[0, L]], along = runs.map(([a, b]) => [zOf((a + b) / 2), b - a]), posts = runs.flatMap(([a, b]) => Array.from({ length: Math.round((b - a) / 8) + 1 }, (_, k) => a + k * 8));   // each run of racks from the front to the back: its middle and length, and where its uprights stand
       const paint = [], ups = [], beams = [], decks = [], goodsUp = [], wood = [], rolls = [], walls = [], doors = [];
-      B.aisles.forEach(a => { for (const e of [-1, 1]) paint.push([xOf(a.x + e * (a.width / 2 - .25)), .03, 0, .22, .05, L]); }); for (const y of [-2, -13]) paint.push([0, .03, zOf(y), B.width, .05, .22]); paint.push([0, .03, zOf(L + 2), B.width, .05, .22]);
+      B.aisles.forEach(a => { for (const e of [-1, 1]) for (const [z, d] of along) paint.push([xOf(a.x + e * (a.width / 2 - .25)), .03, z, .22, .05, d]); }); for (const y of [-2, -13, ...B.mid ? [B.midY - 5, B.midY + 5] : []]) paint.push([0, .03, zOf(y), B.width, .05, .22]); paint.push([0, .03, zOf(L + 2), B.width, .05, .22]);
       // walls on the far sides only, so nothing blocks the view; doors for the reserve and inbound at the back
       walls.push([0, 11, far, right - left, 22, .6], [left, 11, mid, .6, 22, near - far], [right, 11, mid, .6, 22, near - far]); const nd = Math.max(3, Math.floor(B.width / 26)); for (let i = 0; i < nd; i++) doors.push([left + (right - left) * (i + .5) / nd, 5, far + .5, 9, 10, .4]);
       const wall = many(walls, lambert('#545b66', { transparent: true, opacity: .35, side: T.DoubleSide, depthWrite: false }));
@@ -9705,13 +9737,13 @@ const VIEW3D = (() => {
       B.aisles.forEach((a, i) => {
         const lv = [...new Set(B.slots.filter(q => q.aisle === a.name).map(q => q.base))].sort((p, q) => p - q), K = PRESLOT.TYPES[a.type], stock = a.type === 'pallet' || a.type === 'double', roll = a.type === 'flow' || a.type === 'lane', top = stock ? 17 : lv[lv.length - 1] / 12 + (K.pallets ? 6.5 : 2);
         for (const side of [-1, 1]) {
-          const x = xOf(a.x + side * (a.width / 2 + a.depth / 2)); for (let b = 0; b <= B.bays; b++) for (const e of a.depth > 6 ? [-1, 0, 1] : [-1, 1]) ups.push([x + e * (a.depth / 2 - .15), top / 2, zOf(b * 8), .25, top, .25]);
-          if (stock) for (const h of [6, 12]) for (const e of [-1, 1]) beams.push([x + e * (a.depth / 2 - .15), h, 0, .22, .42, L]); else for (const v of lv) { decks.push([x, v / 12, 0, a.depth, .1, L]); if (a.type === 'deck' || roll) for (const e of [-1, 1]) beams.push([x + e * (a.depth / 2 - .1), v / 12 - .1, 0, .16, .3, L]); if (a.type === 'lane') for (let k = 1; k < 9; k++) rolls.push([x + (k / 9 - .5) * a.depth, v / 12 + .08, 0, .16, .16, L]); }
-          if (stock) for (let b = 0; b < B.bays; b++) for (const p of [2, 6]) for (const h of [6.2, 12.2]) for (const e of a.type === 'double' ? [-1, 1] : [0]) if ((b * 7 + p * 3 + i * 5 + Math.round(h) + side + e * 2) % 9 > 1) { const hi = 3.1 + ((b * 5 + p + i) % 4) * .35, xx = x + e * 2.1; wood.push([xx, h + .3, zOf(b * 8 + p), 3.5, .4, 3.4]); goodsUp.push([xx, h + .5 + hi / 2, zOf(b * 8 + p), 3.3, hi, 3.3]); }
+          const x = xOf(a.x + side * (a.width / 2 + a.depth / 2)); for (const y of posts) for (const e of a.depth > 6 ? [-1, 0, 1] : [-1, 1]) ups.push([x + e * (a.depth / 2 - .15), top / 2, zOf(y), .25, top, .25]);
+          for (const [z, d] of along) { if (stock) for (const h of [6, 12]) for (const e of [-1, 1]) beams.push([x + e * (a.depth / 2 - .15), h, z, .22, .42, d]); else for (const v of lv) { decks.push([x, v / 12, z, a.depth, .1, d]); if (a.type === 'deck' || roll) for (const e of [-1, 1]) beams.push([x + e * (a.depth / 2 - .1), v / 12 - .1, z, .16, .3, d]); if (a.type === 'lane') for (let k = 1; k < 9; k++) rolls.push([x + (k / 9 - .5) * a.depth, v / 12 + .08, z, .16, .16, d]); } }
+          if (stock) for (let b = 0; b < B.bays; b++) for (const p of [2, 6]) for (const h of [6.2, 12.2]) for (const e of a.type === 'double' ? [-1, 1] : [0]) if ((b * 7 + p * 3 + i * 5 + Math.round(h) + side + e * 2) % 9 > 1) { const hi = 3.1 + ((b * 5 + p + i) % 4) * .35, xx = x + e * 2.1; const z = zOf(B.starts[b] + p); wood.push([xx, h + .3, z, 3.5, .4, 3.4]); goodsUp.push([xx, h + .5 + hi / 2, z, 3.3, hi, 3.3]); }
         }
       });
       s.add(signs(B.aisles.map(a => [a.name, xOf(a.x), 14.5, zOf(-1.5)])));
-      const shade = B.aisles.flatMap(a => [-1, 1].map(e => [xOf(a.x + e * (a.width / 2 + a.depth / 2)), .02, 0, a.depth + .6, .04, L + .8]));   // under the racks
+      const shade = B.aisles.flatMap(a => [-1, 1].flatMap(e => along.map(([z, d]) => [xOf(a.x + e * (a.width / 2 + a.depth / 2)), .02, z, a.depth + .6, .04, d + .8])));   // under the racks
       const rmat = plain({ color: '#c2a077', map: carton, transparent: true, opacity: .15, depthWrite: false }), wmat = plain({ color: '#8a6238', transparent: true, opacity: .15, depthWrite: false }), high = [many(goodsUp, rmat, lit), many(wood, wmat, lit)];
       // packing: a conveyor with boxes, and benches
       const px = xOf(B.depot.x), pz = zOf(B.depot.y - 6), seven = [-3, -2, -1, 0, 1, 2, 3], five = [-2, -1, 0, 1, 2], pack = i => [px + i * 6 + 1, 3.6, pz, 2.4, 1.5 + (i & 1) * .5, 1.9];
@@ -9730,7 +9762,7 @@ const VIEW3D = (() => {
       s.updateMatrixWorld(true); s.matrixWorldAutoUpdate = false; return { B, xOf, zOf, s, goods, glow, mark, rmat, wmat, high, crew: crowd(s), wall, roof, front, line, totes, floor, size, stock: { key: '', i: 0, t: 0 }, left: new Float32Array(B.slots.length).fill(1), bare: new Uint8Array(B.slots.length), flying: null, walked: -1, people: [], trucks: [], eye: null, look: null, who: 0 };
     }
     function clear() { worlds.filter(Boolean).forEach(w => w.s.traverse(o => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { if (o.material.map && o.material.map !== carton) o.material.map.dispose(); o.material.dispose(); } })); worlds = []; lastKey = ''; }
-    const alike = (a, b) => a.slots.length === b.slots.length && a.width === b.width && a.length === b.length && a.depot.x === b.depot.x && a.aisles.every((q, i) => q.type === b.aisles[i].type);
+    const alike = (a, b) => a.slots.length === b.slots.length && a.width === b.width && a.length === b.length && a.mid === b.mid && a.depot.x === b.depot.x && a.aisles.every((q, i) => q.type === b.aisles[i].type);
     function setBuilding(b) { const same = pair && b.every((x, i) => alike(x, pair[i])); pair = b; B = b[0].width > b[1].width ? b[0] : b[1]; if (same) { lastKey = ''; return; } clear(); view(mode); }
     function view(name, who) { moved = false; lead = who ?? null; if (!B) { mode = name; return; }
       mode = name; orbit.minDistance = 25; orbit.enabled = name !== 'ride' && name !== 'film'; worlds.forEach(w => { if (w) w.eye = null; }); if (name === 'ride' || name === 'film') return; const w = W < 700 || lone ? W : W / 2, h = W < 700 && !lone ? H / 2 : H, ax = B.aisles[Math.floor(B.aisles.length / 2)].x - B.width / 2, Z = B.length / 2; cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -9854,7 +9886,7 @@ async function doPlan(keepMoves) {
 }
 // Puts a finished plan on the page.
 function adopt(p, n, look) {
-  S.plan = p; S.n = n; S.wantN = null; p.old = p.old || p.slots; S.slots = [p.old, p.slots]; S.B = E.building(p.slots, S.building.depot); S.Bs = [p.changed ? E.building(p.old, S.building.depot) : S.B, S.B]; S.B.aisles.forEach((a, i) => { a.fresh = p.changed && a.type !== S.Bs[0].aisles[i].type; }); S.out = new Set(p.out); S.lineRank = ranks(p.perItem.map(v => v[0])); S.placing = null; show(look); S.pre = null; views.forEach(v => v && v.setBuilding(S.Bs)); drawSetup(); drawDays(); drawAll(); if (S.wantStory) startStory();
+  S.plan = p; S.n = n; S.wantN = null; p.old = p.old || p.slots; S.slots = [p.old, p.slots]; S.B = floorOf(p.slots, S.building); S.Bs = [p.changed ? floorOf(p.old, S.building) : S.B, S.B]; S.B.aisles.forEach((a, i) => { a.fresh = p.changed && a.type !== S.Bs[0].aisles[i].type; }); S.out = new Set(p.out); S.lineRank = ranks(p.perItem.map(v => v[0])); S.placing = null; show(look); S.pre = null; views.forEach(v => v && v.setBuilding(S.Bs)); drawSetup(); drawDays(); drawAll(); if (S.wantStory) startStory();
 }
 // An empty building can be searched for longer. A second helper does it while this plan stays in use, and its plan is
 // taken only when it needs less work on the check days.
@@ -9914,7 +9946,7 @@ const clock = t => { const m = Math.floor((START_CLOCK + t) / 60), h = Math.floo
 const endTime = () => S.look ? Math.max(S.look.simToday.end, S.look.simPlan.end) + 60 : 1;
 // The floor as it is, at once, while the plan is still being worked out.
 function preview() {
-  const { items, orders } = S.data, slots = S.data.slots || E.slotsFromSettings(S.building), B = E.building(slots, S.building.depot), id = new Map(slots.map((q, l) => [q.id, l])), who = new Int32Array(slots.length).fill(-1), n = new Float64Array(items.length); for (const o of orders) for (const [s] of o.lines) n[s]++;
+  const { items, orders } = S.data, slots = S.data.slots || E.slotsFromSettings(S.building), B = floorOf(slots, S.building), id = new Map(slots.map((q, l) => [q.id, l])), who = new Int32Array(slots.length).fill(-1), n = new Float64Array(items.length); for (const o of orders) for (const [s] of o.lines) n[s]++;
   if (S.start === 'today') items.forEach((it, s) => { for (const k of [it.slot, it.slot2]) if (id.has(k) && who[id.get(k)] < 0) who[id.get(k)] = s; }); const rank = ranks([...n]), none = [], sim = { end: 1, paths: none, trucks: none, picks: none, belt: none, stock: none }, on = S.show === 'both' ? [0, 1] : [S.show === 'plan' ? 1 : 0];
   S.pre = { color: (l, side) => side.i === 0 && who[l] >= 0 ? speedOf(who[l], rank) : DIM, sides: () => on.map(i => ({ i, key: 'pre' + i, title: i ? 'New plan' : baseName(), color: i ? PLAN : TODAY, sim, hints: [], value: i ? 'Being worked out' : `${plural(items.length, 'item')}` })) }; views.forEach(v => v && v.setBuilding([B, B]));
   const wait = '<span class="wait"></span>'; $('#amount').innerHTML = `<div><b>${wait}</b><p>${wait}</p></div>`; $('#tiles').innerHTML = ['Saved a year', 'Labor a day', 'Lines per picker hour', 'Walking per line', 'Refills a day', 'Picks in easy reach'].map(t => `<div class="tile"><span>${t}</span><b>${wait}</b><small>${wait}</small></div>`).join(''); $('#tab').innerHTML = `<p class="lead">The list comes with the plan.</p>`; $('#foot').textContent = '';
@@ -9979,6 +10011,8 @@ $('#card').addEventListener('click', async e => {
 });
 
 /* ---------- setup ---------- */
+const floorOf = (slots, b) => E.building(slots, b.depot, b.cross), baysNow = () => S.data.slots ? S.data.slots.reduce((m, q) => Math.max(m, q.bay), 1) : S.building.bays;
+const crossing = () => slide('building.cross', 'Cross-aisle in the middle', 0, Math.max(1, baysNow() - 1), 1, reg('building.cross', v => v ? `After bay ${v}` : 'None'), `A walkway of 14 ft that cuts every aisle in two, so that pickers can change aisles halfway. The building gets 14 ft longer.${S.start === 'today' ? ' Set it if yours has one: today and the new plan are both measured with it.' : ''}`);
 const slotCount = b => b.racks.reduce((a, t) => a + b.bays * 2 * b.levels[t] * b.perLevel[t], 0), countOf = list => E.KINDS.map(t => [t, list.filter(x => x === t).length]).filter(x => x[1]), aislesOf = () => { if (!S.data || !S.data.slots) return S.building.racks.map((t, i) => [String(i + 1), t]); if (!S.data.aisles) { const m = new Map(); for (const q of S.data.slots) if (!m.has(q.aisle)) m.set(q.aisle, q.type); S.data.aisles = [...m]; } return S.data.aisles; }, kindsNow = () => aislesOf().map(a => a[1]);   // the racks before any change
 const SETUP = {
   data: ['Your data', () => S.data.name], start: ['Starting point', () => S.start === 'today' ? "Today's slots" : 'Empty building'], building: ['Building', () => `${S.plan ? S.plan.slots.length.toLocaleString() : fmt(slotCount(S.building))} slots, ${S.plan ? S.B.aisles.length : aislesOf().length} aisles`],
@@ -9999,9 +10033,9 @@ const SHOW = {}; const reg = (path, f) => { SHOW[path] = f; return f; };
 const POPS = {
   data: () => { const d = S.data, days = new Set(d.orders.map(o => o.day)).size; return `<h3>${esc(d.name)}</h3><p>${plural(d.items.length, 'item')}, ${plural(d.orders.length, 'order')} over ${plural(days, 'day')}${d.slots ? `, ${plural(d.slots.length, 'slot')} from your file` : ''}.</p>${S.sample ? '<p style="margin-top:8px">This company is made up. Its slots were set by the sales of six months ago, and those have changed since.</p>' : d.real ? '<p style="margin-top:8px">What people really ordered in the first days of December 2010, from the public data set <a href="https://doi.org/10.24432/C5CG6D" target="_blank" rel="noopener">Online Retail II</a> (Chen, D., 2012, UCI Machine Learning Repository, CC BY 4.0). It has no sizes, so every item is taken as 6 × 4 × 2 inches.</p>' : ''}<div class="acts" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn primary" data-do="upload">Use my data</button></div><h3>${S.sample ? 'Or try another made-up company' : 'Or go back to a made-up company'}</h3>${Object.entries(SAMPLE.COMPANIES).map(([k, c]) => `<button class="choice" data-sample="${k}" aria-pressed="${S.sample === k && !S.size}"><b>${c.title}</b><span>${c.about}</span></button>`).join('')}<h3>Or real orders</h3><button class="choice" data-real aria-pressed="${!!d.real}"><b>UK gift shop</b><span>2,401 items and 783 real orders, from a public data set. Its slots are not known, so it opens an empty building.</span></button>${sizeForm()}<h3>Your work</h3><p>Keep the data, the setup, your own changes and the plans you compare in one file. Open it again later, or send it to a colleague.</p><div class="acts"><button class="btn" data-do="keep">Save my work</button><button class="btn" data-do="reopen">Open saved work</button></div>`; },
   start: () => pickOne('start', [['today', "Today's slots", noSlots() ? 'Your files do not say where the items are today. Add a Current slot column to the item list to use this.' : 'Keep what works and move only what pays back. Gives a ranked move list.', noSlots()], ['empty', 'Empty building', 'A new site or a full reset. Places every item from scratch and compares with a simple ABC plan: fast movers nearest packing.']]),
-  building: () => S.data.slots ? '<h3>Slots from your file</h3><p>The building comes from the slots you uploaded. Try other racks under Rack types.</p>' + slide('building.depot', 'Packing area', 0, 1, .05, reg('building.depot', where)) :
+  building: () => S.data.slots ? '<h3>Slots from your file</h3><p>The building comes from the slots you uploaded. Try other racks under Rack types.</p>' + slide('building.depot', 'Packing area', 0, 1, .05, reg('building.depot', where)) + crossing() :
     `<p>The aisles, and how each kind of rack is divided.${S.start === 'today' ? ' Items keep today\'s slot where it still exists. The rest get the best free one.' : ''}</p><div class="grid4"><span></span><span>Aisles</span><span>Levels</span><span>Per bay</span>${E.KINDS.map(t => `<span>${E.TYPES[t].name}</span><input type="number" data-count="${t}" min="0" max="20" value="${S.building.racks.filter(x => x === t).length}" aria-label="${E.TYPES[t].name}: aisles">${divide(t)}`).join('')}</div>`
-    + slide('building.bays', 'Bays along each aisle', 6, 30, 1, reg('building.bays', v => `${v} (${v * 8} ft)`)) + slide('building.depot', 'Packing area', 0, 1, .05, reg('building.depot', where)) + slide('building.hazmatBays', 'Hazmat bays at the back', 0, 8, 1, reg('building.hazmatBays', v => v)),
+    + slide('building.bays', 'Bays along each aisle', 6, 30, 1, reg('building.bays', v => `${v} (${v * 8} ft)`)) + crossing() + slide('building.depot', 'Packing area', 0, 1, .05, reg('building.depot', where)) + slide('building.hazmatBays', 'Hazmat bays at the back', 0, 8, 1, reg('building.hazmatBays', v => v)),
   racks: () => rackPane(),
   goal: () => '<p>Every goal keeps all limits. It only changes what counts most when two slots compete.</p>' + pickOne('goal', Object.entries(E.GOALS).map(([k, g]) => [k, g.name, g.note])),
   crew: () => (S.sample ? '' : '<p>These start as guesses from your order volumes. Set what you really use.</p>') + slide('rules.pickers', 'Pickers', 1, 60, 1, reg('rules.pickers', v => v)) + slide('rules.trucks', 'Refill trucks', 1, 30, 1, reg('rules.trucks', v => v)) + slide('rules.ordersPerTrip', 'Orders picked together', 1, 12, 1, reg('rules.ordersPerTrip', v => v)) + slide('rules.shiftHours', 'Shift length', 4, 12, .5, reg('rules.shiftHours', v => `${v} h`))
@@ -10048,6 +10082,7 @@ $('#pop').addEventListener('input', e => {
   const t = e.target; if (t.dataset.g) { S.growth[FAM[t.dataset.g]] = +t.value; t.previousElementSibling.textContent = sign(+t.value); return replan(true); }
   if (t.dataset.count) { const v = +t.value, list = S.building.racks, k = t.dataset.count; if (t.value === '' || v < 0 || v > 20 || v % 1) return; while (list.filter(x => x === k).length > v && list.length > 1) list.splice(list.lastIndexOf(k), 1); while (list.filter(x => x === k).length < v) { const at = list.lastIndexOf(k), later = list.findIndex(x => E.KINDS.indexOf(x) > E.KINDS.indexOf(k)); list.splice(at >= 0 ? at + 1 : later >= 0 ? later : list.length, 0, k); } S.racks = {}; S.aisles.clear(); S.manual = []; return replan(true); }
   const p = t.dataset.p; if (!p) return; if (t.type === 'checkbox') put(p, t.checked); else { const v = +t.value; if (t.value === '' || !isFinite(v) || v < +t.min || v > +t.max) { t.setAttribute('aria-invalid', 'true'); return; } t.removeAttribute('aria-invalid'); put(p, v); if (SHOW[p] && t.type === 'range') t.previousElementSibling.textContent = SHOW[p](v); }
+  if (p === 'building.bays') { const c = $('#pop [data-p="building.cross"]'); c.max = S.building.bays - 1; S.building.cross = +c.value; c.previousElementSibling.textContent = SHOW['building.cross'](S.building.cross); }   // it has to stay inside the building
   replan(true);
 });
 $('#pop').addEventListener('change', e => { const t = e.target; if (t.type === 'number' && t.getAttribute('aria-invalid')) { t.value = get(t.dataset.p); t.removeAttribute('aria-invalid'); toast(`Use a number from ${t.min} to ${t.max}.`); } });
@@ -10305,7 +10340,7 @@ $('#tab').addEventListener('submit', async e => {
 });
 const MOST = 5, METRICS = [['Saved a year', m => money(Math.round(m.year / 100) * 100), m => m.year], ['Labor cost a year', m => money(Math.round(m.spend / 1000) * 1000), m => -m.spend], ['One-time cost', m => m.cost ? money(m.cost) : '–'], ['Paid back in', m => m.cost ? isFinite(m.back) ? m.back < 1 ? `${fmt(m.back * 12, 1)} months` : `${fmt(m.back, 1)} years` : 'never' : '–', m => m.cost ? -m.back : 0], ['The racks alone, paid back in', (m, c) => { const a = racksAlone(c.set, m); return !changesRacks(c.set) ? '–' : !a ? '…' : a.back === Infinity ? 'never pay back' : a.back < 1 ? `${fmt(a.back * 12, 1)} months` : `${fmt(a.back, 1)} years`; }, null, cols => cols.some(c => changesRacks(c.set))], ['Labor a day', m => `${fmt(m.labor, 1)} h`, m => -m.labor], ['Lines per picker hour', m => fmt(m.rate), m => m.rate], ['Walking per line', m => `${fmt(m.walk)} ft`, m => -m.walk], ['Refills a day', m => fmt(m.refills), m => -m.refills], ['Picks in easy reach', m => pct(m.golden), m => m.golden], ['Waiting a day', m => `${fmt(m.wait, 1)} h`, m => -m.wait], ['Pick area', m => `${fmt(m.area / 1000, 1)}k sq ft`, m => -m.area], ['All racks, once', (m, c) => isNew5(c) ? near100(m.frame) : '–', null, cols => cols.some(isNew5)], ['Rent of the pick area a year', (m, c) => isNew5(c) ? near100(rentOf(c)) : '–', null, cols => cols.some(isNew5)], ['Racks, rent and labor, 5 years', (m, c) => isNew5(c) ? near100(five(c)) : '–', (m, c) => isNew5(c) ? -five(c) : -Infinity, cols => cols.some(isNew5)], ['Aisles per family', m => fmt(m.families, 1), m => -m.families, cols => cols.some(c => c.set.rules.keepFamilies)]];
 const areaOf = B => (B.width + 8) * (B.length + 2 * E.CROSS);
-function measure(c, plan, look, n) { const a = look.today, b = look.plan, work = plan.free ? 0 : plan.moveOut + plan.steps.slice(0, n).reduce((x, m) => x + m.workMin, 0) / 60 + c.manual.length * .25, cost = plan.free ? 0 : work * c.rules.wage * c.rules.movePay / 100 + (plan.changed ? rackCost(plan.slots, c.racks, c.rules) : 0) + c.rules.otherCost; return { year: (a.cost - b.cost) * c.rules.daysYear, cost, back: a.cost - b.cost > 0 ? cost / (a.cost - b.cost) / c.rules.daysYear : Infinity, labor: b.total / HOURS, rate: b.rate, walk: b.walkFeet / b.lines, refills: b.refills, golden: b.golden, wait: b.sec.wait / HOURS, spend: b.cost * c.rules.daysYear, area: areaOf(E.building(plan.slots, c.building.depot)), families: b.familyAisles, lines: Math.round(b.lines), frame: plan.free ? bayPrices(plan.slots, c.rules) : 0, spare: 1 - look.at.filter(l => l >= 0).length / plan.slots.length }; }
+function measure(c, plan, look, n) { const a = look.today, b = look.plan, work = plan.free ? 0 : plan.moveOut + plan.steps.slice(0, n).reduce((x, m) => x + m.workMin, 0) / 60 + c.manual.length * .25, cost = plan.free ? 0 : work * c.rules.wage * c.rules.movePay / 100 + (plan.changed ? rackCost(plan.slots, c.racks, c.rules) : 0) + c.rules.otherCost; return { year: (a.cost - b.cost) * c.rules.daysYear, cost, back: a.cost - b.cost > 0 ? cost / (a.cost - b.cost) / c.rules.daysYear : Infinity, labor: b.total / HOURS, rate: b.rate, walk: b.walkFeet / b.lines, refills: b.refills, golden: b.golden, wait: b.sec.wait / HOURS, spend: b.cost * c.rules.daysYear, area: areaOf(floorOf(plan.slots, c.building)), families: b.familyAisles, lines: Math.round(b.lines), frame: plan.free ? bayPrices(plan.slots, c.rules) : 0, spare: 1 - look.at.filter(l => l >= 0).length / plan.slots.length }; }
 // What a building costs over five years: its racks, the rent of the pick area and the labor.
 const YEARS = 5, isNew5 = c => c.set.start === 'empty' && c.m.frame > 0, rentOf = c => c.m.area * c.set.rules.rent, five = c => c.m.frame + YEARS * (rentOf(c) + c.m.spend);
 const keep = c => ({ added: (c.added || []).length, start: c.start, goal: c.goal, building: copy(c.building), racks: { ...c.racks }, rules: copy(c.rules), growth: { ...c.growth }, volume: c.volume, locked: [...c.locked], manual: copy(c.manual) });
@@ -10343,14 +10378,15 @@ function tryRacks() {
 // for new items to count as the cheapest.
 const ROOM = .05, roomy = c => !c.out && c.m.spare >= ROOM, buildKey = c => JSON.stringify([c.goal, c.rules, c.growth, c.volume]), triedHere = () => S.saved.filter(c => c.tried && isNew5(c) && buildKey(c.set) === buildKey(S));
 const cheapest = list => { const ok = list.filter(roomy); return (ok.length ? ok : list).reduce((a, c) => !a || five(c) < five(a) ? c : a, null); };
+// The buildings next to this one. A cross-aisle takes the place of 2 bays, or makes the building longer if the items need those. It does most a little in front of the middle.
 function around(b, seen) {
   const list = [], add = (name, f) => { const n = copy(b); f(n); const k = JSON.stringify(n); if (n.bays >= 6 && n.bays <= Math.max(30, b.bays) && n.racks.length && !seen.has(k) && slotCount(n) >= S.data.items.length) { seen.add(k); list.push({ name, set: { start: 'empty', racks: {}, building: n } }); } }, more = t => n => n.racks.splice(n.racks.lastIndexOf(t) + 1, 0, t), less = t => n => n.racks.splice(n.racks.lastIndexOf(t), 1);
-  add('This building', () => {}); add('4 bays longer', n => { n.bays += 4; }); add('4 bays shorter', n => { n.bays -= 4; }); for (const [t, k] of countOf(b.racks)) { const name = E.TYPES[t].short.toLowerCase(); add(`1 more ${name} aisle`, more(t)); if (k > 1) add(`1 fewer ${name} aisle`, less(t)); if (b.levels[t] < E.TYPES[t].levels && t !== 'pallet') add(`1 more ${name} level`, n => { n.levels[t]++; }); }
+  add('This building', () => {}); const longer = k => n => { n.cross = Math.round(n.cross * (n.bays + k) / n.bays); n.bays += k; }; add('4 bays longer', longer(4)); add('4 bays shorter', longer(-4)); if (b.cross) add('No cross-aisle in the middle', n => { n.cross = 0; }); else for (const k of [2, 0]) { const had = list.length; add('A cross-aisle in the middle', n => { n.bays -= k; n.cross = Math.round(n.bays * .4); }); if (list.length > had) break; } for (const [t, k] of countOf(b.racks)) { const name = E.TYPES[t].short.toLowerCase(); add(`1 more ${name} aisle`, more(t)); if (k > 1) add(`1 fewer ${name} aisle`, less(t)); if (b.levels[t] < E.TYPES[t].levels && t !== 'pallet') add(`1 more ${name} level`, n => { n.levels[t]++; }); }
   return list;
 }
 // Racks and rent are known before anything is planned. A building that costs more there than a tenth of the labor could
 // win back is not worth a plan of its own.
-const YIELD = .1, shell = (b, rules) => { const slots = E.slotsFromSettings(b); return bayPrices(slots, rules) + YEARS * rules.rent * areaOf(E.building(slots, b.depot)); };
+const YIELD = .1, shell = (b, rules) => { const slots = E.slotsFromSettings(b); return bayPrices(slots, rules) + YEARS * rules.rent * areaOf(floorOf(slots, b)); };
 async function tryBuildings() {
   enough = false; const seen = new Set(), done = new Set(), id = b => JSON.stringify(b), first = id(S.building), key = buildKey(S), data = S.data, same = () => S.data === data && buildKey(S) === key, fits = c => !c.out, until = performance.now() + 150e3; let from = S.building, all = [];
   for (let round = 0; round < 8 && S.look && same() && !enough && performance.now() < until; round++) {
@@ -10364,7 +10400,7 @@ async function tryBuildings() {
 // What makes one building different from another: "1 fewer pallet aisle, 4 bays longer".
 function unlike(b, than) {
   const out = [], n = (k, one) => k > 0 ? `${k} more ${one}${k > 1 ? 's' : ''}` : `${-k} fewer ${one}${k < -1 ? 's' : ''}`; for (const t of E.KINDS) { const k = b.racks.filter(x => x === t).length - than.racks.filter(x => x === t).length, l = b.levels[t] - than.levels[t], name = E.TYPES[t].short.toLowerCase(); if (k) out.push(n(k, `${name} aisle`)); if (l && b.racks.includes(t)) out.push(n(l, `${name} level`)); }
-  if (b.bays !== than.bays) out.push(`${Math.abs(b.bays - than.bays)} bays ${b.bays > than.bays ? 'longer' : 'shorter'}`); return out.join(', ');
+  if (b.bays !== than.bays) out.push(`${Math.abs(b.bays - than.bays)} bays ${b.bays > than.bays ? 'longer' : 'shorter'}`); if (!b.cross !== !than.cross) out.push(b.cross ? 'a cross-aisle in the middle' : 'no cross-aisle in the middle'); return out.join(', ');
 }
 const sizeOf = c => `${plural(c.set.building.racks.length, 'aisle')}, ${near100(c.m.area).slice(1)} sq ft`, isHere = c => JSON.stringify(c.set.building) === JSON.stringify(S.building), isBuild = c => c.tried && isNew5(c) && S.start === 'empty';
 const nameOf = c => !isBuild(c) ? c.name : isHere(c) ? 'This building' : sizeOf(c), diffOf = c => isBuild(c) && !isHere(c) ? unlike(c.set.building, S.building) : '';

@@ -2,7 +2,7 @@
    A file may be old, cut off or edited, so every value is checked on the way in and replaced by the normal one if it is odd. Text stays text, and the page shows it as text. */
 const WORK = (() => {
   const E = typeof PRESLOT !== 'undefined' ? PRESLOT : require('./engine.js');
-  const LIMITS = { pickers: [1, 60], trucks: [1, 30], ordersPerTrip: [1, 12], shiftHours: [1, 24], daysYear: [1, 366], horizonDays: [1, 5000], movePay: [10, 500], otherCost: [0, 1e7], rent: [0, 1000], wage: [0, 1000], bays: [1, 80], depot: [0, 1], hazmatBays: [0, 80], volume: [10, 1000] };
+  const LIMITS = { pickers: [1, 60], trucks: [1, 30], ordersPerTrip: [1, 12], shiftHours: [1, 24], daysYear: [1, 366], horizonDays: [1, 5000], movePay: [10, 500], otherCost: [0, 1e7], rent: [0, 1000], wage: [0, 1000], bays: [1, 80], depot: [0, 1], hazmatBays: [0, 80], cross: [0, 79], volume: [10, 1000] };
   const SIZE = { items: [100, 10000], orders: [20, 10000], lines: [1, 60], pickers: [1, 60] };   // of a made-up company
   const ENUMS = { method: ['cart', 'zones'], routing: ['short', 's', 'return'] };
   const num = (v, normal, [lo, hi] = [0, 1e6]) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : normal, str = (v, most = 200) => typeof v === 'string' ? v.slice(0, most) : typeof v === 'number' ? String(v) : '';
@@ -16,7 +16,7 @@ const WORK = (() => {
   }
   function building(v) {
     const { racks, levels, perLevel, ...rest } = E.BUILDING, o = v || {}, list = Array.isArray(o.racks) ? o.racks.filter(t => E.KINDS.includes(t)).slice(0, 200) : []; const b = { racks: list.length ? list : [...racks], levels: like(levels, o.levels), perLevel: like(perLevel, o.perLevel), ...like(rest, o) };
-    for (const t of E.KINDS) { b.levels[t] = Math.max(1, Math.min(12, Math.round(b.levels[t]))); b.perLevel[t] = Math.max(1, Math.min(16, Math.round(b.perLevel[t]))); } b.bays = Math.round(b.bays); b.hazmatBays = Math.round(b.hazmatBays); return b;
+    for (const t of E.KINDS) { b.levels[t] = Math.max(1, Math.min(12, Math.round(b.levels[t]))); b.perLevel[t] = Math.max(1, Math.min(16, Math.round(b.perLevel[t]))); } b.bays = Math.round(b.bays); b.hazmatBays = Math.round(b.hazmatBays); b.cross = Math.round(b.cross); return b;
   }
   function setup(v, nItems) {
     const o = v || {}, item = s => Number.isInteger(s) && s >= 0 && s < nItems, { weights, ...rules } = E.RULES, growth = {}, racks = {};

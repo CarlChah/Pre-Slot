@@ -1,7 +1,7 @@
 /* The slotting engine. No page code in here, so it also runs in a worker and in Node tests.
 
-   A building is a row of pick aisles between a front and a back cross-aisle. Every slot has a size, a weight limit, a
-   pick height and a zone. A plan says which slot each item sits in. Plans are judged on the pick trips that the real
+   A building is a row of pick aisles between a front and a back cross-aisle, and if wanted a third one that cuts every
+   aisle in two. Every slot has a size, a weight limit, a pick height and a zone. A plan says which slot each item sits in. Plans are judged on the pick trips that the real
    orders create, in seconds of work a day:
      walk     the length of every trip under the chosen routing rule
      reach    extra time for picks below or above the comfortable height, doubled for heavy items
@@ -30,7 +30,7 @@ const PRESLOT = (() => {
   const BUILDING = {
     racks: [...row('pallet', 6), ...row('flow', 3), ...row('shelf', 2)], bays: 16,   // the kind of rack in every aisle, from left to right
     levels: { pallet: 1, double: 1, lane: 1, deck: 3, flow: 3, shelf: 4, bins: 6 }, perLevel: { pallet: 2, double: 2, lane: 2, deck: 2, flow: 2, shelf: 2, bins: 6 },
-    depot: 0.5, hazmatBays: 3,
+    depot: 0.5, hazmatBays: 3, cross: 0,   // cross: how many bays stand in front of a middle cross-aisle, 0 for none
   };
   const RULES = {
     method: 'cart', passSec: 14, routing: 'short', ordersPerTrip: 4, pickers: 7, shiftHours: 8,
@@ -84,8 +84,8 @@ const PRESLOT = (() => {
     return out;
   }
   // Aisle positions, side by side, and the numbers the optimizer needs for every slot.
-  function building(slots, depotShare = 0.5) {
-    const names = [...new Set(slots.map(s => s.aisle))], bays = slots.reduce((m, s) => Math.max(m, s.bay), 1), length = bays * 8;
+  function building(slots, depotShare = 0.5, cross = 0) {
+    const names = [...new Set(slots.map(s => s.aisle))], bays = slots.reduce((m, s) => Math.max(m, s.bay), 1), mid = cross >= 1 && Math.round(cross) < bays ? Math.round(cross) : 0, length = bays * 8 + (mid ? 2 * CROSS : 0);
     const aisles = []; let x = 0, behind = 0;
     for (const name of names) {
       const type = slots.find(s => s.aisle === name).type, T = TYPES[type]; x += Math.max(T.rear, behind, aisles.length ? 0.5 : 0); behind = T.rear;   // racks loaded from behind share the aisle between them
@@ -95,12 +95,13 @@ const PRESLOT = (() => {
     x += behind + 0.5;
     const n = slots.length, B = {
       slots, aisles, bays, length, width: x - 0.5, top: 2 * CROSS + length, nBays: names.length * bays,
+      mid, midY: mid * 8 + (mid && CROSS), starts: Float32Array.from({ length: bays }, (_, b) => b * 8 + (mid && b >= mid ? 2 * CROSS : 0)),   // the middle cross-aisle: how many bays are in front of it and where it is; and where each bay begins
       depot: { x: Math.max(4, Math.min(x - 4.5, (x - 0.5) * depotShare)), y: -CROSS - 4 },
       aisle: new Uint16Array(n), y: new Float32Array(n), z: new Float32Array(n), bayKey: new Uint32Array(n), shape: new Uint16Array(n), kind: new Uint16Array(n),
     };
     const index = new Map(names.map((a, i) => [a, i])), shapes = new Map(), kinds = new Map(); B.shapes = []; B.kinds = [];
     slots.forEach((s, i) => {
-      B.aisle[i] = index.get(s.aisle); B.y[i] = (s.bay - 1) * 8 + (s.pos + 0.5) * 8 / s.posCount; B.z[i] = s.z;
+      B.aisle[i] = index.get(s.aisle); B.y[i] = B.starts[s.bay - 1] + (s.pos + 0.5) * 8 / s.posCount; B.z[i] = s.z;
       B.bayKey[i] = B.aisle[i] * bays + s.bay - 1;
       const key = [s.type, s.w, s.d, s.h, s.maxW].join();
       if (!shapes.has(key)) { shapes.set(key, B.shapes.length); B.shapes.push({ type: s.type, w: s.w, d: s.d, h: s.h, maxW: s.maxW }); }
@@ -111,7 +112,7 @@ const PRESLOT = (() => {
     });
     // The slots right beside each one, on the same level and of the same kind. An item can spread into them.
     const along = new Map(); slots.forEach((s, i) => { const k = [s.aisle, s.side, s.level].join('|'); if (!along.has(k)) along.set(k, []); along.get(k).push(i); });
-    B.beside = slots.map(() => []); for (const list of along.values()) { list.sort((a, b) => B.y[a] - B.y[b]); for (let k = 1; k < list.length; k++) { const a = list[k - 1], b = list[k]; if (B.kind[a] === B.kind[b] && B.bayKey[b] - B.bayKey[a] <= 1) { B.beside[a].push(b); B.beside[b].push(a); } } }
+    B.beside = slots.map(() => []); for (const list of along.values()) { list.sort((a, b) => B.y[a] - B.y[b]); for (let k = 1; k < list.length; k++) { const a = list[k - 1], b = list[k]; if (B.kind[a] === B.kind[b] && B.bayKey[b] - B.bayKey[a] <= 1 && (!mid || B.y[a] > B.midY === B.y[b] > B.midY)) { B.beside[a].push(b); B.beside[b].push(a); } } }
     return B;
   }
 
@@ -193,11 +194,13 @@ const PRESLOT = (() => {
   // Length in feet of one trip. An aisle can be walked through, or entered and left at the same end.
   function router(P) {
     const { B, rules } = P, nA = B.aisles.length, lo = new Float32Array(nA), hi = new Float32Array(nA), L = B.length, X = B.aisles.map(a => a.x), dx = B.depot.x, out = -B.depot.y - CROSS;
+    const M = B.midY, front1 = new Float32Array(nA), back0 = new Float32Array(nA);   // with a middle cross-aisle: the last pick in front of it and the first one behind it
     const through = L + 2 * CROSS, NONE = 65535, Z = P.zones, passFeet = rules.passSec * SPEED, part = Z && new Float64Array(Z.n);
     // Feet for the picks k0..k1 of two flat lists: the aisle and the depth of each pick.
     function feetOf(A, Y, k0, k1) {
       let first = nA, last = -1; for (let i = 0; i < nA; i++) hi[i] = -1;
       for (let k = k0; k < k1; k++) { const a = A[k], y = Y[k]; if (a === NONE) continue; if (hi[a] < 0) { lo[a] = hi[a] = y; if (a < first) first = a; if (a > last) last = a; } else if (y > hi[a]) hi[a] = y; else if (y < lo[a]) lo[a] = y; }
+      if (M) { for (let a = first; a <= last; a++) { front1[a] = -1; back0[a] = Infinity; } for (let k = k0; k < k1; k++) { const a = A[k], y = Y[k]; if (a === NONE) continue; if (y < M) { if (y > front1[a]) front1[a] = y; } else if (y < back0[a]) back0[a] = y; } }
       if (last < 0) return 0; if (!Z) return leg(first, last, dx, out);
       let feet = 0; part.fill(0);   // zone picking: every zone with a pick is a walk of its own, and passing the tote on counts as steps
       for (let z = Z.of[first]; z <= Z.of[last]; z++) { let a = Z.first[z], b = Z.last[z]; while (a <= b && hi[a] < 0) a++; if (a > b) continue; while (hi[b] < 0) b--; feet += part[z] = passFeet + leg(a, b, Z.x[z], 0); }
@@ -206,6 +209,7 @@ const PRESLOT = (() => {
     function leg(first, last, dx, out) {
       let front = 0, back = Infinity;
       if (rules.routing === 'return') { for (let a = first; a <= last; a++) if (hi[a] >= 0) front += 2 * (hi[a] + CROSS); }
+      else if (M) front = blocks(first, last);
       else if (rules.routing === 's') {
         let atBack = false;
         for (let a = first; a <= last; a++) if (hi[a] >= 0) { if (a === last && !atBack) front += 2 * (hi[a] + CROSS); else { front += through; atBack = !atBack; } }
@@ -214,6 +218,12 @@ const PRESLOT = (() => {
         front = f; back = b;
       }
       return front + 2 * out + Math.abs(X[first] - dx) + (X[last] - X[first]) + Math.abs(X[last] - dx);
+    }
+    // The same with a middle cross-aisle. A picker comes to every aisle on one of three cross-aisles and leaves on one of them.
+    const now = [0, 0, 0]; function blocks(first, last) {
+      now[0] = 0; now[1] = now[2] = Infinity;
+      for (let a = first; a <= last; a++) if (hi[a] >= 0) { const c = crossing(B, rules.routing === 's' && a < last, lo[a], front1[a], back0[a], hi[a]), [f, m, b] = now; now[0] = Math.min(f + c.ff, m + c.fm, b + c.fb); now[1] = Math.min(f + c.fm, m + c.mm, b + c.mb); now[2] = Math.min(f + c.fb, m + c.mb, b + c.bb); }
+      return now[0];
     }
     // All trips laid end to end, with every item's places in them, so one move can be tried and undone cheaply.
     function ledger(at) {
@@ -225,12 +235,20 @@ const PRESLOT = (() => {
     function tripFeet(trip, at, extra = -1) { let n = trip.items.length; if (n >= one.A.length) { one.A = new Uint16Array(n + 1); one.Y = new Float32Array(n + 1); } for (let k = 0; k < n; k++) { const l = at[trip.items[k]]; one.A[k] = l < 0 ? NONE : B.aisle[l]; one.Y[k] = l < 0 ? 0 : B.y[l]; } if (extra >= 0) { one.A[n] = B.aisle[extra]; one.Y[n++] = B.y[extra]; } return feetOf(one.A, one.Y, 0, n); }
     tripFeet.ledger = ledger; tripFeet.part = part; return tripFeet;   // part: the feet of the last trip, zone by zone
   }
+  // Feet to pick everything in one aisle that a middle cross-aisle cuts in two, from any of its three ends to any other: f front, m middle, b back.
+  // lo..front1 are the picks in front of it, back0..hi the ones behind it. whole: turn only at a cross-aisle, as in S-shape.
+  const CR = { ff: 0, fm: 0, fb: 0, mm: 0, mb: 0, bb: 0 };
+  function crossing(B, whole, lo, front1, back0, hi) {
+    const M = B.midY, d1 = M + CROSS, d2 = B.length + CROSS - M, near = lo < M, far = hi > M, m1 = near ? 2 * (whole ? d1 : M - lo) : 0, m2 = far ? 2 * (whole ? d2 : hi - M) : 0;
+    CR.ff = far ? 2 * d1 + m2 : near ? 2 * (whole ? d1 : front1 + CROSS) : 0; CR.fm = d1 + m2; CR.fb = d1 + d2; CR.mm = m1 + m2; CR.mb = d2 + m1; CR.bb = near ? 2 * d2 + m1 : far ? 2 * (whole ? d2 : B.length + CROSS - back0) : 0; return CR;
+  }
   // The same trip as stops in walking order, for the live view. Feet match tripFeet. In zone picking, only the part in zone z.
   function route(P, trip, at, Z, z) {
     const { B, rules } = P, byAisle = new Map(), L = B.length, frontY = -CROSS, backY = L + CROSS, home = Z ? [{ x: Z.x[z], y: frontY }] : [{ x: B.depot.x, y: B.depot.y }, { x: B.depot.x, y: frontY }];
     trip.items.forEach((s, k) => { const l = at[s]; if (l < 0) return; const a = B.aisle[l]; if (Z && Z.of[a] !== z) return; if (!byAisle.has(a)) byAisle.set(a, []); byAisle.get(a).push({ s, l, y: B.y[l], lines: trip.picks[k][0], qty: trip.picks[k][1] }); });
     const seq = [...byAisle.keys()].sort((a, b) => a - b), pts = [...home];
     if (!seq.length) return pts;
+    if (B.mid && rules.routing !== 'return') { blockRoute(B, rules, seq, byAisle, pts); pts.push(...home.reverse()); return pts; }
     const how = [];   // t: walk through, r: in and out
     if (rules.routing === 'return') seq.forEach(() => how.push('r'));
     else if (rules.routing === 's') { let atBack = false; seq.forEach((a, i) => { if (i === seq.length - 1 && !atBack) how.push('r'); else { how.push('t'); atBack = !atBack; } }); }
@@ -251,6 +269,19 @@ const PRESLOT = (() => {
     });
     pts.push(...home.reverse());
     return pts;
+  }
+
+  // The stops of a trip in a building with a middle cross-aisle, by the same rule as `blocks`.
+  function blockRoute(B, rules, seq, byAisle, pts) {
+    const M = B.midY, ends = [-CROSS, M, B.length + CROSS], NAMES = [['ff', 'fm', 'fb'], ['fm', 'mm', 'mb'], ['fb', 'mb', 'bb']], trace = []; let now = [0, Infinity, Infinity];
+    const info = seq.map((a, i) => { const ys = byAisle.get(a).map(p => p.y), front = ys.filter(y => y < M), back = ys.filter(y => y >= M); return { whole: rules.routing === 's' && i < seq.length - 1, lo: Math.min(...ys), hi: Math.max(...ys), front1: front.length ? Math.max(...front) : -1, back0: back.length ? Math.min(...back) : Infinity }; });
+    for (const k of info) { const c = crossing(B, k.whole, k.lo, k.front1, k.back0, k.hi), from = [0, 0, 0], next = [0, 1, 2].map(j => { let best = Infinity; for (let i = 0; i < 3; i++) { const v = now[i] + c[NAMES[i][j]]; if (v < best) { best = v; from[j] = i; } } return best; }); trace.push(from); now = next; }
+    const legs = []; for (let i = seq.length - 1, j = 0; i >= 0; i--) { const from = trace[i][j]; legs[i] = [from, j]; j = from; }
+    seq.forEach((a, i) => {
+      const [from, to] = legs[i], k = info[i], near = k.lo < M, far = k.hi > M, x = B.aisles[a].x, left = [...byAisle.get(a)], up = k.whole ? ends[2] : k.hi, down = k.whole ? ends[0] : k.lo, turns = [];
+      if (from + to === 0) turns.push(far ? up : k.whole ? M : k.front1); else if (from < 2 && to < 2) { if (from && to && near) turns.push(down, M); if (far) turns.push(up); } else if (from && to) { if (near) turns.push(down); else if (from === to) turns.push(k.whole ? M : k.back0); }
+      let y = ends[from]; pts.push({ x, y }); for (const goal of [...turns, ends[to]]) { const lo = Math.min(y, goal), hi = Math.max(y, goal), on = left.filter(p => p.y >= lo && p.y <= hi).sort((p, q) => goal > y ? p.y - q.y : q.y - p.y); for (const p of on) { left.splice(left.indexOf(p), 1); pts.push({ x, y: p.y, pick: p }); } pts.push({ x, y: goal }); y = goal; }
+    });
   }
 
   /* ---------- zones ---------- */

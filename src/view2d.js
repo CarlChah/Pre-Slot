@@ -5,7 +5,7 @@ const VIEW2D = (() => {
   // Where every slot sits on the floor, in feet. Levels lie side by side, the lowest next to the aisle.
   function footprint(B) {
     const n = B.slots.length, R = new Float32Array(n * 4), levels = B.aisles.map((_, a) => { let m = 0; for (let l = 0; l < n; l++) if (B.aisle[l] === a) m = Math.max(m, B.slots[l].level); return m + 1; });
-    B.slots.forEach((s, l) => { const a = B.aisle[l], A = B.aisles[a], d = A.depth / levels[a], h = 8 / s.posCount, x = s.side ? A.x + A.width / 2 + s.level * d : A.x - A.width / 2 - (s.level + 1) * d; R.set([x, (s.bay - 1) * 8 + s.pos * h, d, h], l * 4); });
+    B.slots.forEach((s, l) => { const a = B.aisle[l], A = B.aisles[a], d = A.depth / levels[a], h = 8 / s.posCount, x = s.side ? A.x + A.width / 2 + s.level * d : A.x - A.width / 2 - (s.level + 1) * d; R.set([x, B.starts[s.bay - 1] + s.pos * h, d, h], l * 4); });
     return R;
   }
   const at = (path, t, hint) => {   // the path point at or before t
@@ -15,20 +15,20 @@ const VIEW2D = (() => {
   };
   // Where the totes are on the conveyor at time t. A tote is on the list from one zone to the next, or while it waits in line.
   function totes(sim, t) { const b = sim.belt, out = []; let lo = 0, hi = b.length / 4; while (lo < hi) { const m = lo + hi >> 1; if (b[m * 4] <= t) lo = m + 1; else hi = m; } for (let j = lo - 1; j >= 0 && j > lo - 400; j--) if (b[j * 4 + 2] > t) out.push(b[j * 4 + 1] + (b[j * 4 + 3] - b[j * 4 + 1]) * (t - b[j * 4]) / (b[j * 4 + 2] - b[j * 4])); return out; }
-  // Footsteps: how often people have walked each bay of each aisle, and each stretch of the two cross-aisles, up to time t.
+  // Footsteps: how often people have walked each bay of each aisle, and each stretch of the cross-aisles, up to time t.
   const HEAT = ['#2b1a12', '#5a2c14', '#96431a', '#d4601f', '#f58a4b', '#fdc49a', '#fff0e2'], heat = f => HEAT[Math.min(HEAT.length - 1, Math.floor(Math.sqrt(Math.max(0, f)) * HEAT.length))];
   function floorCells(B) {   // [middle x, middle y, width, length] in feet
-    const A = B.aisles, out = []; A.forEach(a => { for (let b = 0; b < B.bays; b++) out.push([a.x, b * 8 + 4, a.width - 1, 8]); }); for (const y of [-7, B.length + 7]) for (let k = 0; k + 1 < A.length; k++) out.push([(A[k].x + A[k + 1].x) / 2, y, A[k + 1].x - A[k].x, 5]); return out;
+    const A = B.aisles, out = []; A.forEach(a => { for (let b = 0; b < B.bays; b++) out.push([a.x, B.starts[b] + 4, a.width - 1, 8]); }); for (const y of [-7, B.length + 7, ...B.mid ? [B.midY] : []]) for (let k = 0; k + 1 < A.length; k++) out.push([(A[k].x + A[k + 1].x) / 2, y, A[k + 1].x - A[k].x, 5]); return out;
   }
   function footsteps(B, sim, t) {
     if (!sim.steps) {
-      const A = B.aisles, nB = B.nBays, list = [], span = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)), at = new Map(A.map((a, i) => [Math.round(a.x * 100), i]));
+      const A = B.aisles, nB = B.nBays, wide = B.mid ? 14 : 0, rows = B.mid ? 3 : 2, list = [], span = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)), at = new Map(A.map((a, i) => [Math.round(a.x * 100), i]));
       for (const p of sim.paths) for (let i = 4; i < p.length; i += 4) {
         const t1 = p[i], x0 = Math.min(p[i - 3], p[i + 1]), x1 = Math.max(p[i - 3], p[i + 1]), y0 = Math.min(p[i - 2], p[i + 2]), y1 = Math.max(p[i - 2], p[i + 2]);
-        if (y1 - y0 > .01 && x1 - x0 < .01) { const a = at.get(Math.round(x0 * 100)); if (a != null) for (let b = Math.max(0, Math.floor(y0 / 8)); b < B.bays && b * 8 < y1; b++) list.push([t1, a * B.bays + b, span(y0, y1, b * 8, b * 8 + 8) / 8]); }
-        else if (x1 - x0 > .01) for (let k = 0; k + 1 < A.length; k++) { const s = span(x0, x1, A[k].x, A[k + 1].x); if (s > 0) list.push([t1, nB + (y0 > 0 ? A.length - 1 : 0) + k, s / (A[k + 1].x - A[k].x)]); }
+        if (y1 - y0 > .01 && x1 - x0 < .01) { const a = at.get(Math.round(x0 * 100)); if (a != null) for (let b = Math.max(0, Math.floor((y0 - wide) / 8)); b < B.bays && B.starts[b] < y1; b++) { const s = span(y0, y1, B.starts[b], B.starts[b] + 8); if (s > 0) list.push([t1, a * B.bays + b, s / 8]); } }
+        else if (x1 - x0 > .01) for (let k = 0; k + 1 < A.length; k++) { const s = span(x0, x1, A[k].x, A[k + 1].x); if (s > 0) list.push([t1, nB + (y0 < 0 ? 0 : B.mid && Math.abs(y0 - B.midY) < 1 ? 2 : 1) * (A.length - 1) + k, s / (A[k + 1].x - A[k].x)]); }
       }
-      list.sort((a, b) => a[0] - b[0]); const all = new Float32Array(nB + 2 * (A.length - 1)); for (const [, c, v] of list) all[c] += v; sim.steps = { list, all, now: new Float32Array(all.length), i: 0, t: 0, top: all.reduce((a, v, c) => c < nB ? Math.max(a, v) : a, 1) };   // the cross-aisles are always busiest, so they do not set the scale
+      list.sort((a, b) => a[0] - b[0]); const all = new Float32Array(nB + rows * (A.length - 1)); for (const [, c, v] of list) all[c] += v; sim.steps = { list, all, now: new Float32Array(all.length), i: 0, t: 0, top: all.reduce((a, v, c) => c < nB ? Math.max(a, v) : a, 1) };   // the cross-aisles are always busiest, so they do not set the scale
     }
     const s = sim.steps; if (t < s.t) { s.now.fill(0); s.i = 0; } while (s.i < s.list.length && s.list[s.i][0] <= t) { const [, c, v] = s.list[s.i++]; s.now[c] += v; } s.t = t; return s;
   }
