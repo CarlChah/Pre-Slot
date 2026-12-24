@@ -66,6 +66,7 @@ If the distributor were moving into a new building, the page would find one of 2
 - **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run empty, trucks refill them, and you can ride along behind a picker.
 - **Play the story.** One button turns the plan on the page, also one from your own data, into a one-minute film for a meeting.
 - **Show me around.** A walk through the page in eleven stops, trying each control yourself.
+- **Use your own money and units.** Dollars, pounds, euros and 13 other currencies, feet and pounds or meters and kilograms: on the page, in the brief and in the Excel file. A file in centimeters switches by itself.
 - **Compare and keep.** Put plans side by side, let the page try all five goals, and save everything in one file.
 
 The crew, routing, carts or zones, orders picked together, weight and hazmat rules, look-alikes, product families, time standards and wages can all be set. Nothing leaves your browser.
@@ -126,6 +127,7 @@ A second set comes straight from a warehouse: the [picking data of a footwear ma
 - The 3D view opens first on computers with a graphics card. On others the page starts in 2D, and 3D is one click away. Where the page measures that 3D runs slowly, it lowers the sharpness while things move, and a paused picture is always sharp. Where it runs well, nothing is left out.
 - The three companies are made up. Their time standards and costs are planning assumptions you can change, not quotes.
 - Labor starts at $27 an hour, about the U.S. average for this work: [$18.27 pay for stockers and order fillers](https://www.bls.gov/oes/2023/May/oes537065.htm) (May 2023) plus benefits, which are [31.3% of the cost of labor](https://www.bls.gov/news.release/archives/ecec_12162026.pdf) in transportation and material moving. Put in your own.
+- In another currency the U.S. planning numbers are converted at the [average rate of November 2026](https://www.federalreserve.gov/releases/g5/current/) from the Federal Reserve. What you type in yourself is kept as typed.
 - Saved hours only become money as less overtime, fewer temps or more orders with the same crew. The brief says so too.
 - Rack prices per bay and refill times are planning assumptions too. You can change them under Rules and costs.
 - Rent, used only to compare new buildings, starts at $11 a square foot a year. That is about the average asked for U.S. industrial space in the third quarter of 2026, [$11.16 net](https://www.cbre.com/insights/figures/q3-2026-us-industrial-and-logistics-market-report). It counts the pick area, not docks or offices.
@@ -161,6 +163,7 @@ The tests check, among other things, that every listed move saves what it says, 
 | `src/data.js` | Turning files into items, orders and slots, with every problem listed |
 | `src/shop.js`, `tools/shop.js` | The real orders in the page, and the script that made them from the public file |
 | `src/work.js` | Saving your work to a file and checking it on the way back |
+| `src/units.js` | Money and measures as the reader wants them |
 | `src/view2d.js`, `src/view3d.js` | The two live views |
 | `src/film.js`, `src/story.js` | Which box flies where and when, and the story made from it |
 | `src/case.js`, `src/pdf.js` | The money day by day and who makes which move, and a small PDF writer |

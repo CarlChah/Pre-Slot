@@ -3,7 +3,7 @@
 let story = null;
 const FLY = 1.15, ease = f => f < .5 ? 2 * f * f : 1 - (2 - 2 * f) ** 2 / 2, mix = (a, b, f) => a + (b - a) * f;
 const camera = p => { if (views[1] && S.dim === '3d') views[1].pose(p); }, glide = (from, to, f) => camera(Object.fromEntries(Object.keys(from).map(k => [k, mix(from[k], to[k], f)])));
-const yearly = sec => sec / HOURS * S.rules.wage * S.rules.daysYear, round100 = v => money(Math.round(v / 100) * 100);
+const yearly = sec => sec / HOURS * S.rules.wage * S.rules.daysYear;
 function savedAfter(n) { const c = S.plan.curve, i = c.findIndex(p => p.n >= n); if (i < 0) return c.length ? c[c.length - 1].saved : 0; const b = c[i], a = c[Math.max(0, i - 1)]; return a.saved + (b.saved - a.saved) * (b.n > a.n ? (n - a.n) / (b.n - a.n) : 1); }
 // The best stretch of the day to ride along: a picker sets off into an aisle, walks a lot, picks a few times and does not stand
 // in line, with nobody else in the way of the camera. Early in the day, when the slots are still full, and between tall racks
@@ -25,7 +25,7 @@ function scenes() {
   add({ len: 9, go() { setShow('today'); setColor('speed'); S.t = 1800; S.speed = 20; S.playing = true; }, tick: f => glide({ az: -.95, el: .5, zoom: 1, lift: .16 }, { az: -.2, el: .42, zoom: .72, lift: .12 }, ease(f)),
     title: v.day >= 1 ? p.free ? `${fmt(N)} items need a place` : `This floor loses ${money(v.day)} every working day` : `${fmt(N)} items, ${fmt(S.slots[0].length)} slots`, text: `${v.day >= 1 && !p.free ? `${fmt(N)} items, and ${plural(p.steps.length, 'move')} to a better place would pay for ${p.steps.length === 1 ? 'itself' : 'themselves'}. ` : ''}The brighter a box, the more often it is picked. The busiest ${plural(top.length, 'item')} bring ${pct(share)} of the picks. ${p.free ? 'A simple ABC plan puts them' : 'Today they sit'} in ${spots === aisles && aisles > 1 ? `all ${aisles}` : `${spots} of ${aisles}`} aisles.` });
   add({ len: 10, go() { setShow('today'); const r = goodRide(S.look.simToday, S.Bs[0], 66); S.t = r.t; S.speed = 6; S.playing = true; if (views[1] && S.dim === '3d') views[1].view('ride', r.who); },
-    title: `Walking is ${pct(a.sec.walk / a.pickSec)} of the picking time`, text: `${fmt(a.walkFeet / a.lines)} feet for every line. Together the crew walks ${miles(a.walkFeet)} a day. That is ${round100(yearly(a.sec.walk))} of labor a year.` });
+    title: `Walking is ${pct(a.sec.walk / a.pickSec)} of the picking time`, text: `${U.far(a.walkFeet / a.lines).replace(' ft', ' feet').replace(/ m$/, ' meters')} for every line. Together the crew walks ${miles(a.walkFeet)} a day. That is ${near100(yearly(a.sec.walk))} of labor a year.` });
   const n = S.n, moving = p.free ? N : n + (p.changed ? p.out.length : 0);
   if (moving && views[1] && S.dim === '3d') {
     // The first night on its own, then the rest. An empty building and new racks are one scene.
@@ -33,7 +33,7 @@ function scenes() {
     const fly = (skip, upTo, count, title, text) => {
       const len = Math.min(17, 7 + count / 20), script = FILM.script({ plan: p, at: S.look.at, n: upTo, items: N, seconds: len, fly: FLY, skip }), outs = p.changed ? script.steps - n : 0; if (!script.steps) return;
       add({ len: Math.max(len, script.end) + 1.6, go() { setShow('plan'); setColor('speed'); S.t = 0; S.playing = false; story.play = FILM.player(script); story.stamp = 0; story.play.go(-1); }, title, text,
-        tick(f, t) { const m = story.play; if (m.go(t)) story.stamp++; const w = skip ? .5 + f / 2 : upTo < n ? f / 2 : f; glide({ az: .55, el: .95, zoom: .94, lift: .14 }, { az: -.42, el: .62, zoom: .8, lift: .16 }, ease(w)); const k = skip + Math.max(0, m.landed - outs), saved = yearly(savedAfter(k) * scale); return p.free ? [`${fmt(m.landed)} of ${fmt(script.steps)}`, 'items in their slots'] : scale ? [round100(Math.abs(saved)), `${saved < 0 ? 'more labor' : 'saved'} a year ${k ? `after ${plural(k, 'move')}` : 'before the first move'}`, saved < 0] : [fmt(m.landed), 'moves made']; } });
+        tick(f, t) { const m = story.play; if (m.go(t)) story.stamp++; const w = skip ? .5 + f / 2 : upTo < n ? f / 2 : f; glide({ az: .55, el: .95, zoom: .94, lift: .14 }, { az: -.42, el: .62, zoom: .8, lift: .16 }, ease(w)); const k = skip + Math.max(0, m.landed - outs), saved = yearly(savedAfter(k) * scale); return p.free ? [`${fmt(m.landed)} of ${fmt(script.steps)}`, 'items in their slots'] : scale ? [near100(Math.abs(saved)), `${saved < 0 ? 'more labor' : 'saved'} a year ${k ? `after ${plural(k, 'move')}` : 'before the first move'}`, saved < 0] : [fmt(m.landed), 'moves made']; } });
     };
     if (first && first < n) {
       const one = schedule(p.steps).list[0]; fly(0, first, first, `Tonight: ${plural(first, 'move')}`, `${plural(S.crewN, 'person', 'people')}, about ${hoursOf(one.min / 60 / S.crewN)}. That alone wins back ${portion(savedAfter(first) / Math.max(1e-9, full))} of the loss.`);
@@ -45,7 +45,7 @@ function scenes() {
     title: 'Same crew, same orders', text: early > 2 ? `One day on both plans. With the new plan the last order is picked at ${clock(e1)}, ${early < 90 ? plural(early, 'minute') : `${fmt(early / 60, 1)} hours`} earlier.` : `One day on both plans, minute by minute.` });
   const less = 1 - b.total / a.total, tested = p.unseen ? `Measured on ${plural(p.check.length, 'day')} of orders that were not used to make the plan.` : '';
   add({ len: Infinity, last: true, go() { setShow('plan'); S.t = 5400; S.speed = 20; S.playing = true; }, tick: (f, t) => camera({ az: -.42 + t * .03, el: .5, zoom: .82, lift: .26 }),
-    title: v.year > 0 ? `${round100(v.year)} a year` : 'No plan beats this one yet', text: v.year > 0 ? `${fmt(less * 100, 1)}% less labor than ${old}.${v.cost ? ` The ${v.racks ? 'racks and moves cost' : 'moves cost'} ${money(v.cost)} once and pay back in ${longTime(v.days)}. Every working day without them costs ${money(v.day)}.` : ''} ${tested}` : `The slots already suit these orders. Try another goal, other racks or a busier season. ${tested}` });
+    title: v.year > 0 ? `${near100(v.year)} a year` : 'No plan beats this one yet', text: v.year > 0 ? `${fmt(less * 100, 1)}% less labor than ${old}.${v.cost ? ` The ${v.racks ? 'racks and moves cost' : 'moves cost'} ${money(v.cost)} once and pay back in ${longTime(v.days)}. Every working day without them costs ${money(v.day)}.` : ''} ${tested}` : `The slots already suit these orders. Try another goal, other racks or a busier season. ${tested}` });
   return out;
 }
 function startStory() {
