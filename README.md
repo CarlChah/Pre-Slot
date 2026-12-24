@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/CarlChah/Pre-Slot/actions/workflows/test.yml/badge.svg)](https://github.com/CarlChah/Pre-Slot/actions/workflows/test.yml)
 
-**[Open the live tool](https://carlchah.github.io/Pre-Slot/)**
+**[Open the live tool](https://carlchah.github.io/Pre-Slot/)**, or save [the page](https://github.com/CarlChah/Pre-Slot/raw/main/index.html) and open it in your browser. It is one file and works without a connection.
 
 **Built for a warehouse whose pickers spend their shift walking, because the products no longer sit where today's orders need them.** Pre-Slot shows the manager which products to move first, tonight, what every move is worth, and when the work has paid for itself. For a building that has not opened yet, it says which size and which racks cost least, and where everything goes.
 
