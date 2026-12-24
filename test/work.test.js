@@ -4,7 +4,7 @@ const { weights, ...rules } = E.RULES, setup = { start: 'today', goal: 'walk', b
 const added = [{ item: { id: 'NEW-1', name: 'New', zone: '', h: 6, perPallet: 0 }, like: 2, pct: 80 }], plan = { name: 'A', note: 'x', goal: 'Lowest labor', set: setup, m: { year: -5, cost: 900, back: Infinity, labor: 40, rate: 88.5, walk: 31, refills: 12, golden: .5, wait: .2, spend: 9e5, area: 4e4, families: 2, lines: 3100 } };
 
 test('saved work comes back as it was', () => {
-  const base = SAMPLE.build(), w = K.open(K.pack({ base, sample: true, added, setup, saved: [plan], crew: { n: 3, h: 2.5 } }));
+  const base = SAMPLE.build(), w = K.open(K.pack({ base, sample: true, added, setup, saved: [plan], crew: { n: 3, h: 2.5 }, done: [{ n: 27, hours: 7.8, day: 21.1 }] })); assert.deepEqual(w.done, [{ n: 27, hours: 7.8, day: 21.1 }]);
   assert.deepEqual(w.base.orders, base.orders); assert.equal(w.base.items.length, base.items.length); for (const k of ['id', 'name', 'family', 'l', 'w', 'h', 'wt', 'slot', 'zone', 'fragile', 'alike']) assert.deepEqual(w.base.items.map(i => i[k]), base.items.map(i => i[k]), k);
   assert.deepEqual(w.setup, setup); assert.deepEqual(w.added, added); assert.deepEqual(w.plans[0].m, plan.m); assert.deepEqual(w.crew, { n: 3, h: 2.5 }); assert.equal(w.sample, true);
   const slots = E.slotsFromSettings(E.BUILDING), own = K.open(K.pack({ base: { ...base, slots }, sample: false, added: [], setup, saved: [], crew: {} })); assert.deepEqual(own.base.slots, slots);
@@ -18,8 +18,8 @@ test('an edited or damaged file is refused, or put right where it can be', () =>
 });
 test('nothing in an edited file can pose as a day, a goal, a rack or a number', () => {
   const base = SAMPLE.build(), good = K.pack({ base: { ...base, orders: base.orders.slice(0, 200), slots: E.slotsFromSettings(E.BUILDING) }, sample: false, added, setup, saved: [plan], crew: {} }), as = f => { const o = JSON.parse(good); f(o); return K.open(JSON.stringify(o)); }, bad = '<img src=x onerror=alert(1)>';
-  const w = as(o => { o.saved = bad; o.data.orders[0].day = bad; o.data.orders[1].day = '2026-99-99'; o.setup.goal = 'constructor'; o.setup.racks = { 3: 'toString', 4: { toString: bad }, 5: 'lane' }; o.setup.rules.pickers = bad; o.setup.rules.refillMin.pallet = bad; o.setup.building.bays = [bad]; o.setup.n = bad; o.crew = { n: bad, h: bad }; o.plans[0].m.labor = bad; o.plans.push({ ...o.plans[0], m: { ...plan.m, back: 'never', [bad]: 1 } }); });
-  assert.equal(w.day, ''); assert.deepEqual(w.base.orders.slice(0, 2).map(o => o.day), ['All orders', 'All orders']); assert.equal(w.setup.goal, 'balanced'); assert.deepEqual(w.setup.racks, { 5: 'lane' }); assert.equal(w.setup.n, null); assert.deepEqual(w.crew, { n: 2, h: 4 });
+  const w = as(o => { o.saved = bad; o.data.orders[0].day = bad; o.data.orders[1].day = '2026-99-99'; o.setup.goal = 'constructor'; o.setup.racks = { 3: 'toString', 4: { toString: bad }, 5: 'lane' }; o.setup.rules.pickers = bad; o.setup.rules.refillMin.pallet = bad; o.setup.building.bays = [bad]; o.setup.n = bad; o.crew = { n: bad, h: bad }; o.done = [{ n: bad, day: bad }, { n: 3, hours: bad, day: bad }, bad]; o.plans[0].m.labor = bad; o.plans.push({ ...o.plans[0], m: { ...plan.m, back: 'never', [bad]: 1 } }); });
+  assert.equal(w.day, ''); assert.deepEqual(w.base.orders.slice(0, 2).map(o => o.day), ['All orders', 'All orders']); assert.equal(w.setup.goal, 'balanced'); assert.deepEqual(w.setup.racks, { 5: 'lane' }); assert.equal(w.setup.n, null); assert.deepEqual(w.crew, { n: 2, h: 4 }); assert.deepEqual(w.done, [{ n: 3, hours: 0, day: 0 }]);
   assert.equal(w.plans.length, 1); assert.deepEqual(w.plans[0].m, plan.m); assert.ok(!JSON.stringify([w.setup, w.plans, w.crew, w.day]).includes('onerror'));
   for (const type of ['constructor', '__proto__', bad, { toString: bad }, null]) assert.throws(() => as(o => { o.data.slots[0].type = type; }), /unknown kind of rack/);
 });

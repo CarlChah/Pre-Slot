@@ -29,15 +29,15 @@ const WORK = (() => {
     const slots = Array.isArray(v.slots) && v.slots.length ? v.slots.map(s => { const T = s && one(E.KINDS, s.type) && E.TYPES[s.type]; if (!T) throw new Error('A slot in this file has an unknown kind of rack.'); const whole = (k, lo) => Math.max(lo, Math.floor(num(s[k], lo, [0, 5000]))); return { id: str(s.id), type: s.type, aisle: str(s.aisle) || '1', bay: whole('bay', 1), side: s.side ? 1 : 0, level: whole('level', 0), pos: whole('pos', 0), posCount: whole('posCount', 1), w: num(s.w, 20) || 20, d: num(s.d, T.slotD) || T.slotD, h: num(s.h, T.slotH) || T.slotH, base: num(s.base, T.base), z: num(s.z, T.base + T.pickIn), maxW: num(s.maxW, T.maxW) || T.maxW, zone: str(s.zone) }; }) : null;
     return { name: str(v.name) || 'Saved work', items, orders, slots };
   }
-  function pack({ base, sample, added, setup, saved, crew }) {
-    const { name, items, orders, slots } = base; return JSON.stringify({ app: 'pre-slot', version: 1, saved: new Date().toISOString().slice(0, 10), sample, data: { name, items, orders, slots }, added, setup, plans: saved, crew }, (k, v) => v === Infinity ? 'never' : v);
+  function pack({ base, sample, added, setup, saved, crew, done = [] }) {
+    const { name, items, orders, slots } = base; return JSON.stringify({ app: 'pre-slot', version: 1, saved: new Date().toISOString().slice(0, 10), sample, data: { name, items, orders, slots }, added, setup, plans: saved, crew, done }, (k, v) => v === Infinity ? 'never' : v);
   }
   const is = text => /^\s*\{\s*"app"\s*:\s*"pre-slot"/.test(text.slice(0, 200));
   function open(text) {
     let f; try { f = JSON.parse(text); } catch (e) { throw new Error('This saved work is cut off or damaged.'); } if (!f || f.app !== 'pre-slot') throw new Error('This is not work saved from this page.'); if (typeof f.version === 'number' && f.version > 1) throw new Error('This work was saved with a newer version of the page. Load the page again and retry.');
     const base = dataOf(f.data), n = base.items.length, list = v => Array.isArray(v) ? v : [], added = list(f.added).filter(a => a && a.item && Number.isInteger(a.like) && a.like >= 0 && a.like < n && num(a.pct, 0) > 0).slice(0, 200).map(a => { const item = { id: str(a.item.id) || 'NEW', name: str(a.item.name) || 'New item', zone: str(a.item.zone) }; for (const k of ['l', 'w', 'h', 'wt']) if (num(a.item[k], 0)) item[k] = num(a.item[k], 1, [.01, 1000]); if (a.item.perPallet === 0) item.perPallet = 0; return { item, like: a.like, pct: num(a.pct, 100, [1, 1000]) }; });
     const plans = list(f.plans).filter(c => c && c.set && c.m && MEASURES.every(k => c.m[k] === 'never' || typeof c.m[k] === 'number')).slice(0, 12).map(c => ({ name: str(c.name), note: str(c.note, 400), goal: str(c.goal), tried: !!c.tried, set: setup(c.set, n + added.length), m: Object.fromEntries(MEASURES.map(k => [k, c.m[k] === 'never' ? Infinity : num(c.m[k], 0, [-1e12, 1e12])])) }));
-    const crew = f.crew || {}; return { base, sample: !!f.sample, added, setup: setup(f.setup, n + added.length), plans, crew: { n: num(crew.n, 2, [1, 50]), h: num(crew.h, 4, [.5, 12]) }, day: dated(f.saved) ? f.saved : '' };
+    const crew = f.crew || {}; return { base, sample: !!f.sample, added, setup: setup(f.setup, n + added.length), plans, crew: { n: num(crew.n, 2, [1, 50]), h: num(crew.h, 4, [.5, 12]) }, done: list(f.done).filter(d => d && num(d.n, 0) > 0).slice(0, 400).map(d => ({ n: Math.round(num(d.n, 1)), hours: num(d.hours, 0), day: num(d.day, 0, [-1e9, 1e9]) })), day: dated(f.saved) ? f.saved : '' };
   }
   return { pack, open, is };
 })();
