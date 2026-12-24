@@ -61,6 +61,13 @@ const SAMPLE = (() => {
   }
   const keyOf = (kind, size) => kind + (size ? JSON.stringify([size.items, size.orders, size.lines, size.pickers]) : '');
 
+  // The building such a company would have today, from years of rules of thumb: pallet rack for what sells half a pallet a week or
+  // fits nowhere else, carton flow for what is picked every day, shelving for the rest, with a tenth of the slots left empty.
+  function grown(items, orders, b) {
+    const days = Math.max(1, new Set(orders.map(o => o.day)).size), units = new Float64Array(items.length), picks = new Float64Array(items.length), n = { pallet: 0, flow: 0, shelf: 0 }, room = t => ({ type: t, w: Math.floor(96 / b.perLevel[t]) - 2, d: E.TYPES[t].slotD, h: E.TYPES[t].slotH, maxW: E.TYPES[t].maxW }), R = { pallet: room('pallet'), flow: room('flow'), shelf: room('shelf') }; for (const o of orders) for (const [i, q] of o.lines) { units[i] += q; picks[i]++; }
+    items.forEach((it, i) => { const cap = t => E.capacity(it, R[t]) > 0; n[units[i] / days * 5 >= E.capacity(it, R.pallet) / 2 && picks[i] ? 'pallet' : picks[i] / days >= 1 && cap('flow') ? 'flow' : cap('shelf') ? 'shelf' : cap('flow') ? 'flow' : 'pallet']++; });
+    const racks = bays => Object.keys(n).flatMap(t => Array(Math.ceil(n[t] * 1.1 / (bays * 2 * b.levels[t] * b.perLevel[t]))).fill(t)); let bays = 10; while (bays < 36 && racks(bays).length > bays * .8) bays += 2; return { ...b, bays, racks: racks(bays), hazmatBays: items.some(i => i.zone === 'Hazmat') ? b.hazmatBays : 0 };
+  }
   function make(kind = 'distributor', seed = 20, size = null) {
     const C = size ? sized(COMPANIES[kind], size) : COMPANIES[kind], first = kind === 'distributor' && !size;
     const rnd = E.random(seed), pick = a => a[Math.floor(rnd() * a.length)], normal = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.2832 * rnd());
@@ -98,7 +105,7 @@ const SAMPLE = (() => {
     } return out; };
     days(orders, START, DAYS, rnd, draw);
     // Where things are today: slotted by the sales of six months ago, with some items put wherever there was room.
-    const building = first ? E.BUILDING : E.suggest(items, orders, JSON.parse(JSON.stringify(E.BUILDING))), grow = (t, n) => building.racks.splice(building.racks.indexOf(t), 0, ...Array(n).fill(t)); for (const t in C.more || {}) grow(t, C.more[t]);
+    const building = first ? E.BUILDING : grown(items, orders, JSON.parse(JSON.stringify(E.BUILDING))), grow = (t, n) => building.racks.splice(building.racks.indexOf(t), 0, ...Array(n).fill(t)); for (const t in C.more || {}) grow(t, C.more[t]);
     const old = pullThen.map(v => v * (rnd() < .2 ? .02 + rnd() * .3 : 1)), all = old.reduce((a, b) => a + b, 0); let slots, at;
     for (let k = 0; k < 6; k++) {   // for a size somebody made up, pallet aisles are added until everything has a place
       slots = E.slotsFromSettings(building); const P = E.problem(E.building(slots, building.depot), items, orders, E.RULES); at = E.fill(P, 'today', Float64Array.from(old, v => v * P.totalLines / all)); const left = items.filter((_, s) => at[s] < 0).length; if (!size || !left) break; grow('pallet', Math.ceil(left * 1.5 / (building.bays * 2 * building.levels.pallet * building.perLevel.pallet)));

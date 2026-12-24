@@ -146,6 +146,12 @@ test('the place for one item: every other slot named is legal and its cost is wh
 test('a building sized for the items has room for all of them, and is not twice too big', () => {
   const d = SAMPLE.build(); for (const n of [30, 300, 1200]) { const items = d.items.slice(0, n), orders = d.orders.map(o => ({ ...o, lines: o.lines.filter(l => l[0] < n) })).filter(o => o.lines.length), b = E.suggest(items, orders, E.BUILDING), slots = E.slotsFromSettings(b); assert.ok(slots.length >= n * 1.1); assert.ok(slots.length < Math.max(400, n * 2)); const p = W.plan({ data: { items, orders, slots: null }, building: b, rules: E.RULES, start: 'empty', ms: 200 }); assert.equal(p.unplaced.length, 0); }
 });
+test('the building suggested for real orders costs far less than rules of thumb, and heavy, long or hazmat items still get a slot', () => {
+  const d = require('../src/shop.js').build(), place = E.place(E.RULES), price = b => { const q = W.rough({ data: d, list: [{ cross: 0, ...b }], rules: E.RULES, growth: {}, volume: 100 }).list[0]; assert.equal(q.lost, 0); return q.frame + 5 * q.area * E.RULES.rent + 5 * q.cost * E.RULES.daysYear + q.apart * (place.rack + 5 * place.area * E.RULES.rent); };
+  const thumb = { ...E.BUILDING, bays: 18, racks: ['pallet', ...Array(5).fill('flow'), ...Array(7).fill('shelf')] }, best = E.suggest(d.items, d.orders, E.BUILDING, E.RULES); assert.ok(price(best) < price(thumb) * .7);
+  const s = SAMPLE.build(), odd = [{ wt: 45, l: 14, w: 10, h: 12 }, { wt: 20, l: 40, w: 20, h: 16 }, { zone: 'Hazmat', l: 12, w: 9, h: 8, wt: 20 }];
+  for (const o of odd) { const items = s.items.slice(0, 500).map((it, i) => i % 3 ? it : { ...it, ...o }), orders = s.orders.map(x => ({ ...x, lines: x.lines.filter(l => l[0] < 500) })).filter(x => x.lines.length), b = E.suggest(items, orders, E.BUILDING, E.RULES), P = E.problem(E.building(E.slotsFromSettings(b)), items, [], E.RULES), at = E.fill(P, 'abc'); for (let i = 0; i < items.length; i++) assert.ok(at[i] >= 0, `item ${i} of ${JSON.stringify(o)}`); }
+});
 test('a truck that refills from the pick aisle closes the bay, and racks filled from behind keep it out', () => {
   const day = racks => { const items = SAMPLE.build(), b = { ...E.BUILDING, racks }, p = W.plan({ data: { ...items, slots: null }, building: b, rules: rules(), start: 'empty', ms: 800 }), l = W.look({ n: 0, manual: [] }); return [l.plan, l.simPlan]; };
   const [front, sim] = day(Array(11).fill('pallet')), [back, sim2] = day(Array(11).fill('flow'));
