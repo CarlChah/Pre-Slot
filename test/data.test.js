@@ -142,7 +142,7 @@ test('items that share a slot each get a part of it, and two digits can be the l
   for (const s of slots) assert.ok(s.w > 0 && s.pos >= 0 && s.pos < s.posCount, s.id);
   const pile = D.check(csv({ Orders: orders(90) + '\n' + Array.from({ length: 40 }, (_, i) => `9${i},2026-01-12,P${i},1,DOCK-1`).join('\n') }), 'x'); assert.equal(pile.summary.located, 90); assert.ok(pile.issues.some(x => /DOCK-1 holds 40 items/.test(x.text))); assert.ok(!pile.data.slots.some(s => /DOCK/.test(s.id)));
   const few = D.check(csv({ Orders: orders(95) }), 'x'); assert.equal(few.summary.located, 95); const s = few.data.slots.find(x => x.id === 'A-01-23'); assert.deepEqual([s.level, s.pos], [1, 2]); const half = few.data.slots.filter(x => x.home === 'A-01-22'); assert.deepEqual(half.map(x => [x.id, x.level, x.pos]), [['A-01-22 (1)', 1, 2], ['A-01-22 (2)', 1, 3]]);
-  const moved = D.check(csv({ Orders: 'Order ID,Date,SKU,Quantity,Location\n' + at.slice(0, 60).map((l, i) => `${i},2026-01-05,S${i},1,${l}`).join('\n') + '\n901,2026-03-20,S0,1,D-10-23\n902,2026-03-21,S0,1,D-10-23\n' }), 'x'); assert.equal(moved.data.items[0].slot, 'D-10-23');
+  const moved = D.check(csv({ Orders: 'Order ID,Date,SKU,Quantity,Location\n' + at.slice(0, 60).map((l, i) => `${i},2026-01-05,S${i},1,${l}`).join('\n') + '\n901,2026-03-20,S0,1,D-10-23\n902,2026-03-21,S0,1,D-10-23\n903,2026-03-21,S0,1,D-10-22\n' }), 'x'); assert.equal(moved.data.items[0].slot, 'D-10-23'); assert.ok(moved.issues.some(x => /1 item was picked from more than one slot/.test(x.text)));
 });
 
 test('top levels where nobody picks are reserve, unless the file says what they are', () => {
