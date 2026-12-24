@@ -37,8 +37,8 @@ function scenes() {
     };
     if (first && first < n) {
       const one = schedule(p.steps).list[0]; fly(0, first, first, `Tonight: ${plural(first, 'move')}`, `${plural(S.crewN, 'person', 'people')}, about ${hoursOf(one.min / 60 / S.crewN)}. That alone wins back ${portion(savedAfter(first) / Math.max(1e-9, full))} of the loss.`);
-      fly(first, n, n - first, `Then ${plural(n - first, 'more', 'more')}, over ${plural(nights - 1, 'night')}`, `The first moves save the most. All of them take ${fmt(v.work)} hours of work, once.`);
-    } else fly(0, n, moving, p.free ? 'Every item gets its place' : p.changed ? 'New racks, then the moves' : first ? `Tonight: ${plural(n, 'move')}` : `${plural(n, 'move')}, the best first`, p.free ? 'The busiest come first. Each one goes where walking, reaching and refilling take the least time.' : `The first moves save the most. All of them take ${fmt(v.work)} hours of work, once.`);
+      fly(first, n, n - first, `Then ${plural(n - first, 'more', 'more')}, over ${plural(nights - 1, 'night')}`, `The first moves save the most. All of them take ${hoursOf(v.work)} of work, once.`);
+    } else fly(0, n, moving, p.free ? 'Every item gets its place' : p.changed ? 'New racks, then the moves' : first ? `Tonight: ${plural(n, 'move')}` : `${plural(n, 'move')}, the best first`, p.free ? 'The busiest come first. Each one goes where walking, reaching and refilling take the least time.' : `The first moves save the most. All of them take ${hoursOf(v.work)} of work, once.`);
   }
   const e0 = S.look.simToday.end, e1 = S.look.simPlan.end, early = Math.round((e0 - e1) / 60);
   add({ len: 15, race: true, go() { setShow(innerWidth < 700 && innerHeight < 560 ? 'plan' : 'both'); setColor('speed'); S.t = 0; S.speed = Math.max(e0, e1) / 13; S.playing = true; }, tick: f => glide({ az: -.42, el: .8, zoom: .86, lift: .2 }, { az: -.28, el: .66, zoom: .76, lift: .2 }, f),
