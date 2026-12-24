@@ -3,6 +3,7 @@
 'use strict';
 const E = PRESLOT, $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n, d = 0) => !isFinite(n) ? '–' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }), money = n => (n < 0 ? '−$' : '$') + fmt(Math.abs(n)), pct = v => Math.round(v * 100) + '%', copy = o => JSON.parse(JSON.stringify(o));
+const miles = feet => { const m = feet / 5280, t = fmt(m, m < 10 ? 1 : 0); return `${t} ${t === '1.0' ? 'mile' : 'miles'}`; };
 const plural = (n, w, many) => `${fmt(n)} ${Math.abs(n) === 1 ? w : many || w + 's'}`;
 const SPEEDS = ['#123a70', '#1b5db0', '#338ced', '#84b9f3', '#dcebfd'], REFILLS = ['#4a2410', '#8a3f17', '#e76624', '#f59a68', '#fcd3bb'], REACH = { good: '#00a888', stretch: '#d28e05', heavy: '#eb6263' }, DIM = '#33373c', ONE = '#6aabf1', TODAY = '#d28e05', PLAN = '#338ced';
 const START_CLOCK = 7 * 3600;

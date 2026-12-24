@@ -105,7 +105,7 @@ test('SAP tables as they come: ship dates, sizes, pick slots and the slot list i
     { name: 'MLGT', rows: [['MATNR', 'LGNUM', 'LGTYP', 'LGPLA'], ...D0.items.map(i => [id(i), '001', '', i.slot])] },
     { name: 'LAGP', rows: [['LGNUM', 'LGTYP', 'LGPLA'], ...S0.map(s => ['001', s.type, s.id])] }];
   for (const list of [sheets, [...sheets].reverse()]) { const r = D.check(list, 'SAP'); assert.ok(r.data, JSON.stringify(r.issues)); const m = r.summary; assert.deepEqual([m.items, m.orders, m.days, m.slots, m.located], [D0.items.length, D0.orders.length, new Set(D0.orders.map(o => o.day)).size, S0.length, D0.items.length]); assert.ok(!r.issues.some(x => /twice|Item ID/.test(x.text))); const type = new Map(S0.map(s => [s.id, s.type])); assert.ok(r.data.slots.every(s => s.type === type.get(s.id))); }
-  const odd = D.check([sheets[0], { name: 'LIKP', rows: [sheets[1].rows[0], ...sheets[1].rows.slice(1).map(r => ['X' + r[0], ...r.slice(1)])] }], 'SAP'); assert.equal(odd.summary.days, 1); assert.ok(odd.issues.some(x => /No order in "LIKP"/.test(x.text)));
+  const odd = D.check([sheets[0], { name: 'LIKP', rows: [sheets[1].rows[0], ...sheets[1].rows.slice(1).map(r => ['X' + r[0], ...r.slice(1)])] }], 'SAP'); assert.equal(odd.summary.undated, 10); assert.ok(odd.issues.some(x => /No order in "LIKP"/.test(x.text)));
   const only = D.check([sheets[1]], 'SAP'); assert.equal(only.data, null); assert.ok(only.issues.some(x => x.bad));
 });
 
@@ -120,4 +120,24 @@ test('an item with a row for the each, the case and the pallet is taken in the u
   const bare = D.check(csv({ items: master([...A, ...B, ...C]), orders: 'Order ID,Item ID,Quantity\n1,A,2\n2,B,1\n' }), 'x'); assert.equal(bare.data.items[0].l, 5); assert.ok(bare.issues.some(x => /do not say which/.test(x.text)));
   const named = D.check(csv({ items: 'Item Number,Description,UOM,Qty per UOM,Length,Width,Height,Weight\nA,Soup,EA,1,5,4,3,2\nA,,CS,12,16,12,10,24\n', orders: 'Order ID,Item ID,Quantity,UOM\n1,A,2,CS\n' }), 'x').data.items[0]; assert.deepEqual([named.name, named.l], ['Soup', 16]);
   const same = D.check(csv({ items: master(['A,CS,12,16,12,10,24', 'A,CS,12,9,9,9,9']), orders: 'Order ID,Item ID,Quantity,UOM\n1,A,2,CS\n' }), 'x'); assert.equal(same.data.items[0].l, 16); assert.ok(same.issues.some(x => /twice/.test(x.text)));
+});
+
+test('shoes and clothes: every size is an item of its own, also when the item list writes it another way', () => {
+  const raw = 'codCustomer;orderNumber;Reference;Size (US);quantity (units);creationDate;waveNumber\nC1;1;8N10;9;2;19/10/2023 07:18;4\nC1;1;8N10;10.0;1;19/10/2023 07:18;4\nC2;2;8N10;9.0;1;20/10/2023 07:18;5\nC2;2;QV0B;XL;1;20/10/2023 07:18;5\nC2;3;QV0B;M;1;20/10/2023 07:18;5\n', r = D.check(csv({ Customer_Order: raw }), 'x');
+  assert.ok(r.data, JSON.stringify(r.issues)); assert.deepEqual(r.data.items.map(i => i.id), ['8N10-9', '8N10-10', 'QV0B-XL', 'QV0B-M']); assert.deepEqual(r.data.orders.map(o => o.day), ['2023-10-19', '2023-10-20', '2023-10-20']); assert.ok(r.issues.some(x => /several sizes/.test(x.text)));
+  const two = D.check(csv({ Customer_Order: raw, Products: 'Reference,Size,Length,Width,Height,Weight\n8N10,9,13,8,5,2.6\n8N10,10,14,8,5,2.8\nQV0B,M,10,8,2,.5\nQV0B,XL,11,9,2,.6\n' }), 'x'); assert.equal(two.data.items.find(i => i.id === '8N10-10').l, 14); assert.equal(two.summary.lines, 5);
+  const plain = D.check(csv({ Orders: 'Order ID,Date,SKU,Size,Quantity\n1,2026-01-05,A,M,1\n2,2026-01-06,B,L,1\n3,2026-01-06,A,M,1\n' }), 'x'); assert.deepEqual(plain.data.items.map(i => i.id), ['A', 'B']);   // the SKU already says it all
+  const dims = D.check(csv({ Items: 'SKU,Name,Size\nA,Soup,12 x 8 x 6\nB,Chips,16x12x10\n', Orders: 'Order ID,Date,SKU,Quantity\n1,2026-01-05,A,1\n2,2026-01-06,B,1\n' }), 'x'); assert.deepEqual([dims.data.items[0].l, dims.data.items[1].h], [12, 10]);
+});
+test('orders without dates are spread over the days somebody says, and the page says so', () => {
+  const rows = Array.from({ length: 300 }, (_, i) => `${i + 1},${'ABCDE'[i % 5]},1`).join('\n'), sheets = csv({ Orders: 'Order ID,SKU,Quantity\n' + rows }), days = opt => new Set(D.check(sheets, 'x', opt).data.orders.map(o => o.day)).size;
+  const r = D.check(sheets, 'x', {}); assert.equal(r.summary.undated, 10); assert.equal(days({}), 10); assert.ok(r.issues.some(x => /only a guess/.test(x.text))); assert.equal(days({ days: 60 }), 60); assert.equal(days({ days: 1 }), 1);
+  const list = [...new Set(D.check(sheets, 'x', { days: 120 }).data.orders.map(o => o.day))]; assert.deepEqual([...list].sort(), list);
+});
+test('a slot that many items share gives no picture of today, and two digits can be the level and the place', () => {
+  const at = []; for (const a of 'ABCD') for (let b = 1; b <= 10; b++) for (const p of ['11', '12', '13', '21', '22', '23']) at.push(`${a}-${String(b).padStart(2, '0')}-${p}`);
+  const orders = n => 'Order ID,Date,SKU,Quantity,Location\n' + Array.from({ length: 800 }, (_, i) => `${i},2026-01-${String(5 + i % 8).padStart(2, '0')},S${i % n},1,${at[(i % n) % 90]}`).join('\n');
+  const many = D.check(csv({ Orders: orders(300) }), 'x'); assert.ok(many.data); assert.equal(many.summary.located, 0); assert.equal(many.data.slots, null); assert.ok(many.issues.some(x => /share a slot with others/.test(x.text)));
+  const few = D.check(csv({ Orders: orders(95) }), 'x'); assert.equal(few.summary.located, 90); const s = few.data.slots.find(x => x.id === 'A-01-22'); assert.deepEqual([s.level, s.pos], [1, 1]);
+  const moved = D.check(csv({ Orders: 'Order ID,Date,SKU,Quantity,Location\n' + at.slice(0, 60).map((l, i) => `${i},2026-01-05,S${i},1,${l}`).join('\n') + '\n901,2026-03-20,S0,1,D-10-23\n902,2026-03-21,S0,1,D-10-23\n' }), 'x'); assert.equal(moved.data.items[0].slot, 'D-10-23');
 });
