@@ -141,3 +141,10 @@ test('a slot that many items share gives no picture of today, and two digits can
   const few = D.check(csv({ Orders: orders(95) }), 'x'); assert.equal(few.summary.located, 90); const s = few.data.slots.find(x => x.id === 'A-01-22'); assert.deepEqual([s.level, s.pos], [1, 1]);
   const moved = D.check(csv({ Orders: 'Order ID,Date,SKU,Quantity,Location\n' + at.slice(0, 60).map((l, i) => `${i},2026-01-05,S${i},1,${l}`).join('\n') + '\n901,2026-03-20,S0,1,D-10-23\n902,2026-03-21,S0,1,D-10-23\n' }), 'x'); assert.equal(moved.data.items[0].slot, 'D-10-23');
 });
+
+test('one pick history is enough: today comes from the slots the lines were picked from', () => {
+  const lines = D0.orders.slice(0, 4000).flatMap(o => o.lines.map(([i, q]) => `${o.day},${o.id},${D0.items[i].id},${q},${D0.items[i].slot},P1`)).join('\n'), r = D.check(csv({ pick_history: 'Pick Date,Order,SKU,Qty Picked,From Location,Picker\n' + lines }), 'x');
+  assert.ok(r.summary.located > 900 && r.summary.located === r.summary.items); const home = new Map(D0.items.map(i => [i.id, i.slot])); assert.ok(r.data.items.every(i => i.slot === home.get(i.id))); assert.ok(r.issues.some(x => /comes from the order lines/.test(x.text)));
+  const shop = D.check(csv({ Orders: 'Order ID,Date,SKU,Quantity,Location\n' + Array.from({ length: 200 }, (_, i) => `${i},2026-01-${String(5 + i % 8).padStart(2, '0')},S${i % 50},1,Store ${i % 3}`).join('\n') }), 'x'); assert.equal(shop.summary.located, 0); assert.equal(shop.data.slots, null);
+  const listed = D.check(csv({ Items: 'SKU,Current slot\n' + D0.items.map(i => `${i.id},${i.slot}`).join('\n'), picks: 'Pick Date,Order,SKU,Qty,From Location\n' + D0.orders.slice(0, 500).flatMap(o => o.lines.map(([i, q]) => `${o.day},${o.id},${D0.items[i].id},${q},X-99-99`)).join('\n') }), 'x'); assert.equal(listed.data.items[3].slot, D0.items[3].slot);
+});

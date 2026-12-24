@@ -178,12 +178,13 @@ const DATA = (() => {
     if (issues.length) return end(null);
     const quiet = flat ? (s, r, t, b) => { if (!/twice|No item ID|fee or a service/.test(t)) say(s, r, t, b); } : say, { items, index, fees } = readItems(I, quiet, flat ? [] : O); if (flat) say('Items', 0, 'There is no items sheet, so the items come from the order lines.'); if (kinds && items.length) say('Items', 0, `Item IDs are shared by several ${kinds === 'color' ? 'colors' : kinds === 'size' ? 'sizes' : 'colors and sizes'}, so each ${kinds} is an item of its own, such as ${items[0].id}.`);
     if (!items.length) { say('Items', 0, 'There are no usable rows.', true); return end(null); }
-    let slots = null; if (S.length) { slots = readSlots(S, items, index, opt, say).slots; if (!slots.length && !issues.some(x => x.bad)) say('Slots', 0, 'No usable slots were found.', true); }
     // A pick history names the slot on every line. Where an item was picked from several, the one used most in the last four weeks counts.
-    if (flat && I.some(m => m.col.slot != null)) {
-      const picks = [], uses = items.map(() => new Map()); let last = ''; I.forEach((m, k) => { if (m.col.slot == null) return; const src = O[k]; for (const [, cell] of rowsOf({ ...src, col: { ...src.col, slot: m.col.slot } })) { const i = index.get(text(cell('id'))), at = text(cell('slot')); if (i == null || !at) continue; const d = src.col.date != null && M.dayOf(cell('date'), src.dates) || ''; if (d > last) last = d; picks.push([i, at, d]); } });
-      const from = last ? new Date(Date.parse(last) - 27 * 864e5).toISOString().slice(0, 10) : ''; for (const [i, at, d] of picks) uses[i].set(at, (uses[i].get(at) || 0) + (d >= from ? 1 : 1e-6)); uses.forEach((u, i) => { if (u.size) items[i].slot = [...u].sort((a, b) => b[1] - a[1])[0][0]; });
+    if (O.some(m => m.col.slot != null) && !items.some(i => i.slot)) {
+      const picks = [], uses = items.map(() => new Map()), names = new Set(); let last = ''; for (const m of O) if (m.col.slot != null) for (const [, cell] of rowsOf(m)) { const i = index.get(text(cell('id'))), at = text(cell('slot')); if (i == null || !at) continue; const d = m.col.date != null && M.dayOf(cell('date'), m.dates) || ''; if (d > last) last = d; names.add(at); picks.push([i, at, d]); }
+      const from = last ? new Date(Date.parse(last) - 27 * 864e5).toISOString().slice(0, 10) : ''; for (const [i, at, d] of picks) uses[i].set(at, (uses[i].get(at) || 0) + (d >= from ? 1 : 1e-6));
+      if (names.size > items.length * .1) { uses.forEach((u, i) => { if (u.size) items[i].slot = [...u].sort((a, b) => b[1] - a[1])[0][0]; }); say('Slots', 0, 'Where the items are today comes from the order lines, by the slot each one was picked from most in the last four weeks.'); }   // a handful of names are shops or sites, not slots
     }
+    let slots = null; if (S.length) { slots = readSlots(S, items, index, opt, say).slots; if (!slots.length && !issues.some(x => x.bad)) say('Slots', 0, 'No usable slots were found.', true); }
     // Current slots without a slot list: they are the building on the page, or their codes say where they stand.
     let located = items.filter(i => i.slot).length;
     if (!slots && located) {
