@@ -28,11 +28,17 @@ It works from real orders, runs the day on today's slots and on better ones, sid
 
 One button turns this into a [one-page PDF brief](docs/sample-brief.pdf) for the person who signs off. If new racks do not pay for themselves, the page says so and recommends the moves alone.
 
-The sample distributor is made up: 7 pickers, 1,200 items. There, doing nothing costs about $71 a working day. Moving 27 products tonight takes 2 people under 4 hours and wins back 30% of that. All 373 moves worth making cost about $2,500 once and save about $18,000 a year.
+Three made-up companies are built in, so you can show the one closest to yours. Pick one under Your data.
+
+| Made-up company | Doing nothing costs | Tonight's moves | Every move that pays back |
+|---|---|---|---|
+| Household goods distributor, 7 pickers, 1,200 items | $71 a working day | 27 moves win back 30% | $2,500 once, saves $18,000 a year |
+| Online shop, 14 pickers, 4,000 orders a day | $302 a working day | 66 moves win back 24% | $7,700 once, saves $77,000 a year. The day's last order is picked 49 minutes earlier |
+| Grocer that delivers to corner stores, 22 pickers | $254 a working day | 93 moves win back 57% | $5,200 once, saves $65,000 a year |
 
 ![Did it work: the hours the moves saved on each of the five days since, against what was promised](docs/proof.jpg)
 
-If the same distributor were moving into a new building, the page would find one with 7 aisles instead of 11 that costs about $720,000 less over five years, most of it rent, and leaves 8% of its slots empty for new items.
+If the distributor were moving into a new building, the page would find one with 7 aisles instead of 11 that costs about $720,000 less over five years, most of it rent, and leaves 8% of its slots empty for new items.
 
 ![Which building costs least: racks, rent and labor of three buildings over five years](docs/building.jpg)
 
@@ -88,7 +94,7 @@ The optimizer tries single moves and swaps and always takes the one that saves t
 
 - Matching the page to your crew's real pace adds the missing seconds to every line on both plans, so it does not make the savings bigger.
 - The 3D view opens first on computers with a graphics card. On others the page starts in 2D, and 3D is one click away. Where the page measures that 3D runs slowly, it lowers the sharpness while things move, and a paused picture is always sharp. Where it runs well, nothing is left out.
-- The sample distributor is made up. Its time standards and costs are planning assumptions you can change, not quotes.
+- The three companies are made up. Their time standards and costs are planning assumptions you can change, not quotes.
 - Labor starts at $27 an hour, about the U.S. average for this work: [$18.27 pay for stockers and order fillers](https://www.bls.gov/oes/2023/May/oes537065.htm) (May 2023) plus benefits, which are [31.3% of the cost of labor](https://www.bls.gov/news.release/archives/ecec_12162026.pdf) in transportation and material moving. Put in your own.
 - Saved hours only become money as less overtime, fewer temps or more orders with the same crew. The brief says so too.
 - Rack prices per bay and refill times are planning assumptions too. You can change them under Rules and costs.
@@ -122,8 +128,8 @@ The tests check, among other things, that every listed move saves what it says, 
 | `src/view2d.js`, `src/view3d.js` | The two live views |
 | `src/film.js`, `src/story.js` | Which box flies where and when, and the story made from it |
 | `src/case.js`, `src/pdf.js` | The money day by day and who makes which move, and a small PDF writer |
-| `src/decide.js`, `src/sheets.js` | The decision with its brief, and the sheets for the floor |
+| `src/decide.js`, `src/sheets.js`, `src/proof.js` | The decision with its brief, the sheets for the floor, and whether the moves worked |
 | `src/racks.js` | Drawings of the rack types and of one bay from the front |
 | `src/app.js`, `src/upload.js`, `src/tour.js`, `src/page.html`, `src/style.css` | The page, its upload window and the walk-through |
-| `src/sample.js` | The sample distributor |
+| `src/sample.js` | The three made-up companies |
 | `vendor/three.min.js` | three.js (MIT), used for the 3D view |

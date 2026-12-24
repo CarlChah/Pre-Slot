@@ -24,3 +24,11 @@ test('the made-up weeks go on where the sample ends, and a proof survives saving
   const f = K.open(K.pack({ base, sample: true, added: [], setup: { start: 'today' }, saved: [], crew: { n: 2, h: 4 }, done, proof })); assert.deepStrictEqual(f.done, done); assert.deepStrictEqual(f.proof, proof);
   const bad = JSON.parse(K.pack({ base, sample: true, added: [], setup: {}, saved: [], crew: {}, done, proof })); bad.proof.days[0].day = '<img>'; bad.done[0].was = [['x', 1], [99999, 'a', 'b'], [2, { a: 1 }, 5]]; const g = K.open(JSON.stringify(bad)); assert.strictEqual(g.proof, null); assert.strictEqual(g.done[0].was.length, 1); assert.ok(g.done[0].was[0].slice(1).every(x => typeof x === 'string'));
 });
+
+test('every made-up company fits its building, starts with a slot for every item and has something to gain', () => {
+  for (const kind of Object.keys(SAMPLE.COMPANIES)) {
+    const d = SAMPLE.build(kind), { building, crew } = SAMPLE.setup(kind), ids = new Set(d.items.map(i => i.id)), slots = new Set(E.slotsFromSettings(building).map(s => s.id)), C = SAMPLE.COMPANIES[kind]; assert.strictEqual(ids.size, d.items.length); assert.ok(d.items.every(i => slots.has(i.slot)), kind + ': an item has no slot');
+    const p = W.run({ cmd: 'plan', data: d, building, rules: { ...E.RULES, ...(crew || {}) }, start: 'today', goal: 'balanced', ms: 1500 }), l = W.run({ cmd: 'look', n: p.steps.length, manual: [] }); assert.strictEqual(p.unplaced.length, 0); assert.ok(l.today.total > l.plan.total * 1.02, kind); assert.ok(l.simToday.end < 8 * 3600, kind + ': the crew finishes in its shift');
+    const families = new Set(d.items.map(i => i.family)); for (const [, , change] of C.seasons) for (const f of Object.keys(change)) assert.ok(families.has(f), f); assert.ok(SAMPLE.later(d, kind).length > 0);
+  }
+});

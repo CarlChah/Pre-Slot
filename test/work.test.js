@@ -6,7 +6,7 @@ const added = [{ item: { id: 'NEW-1', name: 'New', zone: '', h: 6, perPallet: 0 
 test('saved work comes back as it was', () => {
   const base = SAMPLE.build(), w = K.open(K.pack({ base, sample: true, added, setup, saved: [plan], crew: { n: 3, h: 2.5 }, done: [{ n: 27, hours: 7.8, day: 21.1 }] })); assert.deepEqual(w.done, [{ n: 27, hours: 7.8, day: 21.1, h: null, lines: 0, was: [] }]);   // from before a night kept more
   assert.deepEqual(w.base.orders, base.orders); assert.equal(w.base.items.length, base.items.length); for (const k of ['id', 'name', 'family', 'l', 'w', 'h', 'wt', 'slot', 'zone', 'fragile', 'alike']) assert.deepEqual(w.base.items.map(i => i[k]), base.items.map(i => i[k]), k);
-  assert.deepEqual(w.setup, setup); assert.deepEqual(w.added, added); assert.deepEqual(w.plans[0].m, plan.m); assert.deepEqual(w.crew, { n: 3, h: 2.5 }); assert.equal(w.sample, true);
+  assert.deepEqual(w.setup, setup); assert.deepEqual(w.added, added); assert.deepEqual(w.plans[0].m, plan.m); assert.deepEqual(w.crew, { n: 3, h: 2.5 }); assert.equal(w.sample, 'distributor');
   const slots = E.slotsFromSettings(E.BUILDING), own = K.open(K.pack({ base: { ...base, slots }, sample: false, added: [], setup, saved: [], crew: {} })); assert.deepEqual(own.base.slots, slots);
 });
 test('an edited or damaged file is refused, or put right where it can be', () => {
