@@ -44,12 +44,12 @@ const PRESLOT_WORKER = (() => {
   // racks is { aisle: kind } for the aisles that get another kind of rack. From today's slots only the new plan has them;
   // from an empty building both plans do.
   function plan({ nightMin, data, building, racks, rules, start, growth, volume, locked, ms, prior, annealMs, lead }, progress) {
-    const old = data.slots || E.slotsFromSettings(building), today = start === 'today', slots = racks && Object.keys(racks).length ? E.reRack(old, racks, building) : old, changed = today && slots.some((s, i) => s !== old[i]), B = E.building(slots, building.depot), orders = outlook(data.orders, data.items, growth, volume);
+    const old = data.slots || E.slotsFromSettings(building), today = start === 'today', slots = racks && Object.keys(racks).length ? E.reRack(old, racks, building) : old, changed = today && slots.some((s, i) => s !== old[i]), B = E.building(slots, building.depot, building.cross), orders = outlook(data.orders, data.items, growth, volume);
     const days = [...new Set(orders.map(o => o.day))].sort(), nCheck = days.length >= 4 ? Math.max(1, Math.min(3, Math.floor(days.length / 4))) : 0, unseen = new Set(fullDays(days, orders).slice(-nCheck || Infinity));
     const past = nCheck ? orders.filter(o => !unseen.has(o.day)) : orders, check = nCheck ? orders.filter(o => unseen.has(o.day)) : orders, problems = B => [E.problem(B, data.items, past, rules, MAX_TRIPS), E.problem(B, data.items, check, rules)];
     const [P, Q] = problems(B), nI = data.items.length, notes = [], lock = new Set(locked || []); let base, from, now = { B, P, Q }, out = [], unplaced = [];
     if (today) {
-      if (changed) { const B0 = E.building(old, building.depot), [P0, Q0] = problems(B0); now = { B: B0, P: P0, Q: Q0 }; }
+      if (changed) { const B0 = E.building(old, building.depot, building.cross), [P0, Q0] = problems(B0); now = { B: B0, P: P0, Q: Q0 }; }
       base = from = todays(now.P, now.Q, data.items, notes, unplaced); E.useZones(now.P, base); E.useZones(now.Q, null, now.P);
       if (changed) {   // everything in an aisle that changes comes out and finds a place in the new building
         const at = new Map(slots.map((s, i) => [s, i])), to = Int32Array.from(old, s => at.get(s) ?? -1); from = Int32Array.from(base, l => l < 0 ? -1 : to[l]); each(from, (l, s) => { if (l < 0) { from[nI + s] = -1; if (base[s] >= 0) out.push(s); } });

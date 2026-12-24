@@ -50,7 +50,7 @@ If the distributor were moving into a new building, the page would find one with
 **Decide**
 
 - **Re-slot a running warehouse.** A ranked move list, cut into nights for the people and hours you have. A slider shows what the first 10, 50 or 300 moves would save, cost and pay back.
-- **Plan an empty building.** Every item gets a place, compared with a careful ABC plan and with shelves in the order of the item numbers. If the plan and ABC come out less than 1% apart, the page says that either will do. One button looks for the building that costs least over five years.
+- **Plan an empty building.** Every item gets a place, compared with a careful ABC plan and with shelves in the order of the item numbers. If the plan and ABC come out less than 1% apart, the page says that either will do. One button looks for the building that costs least over five years, with or without a cross-aisle in the middle.
 - **Change the racks.** Pallet rack, double-deep, pallet flow, case rack, carton flow, shelving or bins, aisle by aisle. What new racks add is shown apart from the moves, because good moves alone can make any rack look worth its money.
 - **Plan for the peak.** How many orders the crew can finish in a shift, how many pickers a busier day needs, and what the temps cost with and without the moves.
 - **Ask how sure it is.** The hours saved on every single day, and what is left if sales change or the times are off. Put in the lines an hour your crew really picks, and the model matches it.
@@ -123,7 +123,7 @@ The page puts its own numbers next to published ones, for the made-up companies 
 - An item can have one or two pick slots. The second is always next to the first, so the walk stays the same.
 - A new item's order lines are spread at random over the orders of the same days, because nobody knows yet what it will be bought with.
 - Keeping families together is a preference. An item may leave its family's aisle when staying would cost more than a few seconds for every pick.
-- Pickers walk a building with one front and one back cross-aisle.
+- Pickers walk a building with one front and one back cross-aisle, and a third one in the middle if you set it under Building. In the three made-up companies the middle one cuts labor by 3% to 5%, but takes 14 ft more floor. In a new building at $11 a square foot, the extra rent is more than it saves for the distributor and the online shop, and about the same for the grocer.
 - Zones are cut once, around the plan you start from, and both plans use them. A zone plan is made for one crew size.
 
 </details>
