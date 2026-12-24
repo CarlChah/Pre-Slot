@@ -148,3 +148,27 @@ test('one pick history is enough: today comes from the slots the lines were pick
   const shop = D.check(csv({ Orders: 'Order ID,Date,SKU,Quantity,Location\n' + Array.from({ length: 200 }, (_, i) => `${i},2026-01-${String(5 + i % 8).padStart(2, '0')},S${i % 50},1,Store ${i % 3}`).join('\n') }), 'x'); assert.equal(shop.summary.located, 0); assert.equal(shop.data.slots, null);
   const listed = D.check(csv({ Items: 'SKU,Current slot\n' + D0.items.map(i => `${i.id},${i.slot}`).join('\n'), picks: 'Pick Date,Order,SKU,Qty,From Location\n' + D0.orders.slice(0, 500).flatMap(o => o.lines.map(([i, q]) => `${o.day},${o.id},${D0.items[i].id},${q},X-99-99`)).join('\n') }), 'x'); assert.equal(listed.data.items[3].slot, D0.items[3].slot);
 });
+
+test('exports laid out the way common systems do it: the right column is the item, the slot and the order', () => {
+  const os = D0.orders.slice(0, 600), n = os.reduce((a, o) => a + o.lines.length, 0), rows = f => os.flatMap((o, x) => o.lines.map(([i, q], k) => f(o, D0.items[i], q, k, x))), us = d => `${d.slice(5, 7)}/${d.slice(8)}/${d.slice(0, 4)}`;
+  const kinds = {   // titles, rows, whether the file says where things are, and the name of an item
+    shop: [['Order Number', 'Order Date', 'SKU', 'Item #', 'Item Name', 'Quantity (- Refund)'], rows((o, i, q, k) => [o.id, o.day, i.id, k + 1, i.name, q]), false, i => i.name],
+    cart: [['Name', 'Email', 'Created at', 'Lineitem quantity', 'Lineitem name', 'Lineitem sku', 'Location'], rows((o, i, q, k) => ['#' + o.id, 'x', k ? '' : o.day + ' 09:00:00 -0500', q, i.name, i.id, 'Main']), false, i => i.name],
+    picks: [['No.', 'Line No.', 'Source No.', 'Item No.', 'Description', 'Location Code', 'Zone Code', 'Bin Code', 'Quantity', 'Unit of Measure Code', 'Registering Date'], rows((o, i, q, k) => ['P' + o.id, k, 'SO' + o.id, i.id, i.name, 'MAIN', 'PICK', i.slot, q, 'CS', us(o.day)]), true, i => i.name],
+    moves: [['Date', 'Reference', 'Product', 'From', 'To', 'Quantity', 'Unit'], rows((o, i, q) => [o.day + ' 08:12:11', 'WH/PICK/' + o.id, i.id, 'WH/Stock/' + i.slot, 'WH/Output', q, 'Units']), true, i => i.id],
+    ledger: [['Date', 'Document Number', 'Name', 'Item', 'Quantity', 'Bin Number'], rows((o, i, q, k, x) => [us(o.day), 'IF' + o.id, 'Customer ' + x % 40, i.id, q, i.slot]), true, i => i.id],
+    codes: [['TC_ORDER_ID', 'ITEM_NAME', 'QTY_PULLD', 'LOCN_BRCD', 'MOD_DATE_TIME'], rows((o, i, q) => [o.id, i.id, q, i.slot, o.day + ' 08:00:00.000']), true, i => i.id],
+    tasks: [['TANUM', 'MATNR', 'VLPLA', 'NLPLA', 'VSOLM', 'MEINS', 'QDATU', 'VBELN'], rows((o, i, q) => ['T' + o.id, i.id, i.slot, 'X1', q, 'CS', o.day.replace(/-/g, ''), o.id]), true, i => i.id] };
+  const by = new Map(D0.items.map(i => [i.id, i])), S = new Map(S0.map(s => [s.id, s])); for (const [k, [titles, list, placed, name]] of Object.entries(kinds)) {
+    const r = D.check([{ name: 'export', rows: [titles, ...list] }], 'x'), m = r.summary; assert.ok(r.data, k + JSON.stringify(r.issues)); assert.deepEqual([m.orders, m.lines, m.days, m.located > 0], [os.length, n, new Set(os.map(o => o.day)).size, placed], k);
+    for (const i of r.data.items) { const real = by.get(i.id); assert.ok(real, k); assert.equal(i.name, name(real), k); assert.equal(i.zone, ''); if (placed) assert.ok(i.slot.endsWith(real.slot), k); }
+    if (r.data.slots) for (const s of r.data.slots) { const real = S.get(s.id.replace('WH/Stock/', '')); assert.deepEqual([+s.aisle, s.bay, s.side, s.level, s.pos], [+real.aisle, real.bay, real.side, real.level, real.pos], k); }
+  }
+});
+
+test('location codes with the site in front, letters or two-digit places give the same building', () => {
+  const z = n => String(n).padStart(2, '0'), c = n => String.fromCharCode(64 + n), styles = { plain: (a, b, l, p) => `${z(a)}-${z(b)}-${c(l)}${p}`, site: (a, b, l, p) => `W1-${z(a)}-${z(b)}-${c(l)}${p}`, path: (a, b, l, p) => `WH/Stock/${z(a)}-${z(b)}-${c(l)}${p}`, state: (a, b, l, p) => `NJ-${c(a)}-${z(b)}-${l}-${p}`, digits: (a, b, l, p) => `${c(a)}-${z(b)}-${l}${p}`, floor: (a, b, l, p) => `1-${c(a)}-${z(b)}-${l}${p}`, dots: (a, b, l, p) => [a, b, l, p].map(z).join('.') };
+  for (const [k, f] of Object.entries(styles)) { const want = [], ids = []; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 20; b++) for (let l = 1; l <= 4; l++) for (let p = 1; p <= 3; p++) { ids.push(f(a, b, l, p)); want.push([a, Math.ceil(b / 2), b % 2 ? 1 : 2, l, p]); }
+    const code = M.codes(ids), got = M.places(ids, code), names = [...new Set(got.map(o => o.aisle))]; assert.equal(names.length, 6, k); got.forEach((o, i) => assert.deepEqual([names.indexOf(o.aisle) + 1, o.bay, o.side, o.level, o.pos], want[i], `${k} ${ids[i]}`)); }
+  const one = []; for (let b = 1; b <= 20; b++) for (let l = 1; l <= 4; l++) for (let p = 1; p <= 3; p++) one.push(`A-${z(b)}-${l}-${p}`); assert.equal(M.codes(one).roles.join(), 'aisle,bay,level,pos');   // one aisle is still an aisle
+});
