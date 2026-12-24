@@ -2,13 +2,31 @@
 
 **[Open the live tool](https://carlchah.github.io/Pre-Slot/)**
 
-Which slot should every item in a warehouse sit in, and which items are worth moving? Pre-Slot answers both from real orders. It runs the day on today's plan and on a better one, side by side, and lists the moves that pay for themselves, best first. Everything runs in the browser.
+**Built for a warehouse whose pickers spend their shift walking, because the products no longer sit where today's orders need them.** Pre-Slot shows the manager which products to move first, tonight, what every move is worth, and when the work has paid for itself. For a building that has not opened yet, it says where everything goes.
+
+It works from real orders, runs the day on today's slots and on better ones, side by side, and ends in a one-page brief the manager can take to the boss. Everything runs in the browser.
 
 ![The story the page plays: today's floor, a ride along behind a picker, boxes flying to their new slots while the savings count up, and both plans racing through the same day](docs/preview.webp)
 
 ![Two floor plans of the same warehouse with pickers working the same orders, and the savings below](docs/screenshot.jpg)
 
 ![The list of where to store every item, with the rack, aisle, bay and level of one item, the reasons, and the cost of the next best slots](docs/store.jpg)
+
+## From problem to decision
+
+| The question | What the page answers |
+|---|---|
+| What does it cost to do nothing? | Dollars lost every working day and every year at today's slots |
+| What could we do? | Tonight's moves only, the best quarter, every move that pays back, or new racks as well, next to each other |
+| What does it take, and when is it paid back? | Hours of work and money, once. A line shows how far ahead or behind you are on every working day of the first year |
+| What could go wrong? | What is left of the savings if sales change or our times are off, and what to do about it |
+| What happens next? | The steps, from the first night to the next season |
+
+![The decision tab: the ways forward with cost, savings and payback, the first year day by day, the risks and the next steps](docs/decision.jpg)
+
+One button turns this into a [one-page PDF brief](docs/sample-brief.pdf) for the person who signs off. If new racks do not pay for themselves, the page says so and recommends the moves alone.
+
+The sample distributor is made up: 7 pickers, 1,200 items. There, doing nothing costs about $71 a working day. Moving 27 products tonight takes 2 people under 4 hours and wins back 30% of that. All 373 moves worth making cost about $2,500 once and save about $18,000 a year.
 
 ## What you can do
 
@@ -22,7 +40,7 @@ Which slot should every item in a warehouse sit in, and which items are worth mo
 - **Ask how sure it is.** See the hours saved on every single day, with the days the plan had never seen in another color. Then see what is left of the savings if walking or refilling is faster than assumed, or if many items change places in the sales ranking. Put in the lines an hour your crew really picks, and the model matches it.
 - **Choose the building, crew, goal and rules.** Aisles, bays, levels and slots of every rack; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; product families kept together, for orders that go straight to a store shelf; hazmat kept in its zone; time standards and wages.
 - **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs.
-- **Learn it in a few minutes.** "Show me around" is a hands-on walk through the page. Each of the ten stops points at one control, says what it is for and lets you try it, up to loading your own files.
+- **Learn it in a few minutes.** "Show me around" is a hands-on walk through the page. Each of the eleven stops points at one control, says what it is for and lets you try it, up to loading your own files.
 - **Compare plans.** Save several and read them side by side, or let the page try all five goals, or buildings with a few aisles changed.
 - **Question the plan.** Click any slot to see why an item goes there, try it somewhere else, or lock it in place.
 - **Keep your work, and show it.** Save the data, the setup and the plans you compare in one file, and open it again later. A full view puts the live floor and the results on the whole screen for a meeting.
@@ -61,6 +79,8 @@ The optimizer tries single moves and swaps and always takes the one that saves t
 - Matching the page to your crew's real pace adds the missing seconds to every line on both plans, so it does not make the savings bigger.
 - The 3D view opens first on computers with a graphics card. On others the page starts in 2D, and 3D is one click away. Where the page measures that 3D runs slowly, it lowers the sharpness while things move, and a paused picture is always sharp. Where it runs well, nothing is left out.
 - The sample distributor is made up. Its time standards and costs are planning assumptions you can change, not quotes.
+- Labor starts at $27 an hour, about the U.S. average for this work: [$18.27 pay for stockers and order fillers](https://www.bls.gov/oes/2023/May/oes537065.htm) (May 2023) plus benefits, which are [31.3% of the cost of labor](https://www.bls.gov/news.release/archives/ecec_12162026.pdf) in transportation and material moving. Put in your own.
+- Saved hours only become money as less overtime, fewer temps or more orders with the same crew. The brief says so too.
 - Rack prices per bay and refill times are planning assumptions too. You can change them under Rules and costs.
 - With your own data, the crew and the number of orders picked together start as guesses from your volumes. Set what you really use under Crew and demand.
 - An item can have one or two pick slots. The second is always next to the first, so the walk stays the same.
@@ -78,7 +98,7 @@ node build.js    # writes index.html and the template
 npm test         # Node 20 or newer, no packages to install
 ```
 
-The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that only a slow computer gets a lighter 3D picture, that the day-by-day savings add up to the total, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan.
+The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that only a slow computer gets a lighter 3D picture, that the day-by-day savings add up to the total, that the money in the brief adds up and its PDF opens in any reader, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan.
 
 | File | What it holds |
 |---|---|
@@ -90,6 +110,7 @@ The tests check, among other things, that every listed move saves what it says, 
 | `src/work.js` | Saving your work to a file and checking it on the way back |
 | `src/view2d.js`, `src/view3d.js` | The two live views |
 | `src/film.js`, `src/story.js` | Which box flies where and when, and the story made from it |
+| `src/case.js`, `src/pdf.js`, `src/decide.js` | The money day by day, a small PDF writer, and the decision with its brief |
 | `src/racks.js` | Drawings of the rack types and of one bay from the front |
 | `src/app.js`, `src/upload.js`, `src/tour.js`, `src/page.html`, `src/style.css` | The page, its upload window and the walk-through |
 | `src/sample.js` | The sample distributor |

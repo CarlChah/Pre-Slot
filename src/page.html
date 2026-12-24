@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pre-Slot</title>
-<meta name="claude:search" content="Warehouse slotting optimizer and simulator. Choose the building, goal, crew and rules, then watch pickers work the same orders on today's slotting plan and an improved one, side by side in 2D or 3D. Shows labor, walking, refills and reach, a ranked move list with payback, and takes your own Excel or CSV data. Dark dashboard.">
-<meta name="description" content="Decide where every item goes in a warehouse, watch the day run on today's plan and the new one side by side, and get the moves worth making, best first.">
+<meta name="claude:search" content="Warehouse slotting optimizer and simulator. Choose the building, goal, crew and rules, then watch pickers work the same orders on today's slotting plan and an improved one, side by side in 2D or 3D. Shows what doing nothing costs, the ways forward, payback, risks and next steps, a one-page PDF brief for the boss, a ranked move list, and takes your own Excel or CSV data. Dark dashboard.">
+<meta name="description" content="For warehouses whose pickers walk too much. See which products to move first, what each move is worth and when it is paid back, and take a one-page brief to your boss.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><h1>Pre-Slot</h1><p>Where every item should go, and which moves are worth making</p></div>
+  <div class="brand"><h1>Pre-Slot</h1><p>For warehouses that walk too much: what to move first, and what it is worth</p></div>
   <button class="btn play" id="openStory"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1l10 6-10 6z"/></svg>Play the story</button>
   <button class="btn" id="openTour">Show me around</button>
   <button class="btn" id="openUpload">Use my data</button>
@@ -40,7 +40,7 @@
         <div class="bars"></div>
         <div class="keys"><button data-s="pause" aria-label="Pause"><svg viewBox="0 0 14 14"><path class="a" d="M2 1h3.5v12H2zM8.500 1H12v12H8.500z"/><path class="b" d="M3 1l10 6-10 6z"/></svg></button><button data-s="close" aria-label="Leave the story">×</button></div>
         <div class="count" hidden><b></b><span></span></div>
-        <div class="say"><h2></h2><p></p><div class="end" hidden><button class="btn primary" data-s="close">Explore it yourself</button><button class="btn" data-s="sure">How sure is this?</button><button class="btn" data-s="data">Use my data</button><button class="btn" data-s="again">Play again</button></div></div>
+        <div class="say"><h2></h2><p></p><div class="end" hidden><button class="btn primary" data-s="decide">See the decision</button><button class="btn" data-s="close">Explore it yourself</button><button class="btn" data-s="sure">How sure is this?</button><button class="btn" data-s="data">Use my data</button><button class="btn" data-s="again">Play again</button></div></div>
       </div>
     </div>
     <div class="bar play">

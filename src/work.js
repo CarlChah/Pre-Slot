@@ -2,7 +2,7 @@
    A file may be old, cut off or edited, so every value is checked on the way in and replaced by the normal one if it is odd. Text stays text, and the page shows it as text. */
 const WORK = (() => {
   const E = typeof PRESLOT !== 'undefined' ? PRESLOT : require('./engine.js');
-  const LIMITS = { pickers: [1, 60], trucks: [1, 30], ordersPerTrip: [1, 12], shiftHours: [1, 24], daysYear: [1, 366], horizonDays: [1, 5000], wage: [0, 1000], bays: [1, 80], depot: [0, 1], hazmatBays: [0, 80], volume: [10, 1000] };
+  const LIMITS = { pickers: [1, 60], trucks: [1, 30], ordersPerTrip: [1, 12], shiftHours: [1, 24], daysYear: [1, 366], horizonDays: [1, 5000], movePay: [10, 500], otherCost: [0, 1e7], wage: [0, 1000], bays: [1, 80], depot: [0, 1], hazmatBays: [0, 80], volume: [10, 1000] };
   const ENUMS = { method: ['cart', 'zones'], routing: ['short', 's', 'return'] };
   const num = (v, normal, [lo, hi] = [0, 1e6]) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : normal, str = (v, most = 200) => typeof v === 'string' ? v.slice(0, most) : typeof v === 'number' ? String(v) : '';
   const one = (list, v) => typeof v === 'string' && list.includes(v), dated = v => /^\d{4}-\d\d-\d\d$/.test(str(v)) && !isNaN(Date.parse(v)), GOALS = Object.keys(E.GOALS);
@@ -37,7 +37,7 @@ const WORK = (() => {
     let f; try { f = JSON.parse(text); } catch (e) { throw new Error('This saved work is cut off or damaged.'); } if (!f || f.app !== 'pre-slot') throw new Error('This is not work saved from this page.'); if (typeof f.version === 'number' && f.version > 1) throw new Error('This work was saved with a newer version of the page. Load the page again and retry.');
     const base = dataOf(f.data), n = base.items.length, list = v => Array.isArray(v) ? v : [], added = list(f.added).filter(a => a && a.item && Number.isInteger(a.like) && a.like >= 0 && a.like < n && num(a.pct, 0) > 0).slice(0, 200).map(a => { const item = { id: str(a.item.id) || 'NEW', name: str(a.item.name) || 'New item', zone: str(a.item.zone) }; for (const k of ['l', 'w', 'h', 'wt']) if (num(a.item[k], 0)) item[k] = num(a.item[k], 1, [.01, 1000]); if (a.item.perPallet === 0) item.perPallet = 0; return { item, like: a.like, pct: num(a.pct, 100, [1, 1000]) }; });
     const plans = list(f.plans).filter(c => c && c.set && c.m && MEASURES.every(k => c.m[k] === 'never' || typeof c.m[k] === 'number')).slice(0, 12).map(c => ({ name: str(c.name), note: str(c.note, 400), goal: str(c.goal), tried: !!c.tried, set: setup(c.set, n + added.length), m: Object.fromEntries(MEASURES.map(k => [k, c.m[k] === 'never' ? Infinity : num(c.m[k], 0, [-1e12, 1e12])])) }));
-    const crew = f.crew || {}; return { base, sample: !!f.sample, added, setup: setup(f.setup, n + added.length), plans, crew: { n: num(crew.n, 2, [1, 50]), h: num(crew.h, 2, [.5, 12]) }, day: dated(f.saved) ? f.saved : '' };
+    const crew = f.crew || {}; return { base, sample: !!f.sample, added, setup: setup(f.setup, n + added.length), plans, crew: { n: num(crew.n, 2, [1, 50]), h: num(crew.h, 4, [.5, 12]) }, day: dated(f.saved) ? f.saved : '' };
   }
   return { pack, open, is };
 })();

@@ -36,7 +36,7 @@ const PRESLOT = (() => {
     method: 'cart', passSec: 14, routing: 'short', ordersPerTrip: 4, pickers: 7, shiftHours: 8,
     goldenLow: 28, goldenHigh: 62, heavyLb: 35, heavyMaxIn: 62, keepHeavyLow: true, secondSlots: true, separateAlikes: true, heavyFirst: true, keepFamilies: false, familySec: 6,
     pickSec: 9, unitSec: 1.6, reachSec: 3, farReachSec: 6, tripSec: 90, refillMin: { pallet: 3, double: 4.4, lane: 2.2, deck: 2.2, flow: 1.6, shelf: 1.2, bins: .8 },
-    wage: 27, daysYear: 255, trucks: 3, moveMin: { pallet: 9, double: 13, lane: 14, deck: 7, flow: 7, shelf: 5, bins: 3 }, horizonDays: 90,
+    wage: 27, daysYear: 255, trucks: 3, moveMin: { pallet: 9, double: 13, lane: 14, deck: 7, flow: 7, shelf: 5, bins: 3 }, horizonDays: 90, movePay: 100, otherCost: 0,   // moving stock is paid at this percentage of the wage; other costs are paid once, in dollars
     bayCost: { pallet: 550, double: 1100, lane: 2600, deck: 800, flow: 1900, shelf: 320, bins: 480 },   // dollars for one 8 ft bay on one side of an aisle, installed
     weights: { walk: 1, reach: 1, refill: 1, wait: 1 },
   };
@@ -348,7 +348,7 @@ const PRESLOT = (() => {
     const locked = opts.locked || new Set(), free = !!opts.free, near = access(P);
     // Minutes to move item s to slot l, and whoever is there the other way. Items in `loose` have to be carried anyway, so they are free.
     const loose = opts.loose || new Set(), moveMin = (s, l, t) => ((loose.has(s) ? 0 : 1) + (t >= 0 && !loose.has(t) ? 1 : 0)) * Math.max(rules.moveMin[B.slots[at[s]].type], rules.moveMin[B.slots[l].type]);
-    const moveSec = (s, l, t) => free ? 0 : moveMin(s, l, t) * 60 / rules.horizonDays;
+    const moveSec = (s, l, t) => free ? 0 : moveMin(s, l, t) * 60 / rules.horizonDays * rules.movePay / 100;
     const mark = new Uint32Array(P.trips.length); let stamp = 0;
     const alikeAt = new Map(); const ak = (s, l) => P.groups[s] + '|' + B.bayKey[l];
     if (rules.separateAlikes) for (let s = 0; s < P.nI; s++) if (P.groups[s] && at[s] >= 0) alikeAt.set(ak(s, at[s]), (alikeAt.get(ak(s, at[s])) || 0) + 1);
@@ -417,7 +417,7 @@ const PRESLOT = (() => {
     };
     for (const s of movable) { note(s, bestFor(s, tries)); if (clock() - t0 > limit * .5) break; }
     // Busy lanes and shelves can take over the slot beside them. Whoever sits there goes to a free slot.
-    const spreadMin = s => 2 * rules.moveMin[B.slots[at[s]].type], paid = min => free ? 0 : min * 60 / rules.horizonDays, hope = new Map();
+    const spreadMin = s => 2 * rules.moveMin[B.slots[at[s]].type], paid = min => free ? 0 : min * 60 / rules.horizonDays * rules.movePay / 100, hope = new Map();
     const wish = s => { const l = at[s]; if (at[P.nI + s] >= 0 || TYPES[B.slots[l].type].pallets || rules.secondSlots === false || !fits(P, s, l)) return 0; return w.refill * refillSec(P, s, l) / 2 - paid(spreadMin(s) / 2); };
     const wishAll = () => { hope.clear(); for (let s = 0; s < P.nI; s++) if (at[s] >= 0) { const v = wish(s); if (v > floor) hope.set(s, v); } };
     function widen(s) {   // the best way to give item s a second slot: [gain, slot, where its occupant goes]
