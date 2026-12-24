@@ -83,3 +83,12 @@ test('kinds of rack in other languages', async () => {
   const slots = [['Slot ID', 'Type', 'Aisle', 'Bay', 'Level'], ...names.flatMap((k, a) => Array.from({ length: 6 }, (_, b) => [`${a + 10}-${b + 1}-1`, k, a + 10, b + 1, 1]))], r = D.check([{ name: 'Slots', rows: slots }, { name: 'Items', rows: [['Item ID', 'Length', 'Width', 'Height', 'Weight', 'Current slot'], ...names.map((_, a) => ['I' + a, 10, 8, 6, 5, `${a + 10}-1-1`])] }, { name: 'Orders', rows: [['Order ID', 'Item ID', 'Quantity'], ...names.map((_, a) => ['O' + a, 'I' + a, 1])] }], 'x.xlsx');
   for (const [a, k] of names.entries()) assert.equal(r.data.slots.find(s => s.id === `${a + 10}-1-1`).type, kinds[k], k);
 });
+test('an order export straight from a shop system: invoices, postage lines, returns and no sizes', () => {
+  const rows = [['Invoice', 'StockCode', 'Description', 'Quantity', 'InvoiceDate', 'Price', 'Customer ID', 'Country']]; for (let i = 0; i < 40; i++) rows.push([536365 + (i >> 2), `2${100 + i % 9}A`, `LANTERN ${i % 9}`, i % 3 ? 2 : 24, `12/${1 + (i >> 3)}/10 8:26`, 2.5, 17850, 'United Kingdom']);
+  rows.push([536365, 'POST', 'POSTAGE', 1, '12/1/10 8:26', 18, 17850, 'France'], [536366, 'C2', 'CARRIAGE', 1, '12/1/10 8:26', 50, 1, 'EIRE'], [536367, 'AMAZONFEE', 'AMAZON FEE', 1, '12/1/10 8:26', 13000, '', 'UK'], [536367, 'M', 'Manual', 1, '12/1/10 8:26', 5, '', 'UK'], ['C536379', '2100A', 'LANTERN 0', -1, '12/1/10 9:41', 2.5, 14527, 'UK']);
+  const maps = D.match({ export: rows }), r = D.build(maps, 'export.csv'), again = D.build(maps, 'export.csv', { typical: 'box' }); assert.ok(r.data); assert.equal(maps[0].col.order, 0); assert.equal(r.data.items.length, 9); assert.equal(r.data.items[0].name, 'LANTERN 0'); assert.equal(r.summary.lines, 40); assert.equal(r.summary.days, 5);
+  assert.ok(r.issues.some(x => /fee or a service/.test(x.text) && x.rows.length === 4)); assert.ok(r.issues.some(x => /return/.test(x.text) && x.rows.length === 1)); assert.equal(r.summary.typical, 'small'); assert.equal(r.data.items[0].l, 6); assert.equal(again.data.items[0].l, 9);
+});
+test('a fee on the item list gets no slot, and a real item with an odd name keeps its place', () => {
+  const r = D.check(csv({ items: 'Item ID;Name;Length;Width;Height\nA1;Soup;12;8;6\nA2;Freight charge;;;\nA3;Shipping;14;10;8\n', orders: 'Order ID;Date;Item ID;Quantity\n1;2026-03-14;A1;2\n1;2026-03-14;A2;1\n1;2026-03-14;A3;1\n' }), 'x.csv'); assert.deepEqual(r.data.items.map(i => i.id), ['A1', 'A3']); assert.equal(r.summary.lines, 2); assert.equal(r.summary.typical, '');
+});
