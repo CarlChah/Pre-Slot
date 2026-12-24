@@ -21,7 +21,7 @@ function helper() {
 let worker = null, sent = null, busy = null;
 function hire() { if (worker) worker.end(); sent = null; busy = null; worker = helper(); }
 const ask = (msg, progress) => worker.ask(msg, progress);
-const planOf = c => ({ cmd: 'plan', building: c.building, racks: c.racks, rules: { ...c.rules, weights: E.GOALS[c.goal].weights }, start: c.start, growth: c.growth, volume: c.volume, locked: [...c.locked] });
+const planOf = c => ({ cmd: 'plan', building: c.building, racks: c.racks, rules: { ...c.rules, weights: E.GOALS[c.goal].weights }, start: c.start, growth: c.growth, volume: c.volume, locked: [...c.locked], nightMin: S.crewN * S.crewH * 60 });
 let planTimer = 0;
 function replan(keepMoves) { clearTimeout(planTimer); planTimer = setTimeout(() => doPlan(keepMoves), 250); working('Working out the plan…'); }
 async function doPlan(keepMoves) {
@@ -322,7 +322,8 @@ function schedule(steps) {
 }
 function savedAt(n) { const c = S.plan.curve, i = Math.max(1, c.findIndex(p => p.n >= n)), a = c[i - 1], b = c[i] || a; return (a.saved + (b.saved - a.saved) * (b.n > a.n ? Math.min(1, (n - a.n) / (b.n - a.n)) : 0)) / HOURS * S.rules.wage; }
 const scheduleLine = v => `<div class="plan">Moving stock after the shift with <input type="number" id="crewN" min="1" max="50" value="${S.crewN}" aria-label="People moving stock"> people for <input type="number" id="crewH" min="0.5" max="12" step="0.5" value="${S.crewH}" aria-label="Hours a night"> hours a night takes <b>${plural(v.list.length, 'night')}</b>.</div>`;
-$('#tab').addEventListener('change', e => { const k = { crewN: 'crewN', crewH: 'crewH' }[e.target.id]; if (!k) return; const v = +e.target.value; if (v >= +e.target.min && v <= +e.target.max) S[k] = k === 'crewN' ? Math.round(v) : v; drawTab(); $('#' + k).focus(); });
+$('#tab').addEventListener('change', e => { const k = { crewN: 'crewN', crewH: 'crewH' }[e.target.id]; if (!k) return; const v = +e.target.value; if (v >= +e.target.min && v <= +e.target.max) S[k] = k === 'crewN' ? Math.round(v) : v; drawTab(); $('#' + k).focus(); if (!S.plan.free) nightsAgain(k); });
+async function nightsAgain(k) { const p = S.plan; try { const r = await ask({ cmd: 'nights', nightMin: S.crewN * S.crewH * 60 }); if (p !== S.plan || busy) return; p.curve = [...new Map([...p.curve, ...r.points].map(x => [x.n, x])).values()].sort((a, b) => a.n - b.n); const had = document.activeElement && document.activeElement.id === k; drawAmount(); drawTab(); if (had && $('#' + k)) $('#' + k).focus(); } catch (e) { /* the numbers in between stay an estimate */ } }
 
 /* ---------- where to store it ---------- */
 // Every item with its place in the racks and the reason, and one item in detail.

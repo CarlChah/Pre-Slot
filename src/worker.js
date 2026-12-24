@@ -43,7 +43,7 @@ const PRESLOT_WORKER = (() => {
   function fullDays(days, orders) { const n = new Map(days.map(d => [d, 0])); for (const o of orders) n.set(o.day, n.get(o.day) + o.lines.length); const mid = [...n.values()].sort((a, b) => a - b)[days.length >> 1], full = days.filter(d => n.get(d) >= mid * .4); return full.length >= 4 ? full : days; }
   // racks is { aisle: kind } for the aisles that get another kind of rack. From today's slots only the new plan has them;
   // from an empty building both plans do.
-  function plan({ data, building, racks, rules, start, growth, volume, locked, ms, prior, annealMs }, progress) {
+  function plan({ nightMin, data, building, racks, rules, start, growth, volume, locked, ms, prior, annealMs }, progress) {
     const old = data.slots || E.slotsFromSettings(building), today = start === 'today', slots = racks && Object.keys(racks).length ? E.reRack(old, racks, building) : old, changed = today && slots.some((s, i) => s !== old[i]), B = E.building(slots, building.depot), orders = outlook(data.orders, data.items, growth, volume);
     const days = [...new Set(orders.map(o => o.day))].sort(), nCheck = days.length >= 4 ? Math.max(1, Math.min(3, Math.floor(days.length / 4))) : 0, unseen = new Set(fullDays(days, orders).slice(-nCheck || Infinity));
     const past = nCheck ? orders.filter(o => !unseen.has(o.day)) : orders, check = nCheck ? orders.filter(o => unseen.has(o.day)) : orders, problems = B => [E.problem(B, data.items, past, rules, MAX_TRIPS), E.problem(B, data.items, check, rules)];
@@ -61,11 +61,17 @@ const PRESLOT_WORKER = (() => {
     const r = E.improve(P, from, { free, locked: lock, loose: new Set(out), prior, ms: ms || big * 9000, tries: 16, annealMs: free ? annealMs || big * 2500 : 0, progress });
     const steps = free ? [] : r.steps;
     W = { B, P, Q, now, orders, slots, base, from, steps, best: free ? r.at : null, days, check: [...new Set(check.map(o => o.day))], free };
-    const jb = E.judge(now.Q, base), curve = [];
-    if (!free) { const N = steps.length, pts = new Set([0, N]); for (const k of [10, 25, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200]) if (k < N) pts.add(k); let work = 0, i = 0; for (const n of [...pts].sort((a, b) => a - b)) { for (; i < n; i++) work += steps[i].workMin; curve.push({ n, hours: work / 60, saved: jb.total - E.judge(Q, E.after(from, steps, n)).total }); } }
+    const jb = E.judge(now.Q, base); let curve = [];
+    if (!free) { const N = steps.length, pts = new Set([0, N]); for (const k of [10, 25, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200]) if (k < N) pts.add(k); let work = 0, i = 0; for (const n of [...pts].sort((a, b) => a - b)) { for (; i < n; i++) work += steps[i].workMin; curve.push({ n, hours: work / 60, saved: jb.total - E.judge(Q, E.after(from, steps, n)).total }); } if (nightMin > 0) curve = joined(curve, nights({ nightMin }).points); }
     const perItem = data.items.map((_, s) => [P.lines[s], P.units[s]]), moveOut = out.reduce((a, s) => a + Math.max(rules.moveMin[base[s] >= 0 ? now.B.slots[base[s]].type : 'pallet'], from[s] >= 0 ? rules.moveMin[slots[from[s]].type] : 0), 0) / 60;
     return { slots, base, from, steps, out, moveOut, changed, old: changed ? old : null, curve, free, days, check: W.check, unseen: nCheck > 0, notes, unplaced, perItem, zones: P.zones, zones0: now.P.zones, ms: r.ms, finished: r.finished, kinds: B.kinds.length };
   }
+  // What the plan saves at the end of every night, and with a quarter of the moves. With very many nights it stops in time.
+  function nights({ nightMin }) {
+    const { Q, now, base, from, steps } = W, ends = new Set([Math.round(steps.length / 4)]), points = [], t0 = Date.now(), before = E.judge(now.Q, base).total, hours = [0]; let m = Infinity; steps.forEach((s, i) => { hours.push(hours[i] + s.workMin / 60); if (m + s.workMin > nightMin) { if (i) ends.add(i); m = 0; } m += s.workMin; });
+    for (const n of [...ends].sort((a, b) => a - b)) { if (Date.now() - t0 > 400) break; points.push({ n, hours: hours[n], saved: before - E.judge(Q, E.after(from, steps, n)).total }); } return { points };
+  }
+  const joined = (a, b) => [...new Map([...a, ...b].map(p => [p.n, p])).values()].sort((x, y) => x.n - y.n);
   function look({ n, manual, day }) {
     const { P, Q, now, base, from: first, steps, best, free } = W, at = free ? Int32Array.from(best) : E.after(first, steps, n), applied = [];
     if (manual && manual.length) { const who = new Map(); at.forEach((l, s) => { if (l >= 0) who.set(l, s % P.nI); }); for (const [s, l] of manual) { const from = at[s], t = who.has(l) ? who.get(l) : -1; if (from === l || at[P.nI + s] >= 0 || (t >= 0 && at[P.nI + t] >= 0) || !E.fits(P, s, l) || (t >= 0 && !E.fits(P, t, from))) continue; at[s] = l; who.set(l, s); if (t >= 0) { at[t] = from; who.set(from, t); } else who.delete(from); applied.push([s, l]); } }
@@ -128,8 +134,8 @@ const PRESLOT_WORKER = (() => {
   function match({ rate }) {
     const { Q } = W.now, { base } = W, at = pickSec => { const rules = { ...Q.rules, pickSec }; return E.judge({ ...Q, rules, waitK: .5 * (pickSec + 2 * rules.unitSec) }, base).rate; }; let lo = 0, hi = 600; if (at(lo) < rate) return { pickSec: null, most: at(lo) }; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(m) > rate) lo = m; else hi = m; } return { pickSec: Math.round(hi * 10) / 10 };
   }
-  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match })[m.cmd](m);
-  return { run, plan, look, ask, where, busy, limitOf, sure, match, outlook };
+  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match, nights })[m.cmd](m);
+  return { run, plan, look, ask, where, busy, limitOf, sure, match, nights, joined, outlook };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT_WORKER;
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
