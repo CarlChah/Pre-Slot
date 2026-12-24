@@ -6,7 +6,7 @@
 
 It works from real orders, runs the day on today's slots and on better ones, side by side, and ends in a one-page brief the manager can take to the boss. Everything runs in the browser.
 
-![The story the page plays: today's floor, a ride along behind a picker, boxes flying to their new slots while the savings count up, and both plans racing through the same day](docs/preview.webp)
+![The story the page plays: what today's floor loses every working day, a ride along behind a picker, tonight's moves and the nights after while the savings count up, both plans racing through the same day, and the result](docs/preview.webp)
 
 ![Two floor plans of the same warehouse with pickers working the same orders, and the savings below](docs/screenshot.jpg)
 
@@ -37,7 +37,7 @@ The sample distributor is made up: 7 pickers, 1,200 items. There, doing nothing 
 - **Place an item before it sells.** Say what a new product will sell like and how much of that, and it gets a slot like any other.
 - **Change the racks.** Pick aisles and give them pallet rack, double-deep, pallet flow, case rack, carton flow, shelving or bins. Today keeps its racks and the new plan gets yours, so you see what the change is worth, what the racks cost and when they pay back. What the racks add is also shown apart from the moves, because good moves alone can make any rack look worth its money. Or let the page look for the change that saves most.
 - **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down before your eyes, and trucks refill them. In 3D you can ride along behind a picker, and a heat map shows where the footsteps go.
-- **Play the story.** One button turns the plan on the page into a one-minute film for a meeting: today's floor, a ride along with a picker, the boxes flying to their new slots while the savings count up, both plans racing through the same day, and the result. It is made from the plan itself, so it works with your own data. Space pauses it and the arrow keys change the scene.
+- **Play the story.** One button turns the plan on the page into a one-minute film for a meeting: what today's floor loses every working day, a ride along with a picker, tonight's moves and then the rest while the savings count up, both plans racing through the same day, and the result with the way to the decision. It is made from the plan itself, so it works with your own data. Space pauses it and the arrow keys change the scene.
 - **Ask how sure it is.** See the hours saved on every single day, with the days the plan had never seen in another color. Then see what is left of the savings if walking or refilling is faster than assumed, or if many items change places in the sales ranking. Put in the lines an hour your crew really picks, and the model matches it.
 - **Choose the building, crew, goal and rules.** Aisles, bays, levels and slots of every rack; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; product families kept together, for orders that go straight to a store shelf; hazmat kept in its zone; time standards and wages.
 - **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs.

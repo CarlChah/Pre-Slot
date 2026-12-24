@@ -10,6 +10,16 @@ function plays(plan, n) {
   const lands = new Map(); for (const f of s.flights) { const l = lands.get(f.item); assert.ok(!l || l.step === f.step || f.t0 >= l.t1 - 1e-9, 'a box takes off before it has landed'); lands.set(f.item, f); } return s;
 }
 test('the story ends in exactly the plan on the page', () => { const p = make({}); plays(p, p.steps.length); plays(p, Math.round(p.steps.length / 3)); assert.equal(plays(p, 0).steps, 0); });
+test('the story can begin after the first night', () => {
+  const p = make({}), n = p.steps.length; for (const skip of [1, 27, n - 1]) {
+    const at = W.look({ n, manual: [] }).at, s = FILM.script({ plan: p, at, n, items: nI, seconds: 12, fly: 1, skip }), first = new Int32Array(p.slots.length).fill(-1), want = first.slice(), q = FILM.player(s);
+    W.look({ n: skip, manual: [] }).at.forEach((l, i) => { if (l >= 0) first[l] = i % nI; }); at.forEach((l, i) => { if (l >= 0) want[l] = i % nI; }); assert.deepEqual(s.first, first); assert.equal(s.steps, n - skip); q.go(s.end + 1); assert.deepEqual(q.who, want);
+  }
+});
+test('every night on the list shows exactly what the plan saves by then', () => {
+  const p = make({ nightMin: 480 }); let m = 0, k = 0; while (m + p.steps[k].workMin <= 480) m += p.steps[k++].workMin; const l = W.look({ n: k, manual: [] }), point = p.curve.find(c => c.n === k); assert.ok(point, 'the first night is on the curve'); assert.ok(Math.abs(point.saved - (l.today.total - l.plan.total)) < 1e-6); assert.ok(Math.abs(point.hours * 60 - m) < 1e-6);
+  assert.ok(p.curve.every((c, i) => !i || c.n > p.curve[i - 1].n)); assert.ok(W.nights({ nightMin: 60 }).points.length > p.steps.length / 10);
+});
 test('also with other racks, and without second slots', () => {
   const p = make({ racks: { 2: 'lane', 3: 'deck' } }); assert.ok(p.out.length > 0); plays(p, p.steps.length); const r = make({ rules: { ...E.RULES, secondSlots: false } }); plays(r, r.steps.length);
 });

@@ -779,7 +779,7 @@ const PRESLOT_WORKER = (() => {
   function fullDays(days, orders) { const n = new Map(days.map(d => [d, 0])); for (const o of orders) n.set(o.day, n.get(o.day) + o.lines.length); const mid = [...n.values()].sort((a, b) => a - b)[days.length >> 1], full = days.filter(d => n.get(d) >= mid * .4); return full.length >= 4 ? full : days; }
   // racks is { aisle: kind } for the aisles that get another kind of rack. From today's slots only the new plan has them;
   // from an empty building both plans do.
-  function plan({ data, building, racks, rules, start, growth, volume, locked, ms, prior, annealMs }, progress) {
+  function plan({ nightMin, data, building, racks, rules, start, growth, volume, locked, ms, prior, annealMs }, progress) {
     const old = data.slots || E.slotsFromSettings(building), today = start === 'today', slots = racks && Object.keys(racks).length ? E.reRack(old, racks, building) : old, changed = today && slots.some((s, i) => s !== old[i]), B = E.building(slots, building.depot), orders = outlook(data.orders, data.items, growth, volume);
     const days = [...new Set(orders.map(o => o.day))].sort(), nCheck = days.length >= 4 ? Math.max(1, Math.min(3, Math.floor(days.length / 4))) : 0, unseen = new Set(fullDays(days, orders).slice(-nCheck || Infinity));
     const past = nCheck ? orders.filter(o => !unseen.has(o.day)) : orders, check = nCheck ? orders.filter(o => unseen.has(o.day)) : orders, problems = B => [E.problem(B, data.items, past, rules, MAX_TRIPS), E.problem(B, data.items, check, rules)];
@@ -797,11 +797,17 @@ const PRESLOT_WORKER = (() => {
     const r = E.improve(P, from, { free, locked: lock, loose: new Set(out), prior, ms: ms || big * 9000, tries: 16, annealMs: free ? annealMs || big * 2500 : 0, progress });
     const steps = free ? [] : r.steps;
     W = { B, P, Q, now, orders, slots, base, from, steps, best: free ? r.at : null, days, check: [...new Set(check.map(o => o.day))], free };
-    const jb = E.judge(now.Q, base), curve = [];
-    if (!free) { const N = steps.length, pts = new Set([0, N]); for (const k of [10, 25, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200]) if (k < N) pts.add(k); let work = 0, i = 0; for (const n of [...pts].sort((a, b) => a - b)) { for (; i < n; i++) work += steps[i].workMin; curve.push({ n, hours: work / 60, saved: jb.total - E.judge(Q, E.after(from, steps, n)).total }); } }
+    const jb = E.judge(now.Q, base); let curve = [];
+    if (!free) { const N = steps.length, pts = new Set([0, N]); for (const k of [10, 25, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200]) if (k < N) pts.add(k); let work = 0, i = 0; for (const n of [...pts].sort((a, b) => a - b)) { for (; i < n; i++) work += steps[i].workMin; curve.push({ n, hours: work / 60, saved: jb.total - E.judge(Q, E.after(from, steps, n)).total }); } if (nightMin > 0) curve = joined(curve, nights({ nightMin }).points); }
     const perItem = data.items.map((_, s) => [P.lines[s], P.units[s]]), moveOut = out.reduce((a, s) => a + Math.max(rules.moveMin[base[s] >= 0 ? now.B.slots[base[s]].type : 'pallet'], from[s] >= 0 ? rules.moveMin[slots[from[s]].type] : 0), 0) / 60;
     return { slots, base, from, steps, out, moveOut, changed, old: changed ? old : null, curve, free, days, check: W.check, unseen: nCheck > 0, notes, unplaced, perItem, zones: P.zones, zones0: now.P.zones, ms: r.ms, finished: r.finished, kinds: B.kinds.length };
   }
+  // What the plan saves at the end of every night, and with a quarter of the moves. With very many nights it stops in time.
+  function nights({ nightMin }) {
+    const { Q, now, base, from, steps } = W, ends = new Set([Math.round(steps.length / 4)]), points = [], t0 = Date.now(), before = E.judge(now.Q, base).total, hours = [0]; let m = Infinity; steps.forEach((s, i) => { hours.push(hours[i] + s.workMin / 60); if (m + s.workMin > nightMin) { if (i) ends.add(i); m = 0; } m += s.workMin; });
+    for (const n of [...ends].sort((a, b) => a - b)) { if (Date.now() - t0 > 400) break; points.push({ n, hours: hours[n], saved: before - E.judge(Q, E.after(from, steps, n)).total }); } return { points };
+  }
+  const joined = (a, b) => [...new Map([...a, ...b].map(p => [p.n, p])).values()].sort((x, y) => x.n - y.n);
   function look({ n, manual, day }) {
     const { P, Q, now, base, from: first, steps, best, free } = W, at = free ? Int32Array.from(best) : E.after(first, steps, n), applied = [];
     if (manual && manual.length) { const who = new Map(); at.forEach((l, s) => { if (l >= 0) who.set(l, s % P.nI); }); for (const [s, l] of manual) { const from = at[s], t = who.has(l) ? who.get(l) : -1; if (from === l || at[P.nI + s] >= 0 || (t >= 0 && at[P.nI + t] >= 0) || !E.fits(P, s, l) || (t >= 0 && !E.fits(P, t, from))) continue; at[s] = l; who.set(l, s); if (t >= 0) { at[t] = from; who.set(from, t); } else who.delete(from); applied.push([s, l]); } }
@@ -864,8 +870,8 @@ const PRESLOT_WORKER = (() => {
   function match({ rate }) {
     const { Q } = W.now, { base } = W, at = pickSec => { const rules = { ...Q.rules, pickSec }; return E.judge({ ...Q, rules, waitK: .5 * (pickSec + 2 * rules.unitSec) }, base).rate; }; let lo = 0, hi = 600; if (at(lo) < rate) return { pickSec: null, most: at(lo) }; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(m) > rate) lo = m; else hi = m; } return { pickSec: Math.round(hi * 10) / 10 };
   }
-  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match })[m.cmd](m);
-  return { run, plan, look, ask, where, busy, limitOf, sure, match, outlook };
+  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match, nights })[m.cmd](m);
+  return { run, plan, look, ask, where, busy, limitOf, sure, match, nights, joined, outlook };
 })();
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   let kept = null;
@@ -5952,16 +5958,17 @@ const RACKS = (() => {
    No page code in here, so the tests can check that the film ends in exactly the plan on the page. */
 const FILM = (() => {
   // plan: what the worker returned. at: the plan to end in. n: how many of the ranked moves are made.
-  // seconds: how long the film may take. fly: how long one box is in the air.
+  // skip: how many of them are made before the film begins. seconds: how long the film may take. fly: how long one box is in the air.
   // A flight is { item, a, b, t0, t1, step }: a is the slot it leaves, as [building, slot], or null when it comes from the dock.
-  function script({ plan, at, n, items, seconds, fly }) {
+  function script({ plan, at, n, items, seconds, fly, skip = 0 }) {
     const { base, from, steps, out, changed, free, perItem } = plan, nS = plan.slots.length, who = new Int32Array(nS).fill(-1), flights = [], ready = new Map(), open = new Float64Array(nS), gone = new Set(out);
     const list = [];   // what happens, in order: the boxes that take off together
     if (free) [...Array(items).keys()].filter(s => at[s] >= 0).sort((a, b) => perItem[b][0] - perItem[a][0]).forEach(s => list.push([[s, null, at[s]], ...(at[items + s] >= 0 ? [[s, null, at[items + s]]] : [])]));
     else {
       from.forEach((l, k) => { if (l >= 0 && !(changed && gone.has(k % items))) who[l] = k % items; });
       if (changed) for (const s of out) if (from[s] >= 0) list.push([[s, base[s] >= 0 ? [0, base[s]] : null, from[s]]]);
-      const now = Int32Array.from(from); for (const m of steps.slice(0, n)) {
+      const now = Int32Array.from(from); for (const m of steps.slice(0, skip)) { if (m.swap >= 0) { const to = m.second ? m.swapTo : m.from; now[m.swap] = to; who[to] = m.swap; } else if (!m.second) who[m.from] = -1; who[m.to] = m.item; if (!m.second) now[m.item] = m.to; }
+      for (const m of steps.slice(skip, n)) {
         const go = [[m.item, [1, now[m.item]], m.to, m.second]]; if (m.swap >= 0) { const to = m.second ? m.swapTo : m.from; go.push([m.swap, [1, now[m.swap]], to]); now[m.swap] = to; } if (!m.second) now[m.item] = m.to; list.push(go);
       }
     }
@@ -6404,7 +6411,7 @@ function helper() {
 let worker = null, sent = null, busy = null;
 function hire() { if (worker) worker.end(); sent = null; busy = null; worker = helper(); }
 const ask = (msg, progress) => worker.ask(msg, progress);
-const planOf = c => ({ cmd: 'plan', building: c.building, racks: c.racks, rules: { ...c.rules, weights: E.GOALS[c.goal].weights }, start: c.start, growth: c.growth, volume: c.volume, locked: [...c.locked] });
+const planOf = c => ({ cmd: 'plan', building: c.building, racks: c.racks, rules: { ...c.rules, weights: E.GOALS[c.goal].weights }, start: c.start, growth: c.growth, volume: c.volume, locked: [...c.locked], nightMin: S.crewN * S.crewH * 60 });
 let planTimer = 0;
 function replan(keepMoves) { clearTimeout(planTimer); planTimer = setTimeout(() => doPlan(keepMoves), 250); working('Working out the plan…'); }
 async function doPlan(keepMoves) {
@@ -6705,7 +6712,8 @@ function schedule(steps) {
 }
 function savedAt(n) { const c = S.plan.curve, i = Math.max(1, c.findIndex(p => p.n >= n)), a = c[i - 1], b = c[i] || a; return (a.saved + (b.saved - a.saved) * (b.n > a.n ? Math.min(1, (n - a.n) / (b.n - a.n)) : 0)) / HOURS * S.rules.wage; }
 const scheduleLine = v => `<div class="plan">Moving stock after the shift with <input type="number" id="crewN" min="1" max="50" value="${S.crewN}" aria-label="People moving stock"> people for <input type="number" id="crewH" min="0.5" max="12" step="0.5" value="${S.crewH}" aria-label="Hours a night"> hours a night takes <b>${plural(v.list.length, 'night')}</b>.</div>`;
-$('#tab').addEventListener('change', e => { const k = { crewN: 'crewN', crewH: 'crewH' }[e.target.id]; if (!k) return; const v = +e.target.value; if (v >= +e.target.min && v <= +e.target.max) S[k] = k === 'crewN' ? Math.round(v) : v; drawTab(); $('#' + k).focus(); });
+$('#tab').addEventListener('change', e => { const k = { crewN: 'crewN', crewH: 'crewH' }[e.target.id]; if (!k) return; const v = +e.target.value; if (v >= +e.target.min && v <= +e.target.max) S[k] = k === 'crewN' ? Math.round(v) : v; drawTab(); $('#' + k).focus(); if (!S.plan.free) nightsAgain(k); });
+async function nightsAgain(k) { const p = S.plan; try { const r = await ask({ cmd: 'nights', nightMin: S.crewN * S.crewH * 60 }); if (p !== S.plan || busy) return; p.curve = [...new Map([...p.curve, ...r.points].map(x => [x.n, x])).values()].sort((a, b) => a.n - b.n); const had = document.activeElement && document.activeElement.id === k; drawAmount(); drawTab(); if (had && $('#' + k)) $('#' + k).focus(); } catch (e) { /* the numbers in between stay an estimate */ } }
 
 /* ---------- where to store it ---------- */
 // Every item with its place in the racks and the reason, and one item in detail.
@@ -6891,10 +6899,10 @@ const togetherFor = d => Math.max(1, Math.min(12, Math.round(24 * d.orders.lengt
 function useData(d, sample) { BARE.clear(); S.done = []; S.data = S.base = d; S.added = []; S.next = null; F.form = null; S.fam = ''; S.sample = !!sample; S.locked.clear(); S.manual = []; S.growth = {}; S.volume = 100; S.saved = []; S.wantN = null; S.item = null; S.placing = null; S.day = null; S.plan = null; S.look = null; S.t = 600; S.building = sample || d.slots || d.items.some(i => i.slot) ? copy(E.BUILDING) : E.suggest(d.items, d.orders, copy(E.BUILDING)); S.rules.pickers = sample ? E.RULES.pickers : crewFor(d, (d.slots || E.slotsFromSettings(S.building)).length); S.rules.ordersPerTrip = sample ? E.RULES.ordersPerTrip : togetherFor(d); S.rules.trucks = sample ? E.RULES.trucks : Math.max(1, Math.min(30, Math.ceil(S.rules.pickers * .4))); S.racks = {}; S.aisles.clear(); S.B = S.Bs = null; S.start = d.items.some(i => i.slot) ? 'today' : 'empty'; drawSetup(); preview(); replan(false); }
 /* The decision: what doing nothing costs, the ways forward, what each one costs and brings, what could go wrong and what to
    do next. The tab and the brief on paper are both made from the same facts, and every number comes from the plan on screen. */
-const near100 = v => money(Math.round(v / 100) * 100), payHour = () => S.rules.wage * S.rules.movePay / 100, tonightMoves = () => S.plan.steps.length ? schedule(S.plan.steps).list[0].n : 0, hoursOf = h => h < 1 ? plural(Math.max(1, Math.round(h * 60)), 'minute') : h < 10 ? `${fmt(h, 1)} hours` : `${fmt(h)} hours`;
+const near100 = v => money(Math.round(v / 100) * 100), payHour = () => S.rules.wage * S.rules.movePay / 100, tonightMoves = () => S.plan.steps.length ? schedule(S.plan.steps).list[0].n : 0, hoursOf = h => { const x = h < 10 ? Math.round(h * 10) / 10 : Math.round(h); return h < .95 ? plural(Math.max(1, Math.round(h * 60)), 'minute') : `${fmt(x, x % 1 ? 1 : 0)} ${x === 1 ? 'hour' : 'hours'}`; };
 // Hours of work a day, said in people: a share of the day's work, whole shifts, or the pace of the crew.
-const meant = (h, of) => { const n = h / S.rules.shiftHours, faster = S.look.plan.rate / S.look.today.rate - 1; return `${h < 1 ? plural(Math.round(h * 60), 'minute') : `${fmt(h, 1)} hours`} less work a day${of}, ${share(1 - S.look.plan.total / S.look.today.total)} of the labor${n >= .95 ? ` or ${n < 1.05 ? 'one shift' : `${fmt(n, 1)} shifts`}` : n > .04 ? `, or one shift every ${plural(Math.round(1 / n), 'day')}` : ''}.${faster >= .01 ? ` The same crew gets ${pct(faster)} more lines done an hour.` : ''}`; };
-const share = v => v > 0 && v < .01 ? 'less than 1%' : pct(v);
+const meant = (h, of) => { const n = h / S.rules.shiftHours, faster = S.look.plan.rate / S.look.today.rate - 1; return `${h < 1 ? plural(Math.round(h * 60), 'minute') : `${fmt(h, 1)} hours`} less work a day${of}, ${portion(1 - S.look.plan.total / S.look.today.total)} of the labor${n >= .95 ? ` or ${n < 1.05 ? 'one shift' : `${fmt(n, 1)} shifts`}` : n > .04 ? `, or one shift every ${plural(Math.round(1 / n), 'day')}` : ''}.${faster >= .01 ? ` The same crew gets ${pct(faster)} more lines done an hour.` : ''}`; };
+const portion = v => v > 0 && v < .01 ? 'less than 1%' : pct(v);
 // One way forward from today's slots: the first n moves, night by night, with new racks if the plan has them.
 function wayOf(n, name, note) {
   const p = S.plan, v = savings(), here = n === S.n, own = here ? S.manual.length * .25 : 0, first = rackCost() + S.rules.otherCost + p.moveOut * payHour(), nights = schedule(p.steps.slice(0, n)).list.map(k => ({ n: k.n, hours: k.min / 60, cost: k.min / 60 * payHour(), day: savedAt(k.upTo) })), work = p.moveOut + workOf(n) + own, day = here ? v.day : savedAt(n);
@@ -6931,11 +6939,11 @@ function decision(paper) {   // on paper, a name in letters the PDF does not hav
     if (!N && !p.changed && !S.manual.length) { d.good = false; d.ways = []; d.title = "Keep today's slots"; d.lead = `No move pays for itself within ${plural(r.horizonDays, 'working day')}. The slots already suit these orders. Come back when the season or the best sellers change, or see if other racks would help.`; return d; }
     if (!p.changed && !S.manual.length && Math.max(top, 0) * days < 100) { d.good = false; d.ways = []; d.title = S.done.length ? 'Done: the slots suit these orders' : "Keep today's slots"; d.lead = `The ${plural(N, 'move')} left would save less than $100 a year together. Come back when the season or the best sellers change.`; return d; }
     d.title = idle ? 'Make the moves, and leave the racks as they are' : !d.good ? 'This does not pay back' : p.changed ? `Change the racks, then move ${plural(w.n, 'item')} in ${plural(nights, 'night')}` : nights > 1 ? `${S.done.length ? 'Go on' : 'Start'} tonight with ${plural(k.n, 'move')}, and be done in ${plural(nights, 'night')}` : `Make ${w.n + (w.own ? S.manual.length : 0) === 1 ? 'this move' : `these ${plural(w.n + (w.own ? S.manual.length : 0), 'move')}`} tonight`;
-    d.lead = !d.good ? 'On the days this was checked on, it needs no less work than today. Try fewer moves, other racks or another goal.' : `Leaving things as they are costs ${money(top)} every working day, ${near100(top * days)} a year. ${p.changed ? alone ? `The racks (${racks}) add ${near100(Math.max(0, alone.year))} of that for ${near100(alone.cost)}, so ${alone.back === Infinity ? 'on their own they never pay back' : `on their own they take ${yearsOf(alone.back)} to pay back`}.` : `The racks: ${racks}.` : nights > 1 && k.day > 0 ? `Tonight's ${plural(k.n, 'move')} alone ${k.n === 1 ? 'wins' : 'win'} back ${share(k.day / top)} of that${w.day / top > .995 ? '' : `, all ${fmt(w.n)} of them ${share(w.day / top)}`}.` : w.day / top > .995 ? `The moves win all of it back for ${money(w.cost)}, once.` : `This wins back ${share(w.day / top)} of that.`}`;
+    d.lead = !d.good ? 'On the days this was checked on, it needs no less work than today. Try fewer moves, other racks or another goal.' : `Leaving things as they are costs ${money(top)} every working day, ${near100(top * days)} a year. ${p.changed ? alone ? `The racks (${racks}) add ${near100(Math.max(0, alone.year))} of that for ${near100(alone.cost)}, so ${alone.back === Infinity ? 'on their own they never pay back' : `on their own they take ${yearsOf(alone.back)} to pay back`}.` : `The racks: ${racks}.` : nights > 1 && k.day > 0 ? `Tonight's ${plural(k.n, 'move')} alone ${k.n === 1 ? 'wins' : 'win'} back ${portion(k.day / top)} of that${w.day / top > .995 ? '' : `, all ${fmt(w.n)} of them ${portion(w.day / top)}`}.` : w.day / top > .995 ? `The moves win all of it back for ${money(w.cost)}, once.` : `This wins back ${portion(w.day / top)} of that.`}`;
     d.gives = d.good ? meant(hours, '') : '';
     if (d.good && !idle) {
       if (wrong) d.risks.push(['Sales change', `If 1 in 5 items trades its sales with another, ${near100(w.year * wrong.fifth)} a year is left.`, 'Run it again with new orders every season.'], ['Our times are off', `With walking and refills both 25% faster than assumed, ${near100(w.year * wrong.times)} a year is left.`, 'Put in the lines an hour your crew really picks, under How sure is this?']);
-      d.risks.push(['The hours do not turn into money', w.cost < w.year ? `They only do as less overtime, fewer temps or more orders. ${share(w.cost / w.year)} of the saving is enough to pay for the work within a year.` : 'They only do as less overtime, fewer temps or more orders, and the first year does not pay for all of this.', 'Agree now which hours go: overtime first.'], ['Stock lands in the wrong slot', 'Pickers then stand in front of an empty or a wrong slot.', 'Book each move when it is made, not the next day.']);
+      d.risks.push(['The hours do not turn into money', w.cost < w.year ? `They only do as less overtime, fewer temps or more orders. ${portion(w.cost / w.year)} of the saving is enough to pay for the work within a year.` : 'They only do as less overtime, fewer temps or more orders, and the first year does not pay for all of this.', 'Agree now which hours go: overtime first.'], ['Stock lands in the wrong slot', 'Pickers then stand in front of an empty or a wrong slot.', 'Book each move when it is made, not the next day.']);
       const lead = [...new Set(p.steps.slice(0, 6).map(m => paper ? printed(S.data.items[m.item]).name : S.data.items[m.item].name))].filter(x => x !== 'Item').slice(0, 2), later = nights - 1, less = k ? k.day / r.wage : 0;
       if (S.sample) d.before.push('Load your own orders. An order history is enough to start.'); d.before.push('Set your real labor cost, and the lines an hour your crew picks.'); d.steps = [...(p.changed ? [`Get a price for the racks. ${near100(rackCost())} is a planning number from the price list on this page.`] : []), ...(k ? [`${p.changed ? 'Once the racks stand' : 'Tonight'}, ${plural(S.crewN, 'person', 'people')} make the ${later > 0 ? 'first ' : ''}${plural(k.n, 'move')} in about ${hoursOf(k.hours / S.crewN)}${lead.length ? `, starting with ${lead.join(' and ')}` : ''}.`] : []), ...(less > .05 && later > 0 ? [`Count for a week. Expect ${less < 1 ? plural(Math.round(less * 60), 'minute') : `${fmt(less, 1)} hours`} less work a day.`] : []), ...(later > 0 ? [`If it holds, make the other ${plural(w.n - k.n + (w.own ? S.manual.length : 0), 'move')} over ${plural(later, 'night')}.`] : []), 'Run it again when the season or the best sellers change.'];
     }
@@ -7235,22 +7243,29 @@ function scenes() {
   const { today: a, plan: b } = S.look, p = S.plan, N = S.data.items.length, v = savings(), old = p.free ? 'the ABC plan' : 'today', out = [], add = s => out.push(s);
   const by = S.data.items.map((_, s) => s).sort((x, y) => p.perItem[y][0] - p.perItem[x][0]), top = by.slice(0, Math.max(1, Math.round(N / 10))).filter(s => slotAt(0, s)), all = p.perItem.reduce((x, r) => x + r[0], 0), share = top.reduce((x, s) => x + p.perItem[s][0], 0) / Math.max(1e-9, all), spots = new Set(top.map(s => slotAt(0, s).aisle)).size, aisles = S.Bs[0].aisles.length;
   add({ len: 9, go() { setShow('today'); setColor('speed'); S.t = 1800; S.speed = 20; S.playing = true; }, tick: f => glide({ az: -.95, el: .5, zoom: 1, lift: .16 }, { az: -.2, el: .42, zoom: .72, lift: .12 }, ease(f)),
-    title: `${fmt(N)} items, ${fmt(S.slots[0].length)} slots`, text: `The brighter a box, the more often it is picked. The busiest ${plural(top.length, 'item')} bring ${pct(share)} of the picks. ${p.free ? 'A simple ABC plan puts them' : 'Today they sit'} in ${spots === aisles && aisles > 1 ? `all ${aisles}` : `${spots} of ${aisles}`} aisles.` });
+    title: v.day >= 1 ? p.free ? `${fmt(N)} items need a place` : `This floor loses ${money(v.day)} every working day` : `${fmt(N)} items, ${fmt(S.slots[0].length)} slots`, text: `${v.day >= 1 && !p.free ? `${fmt(N)} items, and ${plural(p.steps.length, 'move')} to a better place would pay for ${p.steps.length === 1 ? 'itself' : 'themselves'}. ` : ''}The brighter a box, the more often it is picked. The busiest ${plural(top.length, 'item')} bring ${pct(share)} of the picks. ${p.free ? 'A simple ABC plan puts them' : 'Today they sit'} in ${spots === aisles && aisles > 1 ? `all ${aisles}` : `${spots} of ${aisles}`} aisles.` });
   add({ len: 10, go() { setShow('today'); const r = goodRide(S.look.simToday, S.Bs[0], 66); S.t = r.t; S.speed = 6; S.playing = true; if (views[1] && S.dim === '3d') views[1].view('ride', r.who); },
-    title: `Walking is ${pct(a.sec.walk / a.pickSec)} of the picking time`, text: `${fmt(a.walkFeet / a.lines)} feet for every line. Together the crew walks ${fmt(a.walkFeet / 5280)} miles a day.` });
+    title: `Walking is ${pct(a.sec.walk / a.pickSec)} of the picking time`, text: `${fmt(a.walkFeet / a.lines)} feet for every line. Together the crew walks ${fmt(a.walkFeet / 5280)} miles a day. That is ${round100(yearly(a.sec.walk))} of labor a year.` });
   const n = S.n, moving = p.free ? N : n + (p.changed ? p.out.length : 0);
   if (moving && views[1] && S.dim === '3d') {
-    const len = Math.min(17, 7 + moving / 20), script = FILM.script({ plan: p, at: S.look.at, n, items: N, seconds: len, fly: FLY }), full = savedAfter(n), scale = full > 0 && v.day > 0 ? v.day / S.rules.wage * HOURS / full : 0, outs = p.changed ? script.steps - n : 0;
-    if (script.steps) add({ len: Math.max(len, script.end) + 1.6, go() { setShow('plan'); setColor('speed'); S.t = 0; S.playing = false; story.play = FILM.player(script); story.stamp = 0; story.play.go(-1); },
-      tick(f, t) { const m = story.play; if (m.go(t)) story.stamp++; glide({ az: .55, el: .95, zoom: .94, lift: .14 }, { az: -.42, el: .62, zoom: .8, lift: .16 }, ease(f)); const k = Math.max(0, m.landed - outs); const saved = yearly(savedAfter(k) * scale); return p.free ? [`${fmt(m.landed)} of ${fmt(script.steps)}`, 'items in their slots'] : scale ? [round100(Math.abs(saved)), `${saved < 0 ? 'more labor' : 'saved'} a year ${k ? `after ${plural(k, 'move')}` : 'before the first move'}`, saved < 0] : [fmt(m.landed), 'moves made']; },
-      title: p.free ? 'Every item gets its place' : p.changed ? 'New racks, then the moves' : `${plural(n, 'move')}, the best first`, text: p.free ? 'The busiest come first. Each one goes where walking, reaching and refilling take the least time.' : `The first moves save the most. All of them take ${fmt(v.work)} hours of work, once.` });
+    // The first night on its own, then the rest. An empty building and new racks are one scene.
+    const first = p.free || p.changed ? 0 : tonightMoves(), nights = schedule(p.steps.slice(0, n)).list.length, full = savedAfter(n), scale = full > 0 && v.day > 0 ? v.day / S.rules.wage * HOURS / full : 0;
+    const fly = (skip, upTo, count, title, text) => {
+      const len = Math.min(17, 7 + count / 20), script = FILM.script({ plan: p, at: S.look.at, n: upTo, items: N, seconds: len, fly: FLY, skip }), outs = p.changed ? script.steps - n : 0; if (!script.steps) return;
+      add({ len: Math.max(len, script.end) + 1.6, go() { setShow('plan'); setColor('speed'); S.t = 0; S.playing = false; story.play = FILM.player(script); story.stamp = 0; story.play.go(-1); }, title, text,
+        tick(f, t) { const m = story.play; if (m.go(t)) story.stamp++; const w = skip ? .5 + f / 2 : upTo < n ? f / 2 : f; glide({ az: .55, el: .95, zoom: .94, lift: .14 }, { az: -.42, el: .62, zoom: .8, lift: .16 }, ease(w)); const k = skip + Math.max(0, m.landed - outs), saved = yearly(savedAfter(k) * scale); return p.free ? [`${fmt(m.landed)} of ${fmt(script.steps)}`, 'items in their slots'] : scale ? [round100(Math.abs(saved)), `${saved < 0 ? 'more labor' : 'saved'} a year ${k ? `after ${plural(k, 'move')}` : 'before the first move'}`, saved < 0] : [fmt(m.landed), 'moves made']; } });
+    };
+    if (first && first < n) {
+      const one = schedule(p.steps).list[0]; fly(0, first, first, `Tonight: ${plural(first, 'move')}`, `${plural(S.crewN, 'person', 'people')}, about ${hoursOf(one.min / 60 / S.crewN)}. That alone wins back ${portion(savedAfter(first) / Math.max(1e-9, full))} of the loss.`);
+      fly(first, n, n - first, `Then ${plural(n - first, 'more', 'more')}, over ${plural(nights - 1, 'night')}`, `The first moves save the most. All of them take ${fmt(v.work)} hours of work, once.`);
+    } else fly(0, n, moving, p.free ? 'Every item gets its place' : p.changed ? 'New racks, then the moves' : first ? `Tonight: ${plural(n, 'move')}` : `${plural(n, 'move')}, the best first`, p.free ? 'The busiest come first. Each one goes where walking, reaching and refilling take the least time.' : `The first moves save the most. All of them take ${fmt(v.work)} hours of work, once.`);
   }
   const e0 = S.look.simToday.end, e1 = S.look.simPlan.end, early = Math.round((e0 - e1) / 60);
   add({ len: 15, race: true, go() { setShow(innerWidth < 700 && innerHeight < 560 ? 'plan' : 'both'); setColor('speed'); S.t = 0; S.speed = Math.max(e0, e1) / 13; S.playing = true; }, tick: f => glide({ az: -.42, el: .8, zoom: .86, lift: .2 }, { az: -.28, el: .66, zoom: .76, lift: .2 }, f),
     title: 'Same crew, same orders', text: early > 2 ? `One day on both plans. With the new plan the last order is picked at ${clock(e1)}, ${early < 90 ? plural(early, 'minute') : `${fmt(early / 60, 1)} hours`} earlier.` : `One day on both plans, minute by minute.` });
   const less = 1 - b.total / a.total, tested = p.unseen ? `Measured on ${plural(p.check.length, 'day')} of orders that were not used to make the plan.` : '';
   add({ len: Infinity, last: true, go() { setShow('plan'); S.t = 5400; S.speed = 20; S.playing = true; }, tick: (f, t) => camera({ az: -.42 + t * .03, el: .5, zoom: .82, lift: .26 }),
-    title: v.year > 0 ? `${round100(v.year)} a year` : 'No plan beats this one yet', text: v.year > 0 ? `${fmt(less * 100, 1)}% less labor than ${old}.${v.cost ? ` The ${v.racks ? 'racks and moves cost' : 'moves cost'} ${money(v.cost)} once and pay back in ${longTime(v.days)}.` : ''} ${tested}` : `The slots already suit these orders. Try another goal, other racks or a busier season. ${tested}` });
+    title: v.year > 0 ? `${round100(v.year)} a year` : 'No plan beats this one yet', text: v.year > 0 ? `${fmt(less * 100, 1)}% less labor than ${old}.${v.cost ? ` The ${v.racks ? 'racks and moves cost' : 'moves cost'} ${money(v.cost)} once and pay back in ${longTime(v.days)}. Every working day without them costs ${money(v.day)}.` : ''} ${tested}` : `The slots already suit these orders. Try another goal, other racks or a busier season. ${tested}` });
   return out;
 }
 function startStory() {

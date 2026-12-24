@@ -2,16 +2,17 @@
    No page code in here, so the tests can check that the film ends in exactly the plan on the page. */
 const FILM = (() => {
   // plan: what the worker returned. at: the plan to end in. n: how many of the ranked moves are made.
-  // seconds: how long the film may take. fly: how long one box is in the air.
+  // skip: how many of them are made before the film begins. seconds: how long the film may take. fly: how long one box is in the air.
   // A flight is { item, a, b, t0, t1, step }: a is the slot it leaves, as [building, slot], or null when it comes from the dock.
-  function script({ plan, at, n, items, seconds, fly }) {
+  function script({ plan, at, n, items, seconds, fly, skip = 0 }) {
     const { base, from, steps, out, changed, free, perItem } = plan, nS = plan.slots.length, who = new Int32Array(nS).fill(-1), flights = [], ready = new Map(), open = new Float64Array(nS), gone = new Set(out);
     const list = [];   // what happens, in order: the boxes that take off together
     if (free) [...Array(items).keys()].filter(s => at[s] >= 0).sort((a, b) => perItem[b][0] - perItem[a][0]).forEach(s => list.push([[s, null, at[s]], ...(at[items + s] >= 0 ? [[s, null, at[items + s]]] : [])]));
     else {
       from.forEach((l, k) => { if (l >= 0 && !(changed && gone.has(k % items))) who[l] = k % items; });
       if (changed) for (const s of out) if (from[s] >= 0) list.push([[s, base[s] >= 0 ? [0, base[s]] : null, from[s]]]);
-      const now = Int32Array.from(from); for (const m of steps.slice(0, n)) {
+      const now = Int32Array.from(from); for (const m of steps.slice(0, skip)) { if (m.swap >= 0) { const to = m.second ? m.swapTo : m.from; now[m.swap] = to; who[to] = m.swap; } else if (!m.second) who[m.from] = -1; who[m.to] = m.item; if (!m.second) now[m.item] = m.to; }
+      for (const m of steps.slice(skip, n)) {
         const go = [[m.item, [1, now[m.item]], m.to, m.second]]; if (m.swap >= 0) { const to = m.second ? m.swapTo : m.from; go.push([m.swap, [1, now[m.swap]], to]); now[m.swap] = to; } if (!m.second) now[m.item] = m.to; list.push(go);
       }
     }
