@@ -125,6 +125,16 @@ A second set comes straight from a warehouse: the [picking data of a footwear ma
 
 The same data shows today's floor. Drop `Picking_Wave.csv` and `Storage_Location.csv` together, and set 178 working days. The page puts 2,261 of the 2,454 sizes at the slot each was picked from most, often several to a slot, and leaves out the top two levels and seven aisles, because next to nothing is picked there. Then it finds a floor that is mostly in good order: 38 moves for small items or 112 for hand-sized boxes save 2% to 4% of the labor and pay back in about 45 working days, while sorting everything by sales would take 2,454 moves and cost more than it saves in a year. If they were full cases, refills would weigh more and 343 moves would save 16%. 2,070 of the sizes were picked from more than one slot there, which the page points out, so read this as a test of the page, not as advice for that warehouse.
 
+A back test on that floor: the page planned from the first 158 days alone, and the orders of the next 20 working days then went into "Did it work?".
+
+| What is mostly picked there, assumed | The plan promised | The moves saved on the 20 days after |
+|---|---|---|
+| Small items | 23 minutes a day | 19 minutes |
+| Boxes you can hold in one hand | 27 minutes a day | 31 minutes |
+| Full cases | 3.7 hours a day | 4.5 hours |
+
+Those are real orders and real slots, but the hours are the model's, not a stopwatch on the crew. `node tools/backtest.js Picking_Wave.csv Customer_Order.csv` makes the two files to repeat it, next to `Storage_Location.csv`.
+
 <details><summary><b>Good to know: what is assumed, and what is left out</b></summary>
 
 - Matching the page to your crew's real pace adds the missing seconds to every line on both plans, so it does not make the savings bigger.
@@ -167,6 +177,7 @@ The tests check, among other things, that every listed move saves what it says, 
 | `src/match.js` | Recognizing columns, units, dates and location codes |
 | `src/data.js` | Turning files into items, orders and slots, with every problem listed |
 | `src/shop.js`, `tools/shop.js` | The real orders in the page, and the script that made them from the public file |
+| `tools/backtest.js` | Cuts the footwear warehouse's picks into before and after, for the back test |
 | `src/work.js` | Saving your work to a file and checking it on the way back |
 | `src/units.js` | Money and measures as the reader wants them |
 | `src/view2d.js`, `src/view3d.js` | The two live views |

@@ -3,7 +3,7 @@
 'use strict';
 const E = PRESLOT, $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n, d = 0) => !isFinite(n) ? '–' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }), U = UNITS, money = U.money, miles = U.miles, pct = v => Math.round(v * 100) + '%', copy = o => JSON.parse(JSON.stringify(o));
-const plural = (n, w, many) => `${fmt(n)} ${Math.abs(n) === 1 ? w : many || w + 's'}`;
+const plural = (n, w, many) => `${fmt(n)} ${Math.round(Math.abs(n)) === 1 ? w : many || w + 's'}`;
 const SPEEDS = ['#123a70', '#1b5db0', '#338ced', '#84b9f3', '#dcebfd'], REFILLS = ['#4a2410', '#8a3f17', '#e76624', '#f59a68', '#fcd3bb'], REACH = { good: '#00a888', stretch: '#d28e05', heavy: '#eb6263' }, DIM = '#33373c', ONE = '#6aabf1', TODAY = '#d28e05', PLAN = '#338ced';
 const START_CLOCK = 7 * 3600;
 
@@ -265,7 +265,7 @@ function drawAmount() {
   if (!p.changed && S.n === p.steps.length && !S.manual.length) noteBare(S, measure(S, p, S.look, S.n)); const N = p.steps.length; if (!N && !p.changed) { el.innerHTML = '<b>No move pays back in time</b><p class="wide">Today\'s slots already suit these orders. Allow a longer payback under Rules and costs to see more.</p>'; return; }
   if (!el.querySelector('input') || +el.dataset.n !== N) { el.dataset.n = N; el.innerHTML = `<div><b id="amtN"></b><p id="amtP"></p></div><input type="range" id="amt" min="0" max="${N}" aria-label="Moves to make, best first"><div class="seg" id="amtSet"><button data-v="shift">Tonight</button><button data-v="half">Best quarter</button><button data-v="all">All that pay back</button></div>`; }
   $('#amt').value = S.n; $('#amtN').textContent = `${S.n === N ? 'All ' : ''}${plural(S.n, 'move')}`; const all = { shift: tonightMoves(), half: Math.round(N / 4), all: N }; document.querySelectorAll('#amtSet button').forEach(b => b.setAttribute('aria-pressed', all[b.dataset.v] === S.n));
-  $('#amtP').textContent = S.n || p.changed ? `${plural(v.work, 'hour')} of work, once, for ${money(v.cost - v.racks - v.other)}${v.racks ? `, and ${money(v.racks)} for the new racks` : ''}${v.other ? `, and ${money(v.other)} of other costs` : ''}. ${v.day > 0 ? `Paid back in ${longTime(v.days)}.` : 'On the check days this does not pay back.'}${racksLine()}` : 'Drag to choose how much to change. The best moves come first.';
+  $('#amtP').textContent = S.n || p.changed ? `${hoursOf(v.work)} of work, once, for ${money(v.cost - v.racks - v.other)}${v.racks ? `, and ${money(v.racks)} for the new racks` : ''}${v.other ? `, and ${money(v.other)} of other costs` : ''}. ${v.day > 0 ? `Paid back in ${longTime(v.days)}.` : 'On the check days this does not pay back.'}${racksLine()}` : 'Drag to choose how much to change. The best moves come first.';
 }
 // What new racks add to a plan that only moves items. Good moves save so much that next to them any rack seems worth its
 // money, so the same setup with today's racks is worked out too, by a helper of its own when it is not known yet.
