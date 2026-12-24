@@ -36,7 +36,7 @@ const PRESLOT = (() => {
     method: 'cart', passSec: 14, routing: 'short', ordersPerTrip: 4, pickers: 7, shiftHours: 8,
     goldenLow: 28, goldenHigh: 62, heavyLb: 35, heavyMaxIn: 62, keepHeavyLow: true, secondSlots: true, separateAlikes: true, heavyFirst: true, keepFamilies: false, familySec: 6,
     pickSec: 9, unitSec: 1.6, reachSec: 3, farReachSec: 6, tripSec: 90, refillMin: { pallet: 3, double: 4.4, lane: 2.2, deck: 2.2, flow: 1.6, shelf: 1.2, bins: .8 },
-    wage: 27, daysYear: 255, trucks: 3, moveMin: { pallet: 9, double: 13, lane: 14, deck: 7, flow: 7, shelf: 5, bins: 3 }, horizonDays: 90, movePay: 100, otherCost: 0,   // moving stock is paid at this percentage of the wage; other costs are paid once, in dollars
+    wage: 27, daysYear: 255, trucks: 3, moveMin: { pallet: 9, double: 13, lane: 14, deck: 7, flow: 7, shelf: 5, bins: 3 }, horizonDays: 90, movePay: 100, otherCost: 0, rent: 11,   // rent in dollars a square foot a year; moving stock is paid at this percentage of the wage; other costs are paid once, in dollars
     bayCost: { pallet: 550, double: 1100, lane: 2600, deck: 800, flow: 1900, shelf: 320, bins: 480 },   // dollars for one 8 ft bay on one side of an aisle, installed
     weights: { walk: 1, reach: 1, refill: 1, wait: 1 },
   };
