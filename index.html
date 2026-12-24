@@ -6010,7 +6010,8 @@ const FILM = (() => {
       const t0 = Math.max(k * gap, ...go.map(([s]) => ready.get(s) || 0), ...go.map(([, , b]) => open[b])), t1 = t0 + fly;
       for (const [item, a, b, stays] of go) { flights.push({ item, a, b, t0, t1, step: k + 1, stays: !!stays }); ready.set(item, t1); if (a && a[0] === 1 && !stays) open[a[1]] = t0; }
     });
-    const events = flights.flatMap(f => [...(f.a && f.a[0] === 1 && !f.stays ? [[f.t0, 0, f]] : []), [f.t1, 1, f]]).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    // At the same moment a box lands before it takes off again, or it would stay behind in the slot.
+    const events = flights.flatMap(f => [...(f.a && f.a[0] === 1 && !f.stays ? [[f.t0, 0, f]] : []), [f.t1, 1, f]]).sort((x, y) => x[0] - y[0] || y[1] - x[1]);
     return { first, flights, events, steps: list.length, end: flights.reduce((a, f) => Math.max(a, f.t1), 0) };
   }
   // Plays a script: go(t) moves the clock on, and then who says which item stands in each slot.
