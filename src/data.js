@@ -15,7 +15,17 @@ const DATA = (() => {
   const TYPICAL = { case: ['Full cases', 14, 10, 8], box: ['Boxes you can hold in one hand', 9, 6, 4], small: ['Small items', 6, 4, 2] };
   // The filled rows under the titles, each with a reader for its cells. Titles repeated on every printed page are passed over.
   function* rowsOf(m) {
-    const { col, rows, titles } = m, idAt = col.id; for (let r = m.head + 1; r < rows.length; r++) { const row = rows[r]; if (!row || !row.some(filled)) continue; if (m.head >= 0 && idAt != null && titles[idAt] && text(row[idAt]) === titles[idAt]) continue; yield [r + 1, key => col[key] == null ? undefined : row[col[key]]]; }
+    const { col, rows, titles } = m, idAt = col.id; for (let r = m.head + 1; r < rows.length; r++) { const row = rows[r]; if (!row || !row.some(filled)) continue; if (m.head >= 0 && idAt != null && titles[idAt] && text(row[idAt]) === titles[idAt]) continue; yield [r + 1, m.vary && m.vary.length ? key => col[key] == null ? undefined : key === 'id' ? variant(row, m) : row[col[key]] : key => col[key] == null ? undefined : row[col[key]]]; }
+  }
+  // Shoes and clothes have one code for all sizes and colors. Every size and color has a slot of its own, so it is an item of its own.
+  const plain = v => { const s = text(v), n = Number(s); return s && n === n ? String(n) : s; }, variant = (row, m) => { const id = text(row[m.col.id]); return id && [id, ...m.vary.map(i => plain(row[i])).filter(Boolean)].join('-'); };
+  function varied(orders, items) {
+    for (const m of [...orders, ...items]) m.vary = []; if (items.length && !items.every(m => m.col.size != null || m.col.color != null)) return '';
+    const said = []; for (const key of ['color', 'size']) {
+      if (orders.some(m => m.col[key] == null) || items.some(m => m.col[key] == null)) continue; const first = new Map(), more = new Set(); for (const m of orders) for (const [, cell] of rowsOf(m)) { const id = text(cell('id')), v = plain(cell(key)); if (!id || !v) continue; if (!first.has(id)) first.set(id, v); else if (first.get(id) !== v) more.add(id); }
+      if (more.size > first.size * .1) { for (const m of [...orders, ...items]) m.vary.push(m.col[key]); said.push(key); }
+    }
+    return said.join(' and ');
   }
   const NO_ZONE = /^(|-+|0|x|n|no|none|n\/?a|na|null|false|ambient|amb|dry|dry goods|normal|standard|std|general|gen|regular|room temp.*|non.?haz.*|not haz.*)$/i;
   function zoneReader(m) {
@@ -163,12 +173,17 @@ const DATA = (() => {
   function build(maps, name = 'Your data', opt = {}) {
     const issues = [], say = (sheet, row, text, bad) => issues.push({ sheet, row, text, bad }), of = k => maps.filter(m => m.kind === k); let I = of('Items'); const all = of('Orders'), lined = all.some(m => m.col.id != null && m.col.order != null), S = of('Slots'); for (const m of maps) m.header = lined && m.kind === 'Orders' && m.col.id == null && m.col.order != null && m.col.date != null; const heads = all.filter(m => m.header), O = all.filter(m => !m.header).map(m => { m.dated = heads.length > 0 && m.col.date == null; return m; }), end = (data, summary) => { const out = grouped(issues); return { data: out.some(x => x.bad) ? null : data, issues: out, summary, maps, codes: opt.codes || null }; }; opt.codes = null;
     if (!O.length) say('Orders', 0, 'There is no sheet with orders. It needs an order ID and an item ID on every line.', true);
-    let flat = false; if (!I.length && O.length) { I = O.map(m => M.also(m, 'Items')).filter(m => m.col.id != null); flat = true; }
+    const kinds = varied(O.filter(m => m.col.id != null), I.filter(m => m.col.id != null)); let flat = false; if (!I.length && O.length) { I = O.map(m => M.also(m, 'Items')).filter(m => m.col.id != null); flat = true; }
     for (const [k, list] of [['Items', I], ['Orders', O], ['Slots', S]]) for (const m of list) for (const [key, title, need] of SHEETS[k].cols) if (need === 1 && m.col[key] == null) say(k, 0, `No column of "${m.name}" is matched to ${title}.`, true);
     if (issues.length) return end(null);
-    const quiet = flat ? (s, r, t, b) => { if (!/twice|No item ID|fee or a service/.test(t)) say(s, r, t, b); } : say, { items, index, fees } = readItems(I, quiet, flat ? [] : O); if (flat) say('Items', 0, 'There is no items sheet, so the items come from the order lines.');
+    const quiet = flat ? (s, r, t, b) => { if (!/twice|No item ID|fee or a service/.test(t)) say(s, r, t, b); } : say, { items, index, fees } = readItems(I, quiet, flat ? [] : O); if (flat) say('Items', 0, 'There is no items sheet, so the items come from the order lines.'); if (kinds && items.length) say('Items', 0, `Item IDs are shared by several ${kinds === 'color' ? 'colors' : kinds === 'size' ? 'sizes' : 'colors and sizes'}, so each ${kinds} is an item of its own, such as ${items[0].id}.`);
     if (!items.length) { say('Items', 0, 'There are no usable rows.', true); return end(null); }
     let slots = null; if (S.length) { slots = readSlots(S, items, index, opt, say).slots; if (!slots.length && !issues.some(x => x.bad)) say('Slots', 0, 'No usable slots were found.', true); }
+    // A pick history names the slot on every line. Where an item was picked from several, the one used most in the last four weeks counts.
+    if (flat && I.some(m => m.col.slot != null)) {
+      const picks = [], uses = items.map(() => new Map()); let last = ''; I.forEach((m, k) => { if (m.col.slot == null) return; const src = O[k]; for (const [, cell] of rowsOf({ ...src, col: { ...src.col, slot: m.col.slot } })) { const i = index.get(text(cell('id'))), at = text(cell('slot')); if (i == null || !at) continue; const d = src.col.date != null && M.dayOf(cell('date'), src.dates) || ''; if (d > last) last = d; picks.push([i, at, d]); } });
+      const from = last ? new Date(Date.parse(last) - 27 * 864e5).toISOString().slice(0, 10) : ''; for (const [i, at, d] of picks) uses[i].set(at, (uses[i].get(at) || 0) + (d >= from ? 1 : 1e-6)); uses.forEach((u, i) => { if (u.size) items[i].slot = [...u].sort((a, b) => b[1] - a[1])[0][0]; });
+    }
     // Current slots without a slot list: they are the building on the page, or their codes say where they stand.
     let located = items.filter(i => i.slot).length;
     if (!slots && located) {
@@ -183,6 +198,14 @@ const DATA = (() => {
       const at = finder(); for (const s of slots) at.set(s.id, s.id); let gone = 0; for (const i of items) { for (const k of ['slot', 'slot2']) if (i[k]) { const id = at.get(i[k]); if (id) i[k] = id; else if (k === 'slot') gone++; } } located = items.filter(i => i.slot).length;
       if (gone && gone === located) { say('Slots', 0, `None of the current slots on the items is on the Slots sheet. An item has "${items.find(i => i.slot).slot}" and the sheet has "${slots[0].id}". The plan starts from an empty building.`); for (const i of items) i.slot = i.slot2 = ''; } else if (gone) say('Slots', 0, `${one(gone, 'current slot')} on the Items sheet ${gone === 1 ? 'is' : 'are'} not on the Slots sheet. Those items count as not slotted yet.`);
     }
+    // One item to a slot is what this page plans. Where many share one, there is no fair picture of today.
+    if (slots && slots.length) {
+      const taken = new Set(), shared = items.filter(i => i.slot && (taken.has(i.slot) || !taken.add(i.slot))); located = items.filter(i => i.slot).length;
+      if (shared.length > located * .2) { if (slots.length < items.length * 1.05) for (let k = issues.length - 1; k >= 0; k--) if (issues[k].sheet === 'Slots' && !issues[k].bad) issues.splice(k, 1); say('Slots', 0, `${one(shared.length, 'item shares', 'items share')} a slot with others today. This page gives every item a slot of its own, so it cannot compare with today and starts from an empty building${slots.length < items.length * 1.05 ? ' sized for your items' : ''}.`); for (const i of items) i.slot = i.slot2 = ''; located = 0; if (slots.length < items.length * 1.05) { slots = null; opt.codes = null; } }
+      else if (shared.length) say('Slots', 0, `${one(shared.length, 'item shares', 'items share')} a slot with another today. The first one keeps it. The others count as not slotted yet.`);
+      if (slots && slots.length < items.length) say('Slots', 0, `There are ${slots.length.toLocaleString('en-US')} slots for ${items.length.toLocaleString('en-US')} items, so at least ${one(items.length - slots.length, 'item')} will stay without one.`);
+      for (const i of shared) i.slot = ''; located = items.filter(i => i.slot).length;
+    }
     // Zones only mean something when both sides use them.
     const mine = new Map(); for (const i of items) if (i.zone) mine.set(i.zone.toLowerCase(), (mine.get(i.zone.toLowerCase()) || 0) + 1);
     if (slots) { for (const s of slots) if (s.zone && !mine.has(s.zone.toLowerCase()) && !/haz|chill|cold|cool|froz|freez|cage|secur/i.test(s.zone)) s.zone = ''; const names = new Map(); for (const i of items) if (i.zone) names.set(i.zone.toLowerCase(), i.zone); for (const s of slots) if (s.zone) s.zone = names.get(s.zone.toLowerCase()) || s.zone; }
@@ -190,11 +213,15 @@ const DATA = (() => {
     // Without sizes the quantities give a hint: hardly anyone picks ten full cases for one order line.
     const found = [], R = readOrders(O, index, fees, (...x) => found.push(x), heads, items), typical = TYPICAL[opt.typical] ? opt.typical : R.many > R.lines * .1 ? 'small' : 'case', guessed = complete(items, flat ? (s, r, t, b) => say(s, 0, t, b) : say, TYPICAL[typical]), bare = items.every(i => i.guessed); for (const x of found) say(...x); for (const i of items) { delete i.row; delete i.worth; i.name = i.name || i.id; i.family = i.family || 'All items'; }
     if (R.unknown > R.rows * .5) { for (let k = issues.length - 1; k >= 0; k--) if (/not on the Items sheet\. The line/.test(issues[k].text)) issues.splice(k, 1); say('Orders', 0, `Only ${Math.round((1 - R.unknown / R.rows) * 100)}% of the order lines have an item from the Items sheet. An order line has "${R.example[0]}" and an item is "${items[0].id}". Check which columns hold the item ID.`, R.unknown > R.rows * .9); }
-    if (R.noDate === R.lines && R.lines) say('Orders', 0, heads.length ? `No order in "${heads[0].name}" has the same ID as an order line, so the dates are missing and all lines count as one day.` : 'There are no usable dates, so all lines count as one day.'); else if (heads.length && O.some(m => m.col.date == null)) say('Orders', 0, `The dates come from "${heads.map(m => m.name).join('" and "')}", by order ID.`);
+    // Without dates somebody has to say how many days the orders are from. Every daily and yearly figure hangs on it.
+    let undated = 0; if (R.noDate === R.lines && R.lines) {
+      const why = heads.length ? `No order in "${heads[0].name}" has the same ID as an order line, so the dates are missing.` : 'There are no usable dates.', n = R.orders.length; undated = n < 40 && !opt.days ? 0 : Math.max(1, Math.min(n, opt.days || 10));
+      if (undated) { if (undated > 1) R.orders.forEach((o, k) => { o.day = 'Day ' + String(Math.floor(k * undated / n) + 1).padStart(3, '0'); }); say('Orders', 0, `${why} The orders are spread evenly over ${one(undated, 'working day')}${opt.days ? '' : ', which is only a guess. Set the real number above, because every daily and yearly figure depends on it'}.`); } else say('Orders', 0, why.replace(/\.$/, '') + (heads.length ? ' and all lines count as one day.' : ', so all lines count as one day.'));
+    } if (!undated && R.noDate < R.lines && heads.length && O.some(m => m.col.date == null)) say('Orders', 0, `The dates come from "${heads.map(m => m.name).join('" and "')}", by order ID.`);
     if (!R.orders.length && !issues.some(x => x.bad)) say('Orders', 0, 'No usable order lines are left after the checks.', true);
     const days = new Set(R.orders.map(o => o.day)).size; if (days < 4 && R.orders.length) say('Orders', 0, `Only ${one(days, 'day')} of orders. With four or more, the plan is also checked on days it has not seen.`);
     if (items.length > 12000 || (slots || []).length > 20000) say('Items', 0, 'This is a large file. The first plan can take up to a minute.');
-    return end({ name: name.replace(/\.\w{2,5}$/, ''), items, orders: R.orders, slots }, { items: items.length, orders: R.orders.length, lines: R.lines, days, slots: slots ? slots.length : 0, located, guessed, typical: bare ? typical : '' });
+    return end({ name: name.replace(/\.\w{2,5}$/, ''), items, orders: R.orders, slots }, { items: items.length, orders: R.orders.length, lines: R.lines, days, slots: slots ? slots.length : 0, located, guessed, typical: bare ? typical : '', undated });
   }
   const check = (sheets, name, opt) => build(match(sheets), name, opt);
   async function readFiles(files) {
