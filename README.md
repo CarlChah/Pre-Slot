@@ -30,7 +30,7 @@ Why it pays: picking is often put at [55% of what a warehouse costs to run](http
 
 One button turns this into a [one-page PDF brief](docs/sample-brief.pdf) for the person who signs off, another into a [business case in Excel](docs/sample-business-case.xlsx) for the person who checks the numbers. Every result in it is a formula, so finance can put in its own labor cost, working days, discount rate or the share of saved hours that really turns into money, and see the payback move. If new racks do not pay for themselves, the page says so and recommends the moves alone.
 
-Three made-up companies are built in, so you can show the one closest to yours. Pick one under Your data.
+Three made-up companies are built in, so you can show the one closest to yours. The page asks on the first visit, and they stay under Your data.
 
 | Made-up company | Doing nothing costs | Tonight's moves | Every move that pays back |
 |---|---|---|---|
