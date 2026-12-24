@@ -12,6 +12,7 @@ const DATA = (() => {
   // Lines on an order that nobody picks from a slot, such as postage. Real exports are full of them.
   const FEE = /^((dot ?com|express|standard|next day|free|flat rate|international) )?(postage|shipping|freight|carriage|delivery|handling)( (and|&|handling|packing|packaging|insurance|costs?|charges?|fees?))*$|^(post|discounts?|coupon|gift (card|voucher|certificate)s?|store credit|sales tax|tax|vat|tip|manual|surcharge|bank charges?|refund|rounding|write.?off|adjust(ments?)?|adjust bad debt|(.{1,24} )?fees?|\w{2,20}fee)$/i, isFee = o => FEE.test(o.name || o.id) || FEE.test(o.id);
   // What an item measures when the files hold no sizes at all, by what is mostly picked.
+  const HEAP = 30;   // more items than this under one name is no slot
   const TYPICAL = { case: ['Full cases', 14, 10, 8], box: ['Boxes you can hold in one hand', 9, 6, 4], small: ['Small items', 6, 4, 2] };
   // The filled rows under the titles, each with a reader for its cells. Titles repeated on every printed page are passed over.
   function* rowsOf(m) {
@@ -87,10 +88,10 @@ const DATA = (() => {
   const TYPE = [[/double|2.?deep|two.?deep|drive.?in|push.?back|doppelt|doble/i, 'double'], [/pallet.?(flow|lane|live)|\bpfl?\b|palettes? dynami|palettendurchlauf|paletas din/i, 'lane'], [/case.?rack|deck|hand.?stack|long.?span|weitspann/i, 'deck'], [/flow|lane|gravity|live|\bcfr?\b|dynami|dinami|durchlauf/i, 'flow'], [/\bbins?\b|drawer|tote|small.?part|\bbacs?\b|tiroir|kasten|behalter|cajon|gaveta/i, 'bins'], [/palettenregal|palett?ier/i, 'pallet'], [/shel|stati|clip|regal|rayon|tablette|fachboden|estant/i, 'shelf'], [/pal|plt|rack|floor|full|select/i, 'pallet']];
   const RESERVE = /reserv|over.?stock|buffer|stag|dock|ship|receiv|door|quarant|damag|return|virtual|transit|not.?pick/i;
   // Without a type, the size of a slot tells it, and otherwise how many levels and places a bay has.
-  function kindOf(list) {
+  function kindOf(list, crowd = 1) {   // crowd: items to a slot. Pallet racks that hold several are stacked by hand
     const mid = k => { const v = list.map(s => s[k]).filter(x => x > 0).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : 0; }, w = mid('w'), d = mid('d'), h = mid('h');
     if (w && h) return w >= 34 && h >= 40 ? d >= 150 ? 'lane' : d >= 80 ? 'double' : 'pallet' : d >= 60 ? 'flow' : w <= 11 && h <= 14 ? 'bins' : h >= 20 && w >= 20 && d >= 36 ? 'deck' : 'shelf';
-    const levels = new Set(list.map(s => s.level)).size, across = Math.max(...list.map(s => s.pos)); return levels <= 2 && across <= 3 ? 'pallet' : levels >= 7 || across >= 9 ? 'bins' : 'shelf';
+    const levels = new Set(list.map(s => s.level)).size, across = Math.max(...list.map(s => s.pos)); return levels <= 2 && across <= 3 ? crowd > 1.5 ? 'deck' : 'pallet' : levels >= 7 || across >= 9 ? 'bins' : 'shelf';
   }
   // Numbers from 1 for levels, places and bays that are written as letters, tens or anything else in order.
   function ranked(values, most) {
@@ -125,10 +126,13 @@ const DATA = (() => {
     });
     // What kind of rack it is, by the word used for it, or by aisle where there is none.
     const groups = new Map(), taken = new Set(items.flatMap(i => [i.slot, i.slot2]).filter(Boolean).map(loose)), told = new Set(); for (const s of out) { const plain = s.kind.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), t = TYPE.find(([re]) => re.test(plain)); if (t) { s.type = t[1]; continue; } const k = s.kind ? 'w' + s.kind : 'a' + s.aisle; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
-    for (const [k, g] of groups) { const t = kindOf(g); for (const s of g) s.type = t; if (k[0] === 'w') say(sheet, 0, `The type "${g[0].kind}" is read as ${E.TYPES[t].name.toLowerCase()}. Write the kind of rack in the Type column if that is wrong.`); else told.add(t); }
+    const full = new Map(); for (const i of items) if (i.slot) full.set(loose(i.slot), (full.get(loose(i.slot)) || 0) + 1); for (const [k, g] of groups) { const n = g.map(s => full.get(loose(s.id)) || 0).filter(Boolean), t = kindOf(g, n.length ? n.reduce((a, b) => a + Math.min(b, HEAP), 0) / n.length : 1); for (const s of g) s.type = t; if (k[0] === 'w') say(sheet, 0, `The type "${g[0].kind}" is read as ${E.TYPES[t].name.toLowerCase()}. Write the kind of rack in the Type column if that is wrong.`); else told.add(t); }
     if (told.size) say(sheet, 0, `No rack types are given, so the racks are read as ${[...told].map(t => E.TYPES[t].name.toLowerCase()).join(' and ')} from the slots in them. Add a Type column if that is wrong.`);
-    // High levels of pallet racks are reserve, unless items are picked there.
-    const high = s => s.level > 2 && /pallet|double|lane/.test(s.type), picked = new Set(out.filter(s => high(s) && taken.has(loose(s.id))).map(s => s.level)), kept = out.filter(s => !high(s) || picked.has(s.level) || !taken.size); if (kept.length < out.length) say(sheet, 0, `${one(out.length - kept.length, 'pallet position')} above the second level left out as reserve, because no item is picked there today.`);
+    // High levels of pallet racks are reserve, unless items are picked there. So are top levels of any rack without a type where next to nothing is.
+    const high = s => s.level > 2 && /pallet|double|lane/.test(s.type), picked = new Set(out.filter(s => high(s) && taken.has(loose(s.id))).map(s => s.level)), tops = new Map(); for (const s of out) if (!s.kind && !high(s)) { const t = tops.get(s.level) || [0, 0]; t[0]++; if (taken.has(loose(s.id))) t[1]++; tops.set(s.level, t); }
+    let idle = Infinity; for (const l of [...tops.keys()].sort((a, b) => b - a)) { const [n, used] = tops.get(l), low = [...tops].filter(x => x[0] < l).reduce((a, x) => [a[0] + x[1][0], a[1] + x[1][1]], [0, 0]); if (n < 10 || used > Math.max(1, n * .03) || low[1] < 40 || low[1] < low[0] * .3) break; idle = l; }
+    const spare = s => !s.kind && !high(s) && s.level >= idle && !taken.has(loose(s.id)), kept = out.filter(s => !spare(s) && (!high(s) || picked.has(s.level) || !taken.size)), over = out.filter(spare).length; if (kept.length + over < out.length) say(sheet, 0, `${one(out.length - kept.length - over, 'pallet position')} above the second level left out as reserve, because no item is picked there today.`);
+    if (over) say(sheet, 0, `${one(over, 'slot')} from level ${idle} up left out as reserve, because next to nothing is picked there today. If they are for picking, add a Type column that says what they are, such as shelf.`);
     if (opt.flip) { const far = new Map(); for (const s of kept) far.set(s.aisle, Math.max(far.get(s.aisle) || 1, s.bay)); const top = Math.max(1, ...far.values()); for (const s of kept) s.bay = top + 1 - s.bay; }
     const most = new Map(), key = s => [s.aisle, s.bay, s.side, s.level].join('|'); for (const s of kept) most.set(key(s), Math.max(most.get(key(s)) || 1, s.pos));
     const slots = kept.map(s => { const T = E.TYPES[s.type], n = most.get(key(s)), base = s.base >= 0 ? s.base : T.base + (s.level - 1) * T.rise; return { id: s.id, type: s.type, aisle: s.aisle, bay: s.bay, side: s.side, level: s.level - 1, pos: s.pos - 1, posCount: n, w: s.w || (T.pallets ? 46 : Math.max(5, Math.min(46, Math.floor(96 / n) - 2))), d: s.d || T.slotD, h: s.h || T.slotH, base, z: base + T.pickIn, maxW: s.maxW || T.maxW, zone: s.zone }; });
@@ -186,7 +190,9 @@ const DATA = (() => {
       const from = last ? new Date(Date.parse(last) - 27 * 864e5).toISOString().slice(0, 10) : ''; for (const [i, at, d] of picks) uses[i].set(at, (uses[i].get(at) || 0) + (d >= from ? 1 : 1e-6));
       if (names.size > items.length * .1) { uses.forEach((u, i) => { if (u.size) items[i].slot = [...u].sort((a, b) => b[1] - a[1])[0][0]; }); say('Slots', 0, 'Where the items are today comes from the order lines, by the slot each one was picked from most in the last four weeks.'); }   // a handful of names are shops or sites, not slots
     }
-    let slots = null; if (S.length) { slots = readSlots(S, items, index, opt, say).slots; if (!slots.length && !issues.some(x => x.bad)) say('Slots', 0, 'No usable slots were found.', true); }
+    // A name with far more items than a slot holds is a dock, a cart or a place for stock on the move.
+    const heaps = () => { const n = new Map(); for (const i of items) if (i.slot) n.set(i.slot, (n.get(i.slot) || 0) + 1); const list = [...n].filter(x => x[1] > HEAP); if (!list.length) return; const off = new Set(list.map(x => x[0])); for (const i of items) if (off.has(i.slot)) i.slot = i.slot2 = ''; say('Slots', 0, `${list.length === 1 ? `${list[0][0]} holds ${list[0][1].toLocaleString('en-US')} items` : `${list.length} locations, such as ${list[0][0]}, hold more than ${HEAP} items each`}. That is more than a slot holds, so it is taken as a place for stock on the move, and those items count as not slotted yet.`); };
+    heaps(); let slots = null; if (S.length) { slots = readSlots(S, items, index, opt, say).slots; if (!slots.length && !issues.some(x => x.bad)) say('Slots', 0, 'No usable slots were found.', true); heaps(); }
     // Current slots without a slot list: they are the building on the page, or their codes say where they stand.
     let located = items.filter(i => i.slot).length;
     if (!slots && located) {
@@ -198,16 +204,19 @@ const DATA = (() => {
       }
     }
     if (slots && slots.length) {
-      const at = finder(); for (const s of slots) at.set(s.id, s.id); let gone = 0; for (const i of items) { for (const k of ['slot', 'slot2']) if (i[k]) { const id = at.get(i[k]); if (id) i[k] = id; else if (k === 'slot') gone++; } } located = items.filter(i => i.slot).length;
-      if (gone && gone === located) { say('Slots', 0, `None of the current slots on the items is on the Slots sheet. An item has "${items.find(i => i.slot).slot}" and the sheet has "${slots[0].id}". The plan starts from an empty building.`); for (const i of items) i.slot = i.slot2 = ''; } else if (gone) say('Slots', 0, `${one(gone, 'current slot')} on the Items sheet ${gone === 1 ? 'is' : 'are'} not on the Slots sheet. Those items count as not slotted yet.`);
+      const at = finder(); for (const s of slots) at.set(s.id, s.id); let gone = 0, odd = ''; located = items.filter(i => i.slot).length; for (const i of items) { for (const k of ['slot', 'slot2']) if (i[k]) { const id = at.get(i[k]); if (id) i[k] = id; else { if (k === 'slot') { gone++; odd = odd || i.slot; } i[k] = ''; } } }
+      if (gone && gone === located) { say('Slots', 0, `None of the current slots on the items is on the Slots sheet. An item has "${odd}" and the sheet has "${slots[0].id}". The plan starts from an empty building.`); for (const i of items) i.slot2 = ''; } else if (gone) say('Slots', 0, S.length ? `${one(gone, 'item has a current slot', 'items have a current slot')} that is not on the Slots sheet. ${gone === 1 ? 'It counts' : 'They count'} as not slotted yet.` : `${one(gone, 'item stands', 'items stand')} in a slot that was left out, and ${gone === 1 ? 'counts' : 'count'} as not slotted yet.`);
     }
-    // One item to a slot is what this page plans. Where many share one, there is no fair picture of today.
-    if (slots && slots.length) {
-      const taken = new Set(), shared = items.filter(i => i.slot && (taken.has(i.slot) || !taken.add(i.slot))); located = items.filter(i => i.slot).length;
-      if (shared.length > located * .2) { if (slots.length < items.length * 1.05) for (let k = issues.length - 1; k >= 0; k--) if (issues[k].sheet === 'Slots' && !issues[k].bad) issues.splice(k, 1); say('Slots', 0, `${one(shared.length, 'item shares', 'items share')} a slot with others today. This page gives every item a slot of its own, so it cannot compare with today and starts from an empty building${slots.length < items.length * 1.05 ? ' sized for your items' : ''}.`); for (const i of items) i.slot = i.slot2 = ''; located = 0; if (slots.length < items.length * 1.05) { slots = null; opt.codes = null; } }
-      else if (shared.length) say('Slots', 0, `${one(shared.length, 'item shares', 'items share')} a slot with another today. The first one keeps it. The others count as not slotted yet.`);
-      if (slots && slots.length < items.length) say('Slots', 0, `There are ${slots.length.toLocaleString('en-US')} slots for ${items.length.toLocaleString('en-US')} items, so at least ${one(items.length - slots.length, 'item')} will stay without one.`);
-      for (const i of shared) i.slot = ''; located = items.filter(i => i.slot).length;
+    // Several items in one slot: each gets a part of it, side by side, so today can be run the way it is.
+    let halved = 0; if (slots && slots.length) {
+      const per = new Map(); for (const i of items) if (i.slot) { if (!per.has(i.slot)) per.set(i.slot, []); per.get(i.slot).push(i); }
+      const many = [...per.values()].filter(l => l.length > 1); halved = many.reduce((n, l) => n + l.length, 0);
+      if (halved) {
+        for (const i of items) if (i.slot2 && per.has(i.slot2)) i.slot2 = '';
+        slots = slots.flatMap(s => { const l = per.get(s.id); if (!l || l.length < 2) return [s]; const k = l.length; return l.map((i, j) => { const id = `${s.id} (${j + 1})`; i.slot = id; return { ...s, id, home: s.id, w: Math.max(1, Math.floor(s.w / k * 2) / 2), pos: s.pos * k + j, posCount: s.posCount * k }; }); });
+        say('Slots', 0, `${one(many.length, 'slot holds', 'slots hold')} more than one item today. Each item gets its part of the slot, such as ${many[0][0].slot}, and is moved on its own.`);
+      }
+      located = items.filter(i => i.slot).length; if (slots.length < items.length * .98) say('Slots', 0, `There are ${slots.length.toLocaleString('en-US')} slots for ${items.length.toLocaleString('en-US')} items, so at least ${one(items.length - slots.length, 'item')} will stay without one.`);
     }
     // Zones only mean something when both sides use them.
     if (items.every(i => i.zone && i.zone === items[0].zone && i.zone !== 'Hazmat') && !(slots && slots.some(s => s.zone))) for (const i of items) i.zone = '';   // a zone everything is in keeps nothing apart
@@ -215,7 +224,8 @@ const DATA = (() => {
     if (slots) { for (const s of slots) if (s.zone && !mine.has(s.zone.toLowerCase()) && !/haz|chill|cold|cool|froz|freez|cage|secur/i.test(s.zone)) s.zone = ''; const names = new Map(); for (const i of items) if (i.zone) names.set(i.zone.toLowerCase(), i.zone); for (const s of slots) if (s.zone) s.zone = names.get(s.zone.toLowerCase()) || s.zone; }
     const zones = new Set(slots ? slots.map(s => s.zone) : ['Hazmat']), lost = new Map(); for (const i of items) if (i.zone && !zones.has(i.zone)) { lost.set(i.zone, (lost.get(i.zone) || 0) + 1); i.zone = ''; } for (const [z, n] of lost) say('Items', 0, `No slot has the zone "${z}", so ${one(n, 'item')} with it can go anywhere.${slots ? '' : ' Add a Slots sheet with zones to keep it.'}`);
     // Without sizes the quantities give a hint: hardly anyone picks ten full cases for one order line.
-    const found = [], R = readOrders(O, index, fees, (...x) => found.push(x), heads, items), typical = TYPICAL[opt.typical] ? opt.typical : R.many > R.lines * .1 ? 'small' : 'case', guessed = complete(items, flat ? (s, r, t, b) => say(s, 0, t, b) : say, TYPICAL[typical]), bare = items.every(i => i.guessed); for (const x of found) say(...x); for (const i of items) { delete i.row; delete i.worth; i.name = i.name || i.id; i.family = i.family || 'All items'; }
+    const found = [], R = readOrders(O, index, fees, (...x) => found.push(x), heads, items), typical = TYPICAL[opt.typical] ? opt.typical : R.many > R.lines * .1 ? 'small' : halved > located * .5 ? 'box' : 'case', guessed = complete(items, flat ? (s, r, t, b) => say(s, 0, t, b) : say, TYPICAL[typical]), bare = items.every(i => i.guessed); if (halved) { const at = new Map(slots.map(s => [s.id, s])); for (const i of items) { const s = at.get(i.slot); if (s && s.home) s.w = Math.max(s.w, Math.ceil(Math.min(i.w, i.l))); } }   // it stands there, so it fits
+    for (const x of found) say(...x); for (const i of items) { delete i.row; delete i.worth; i.name = i.name || i.id; i.family = i.family || 'All items'; }
     if (R.unknown > R.rows * .5) { for (let k = issues.length - 1; k >= 0; k--) if (/not on the Items sheet\. The line/.test(issues[k].text)) issues.splice(k, 1); say('Orders', 0, `Only ${Math.round((1 - R.unknown / R.rows) * 100)}% of the order lines have an item from the Items sheet. An order line has "${R.example[0]}" and an item is "${items[0].id}". Check which columns hold the item ID.`, R.unknown > R.rows * .9); }
     // Without dates somebody has to say how many days the orders are from. Every daily and yearly figure hangs on it.
     let undated = 0; if (R.noDate === R.lines && R.lines) {
