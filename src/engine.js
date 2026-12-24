@@ -342,6 +342,12 @@ const PRESLOT = (() => {
     return best;
   }
 
+  // Every item where its number puts it, as in a building nobody ever re-slotted: along the aisles in the order of the item IDs, with the empty slots spread between them.
+  function byNumber(P) {
+    const read = new Intl.Collator('en', { numeric: true }).compare, list = P.items.map((_, s) => s).sort((a, b) => read(P.items[a].id, P.items[b].id) || a - b), at = new Int32Array(2 * P.nI).fill(-1), used = new Uint8Array(P.nS);
+    list.forEach((s, k) => { const from = Math.floor(k * P.nS / P.nI); for (let j = 0; j < P.nS; j++) { const l = (from + j) % P.nS; if (!used[l] && fits(P, s, l)) { at[s] = l; used[l] = 1; return; } } }); return at;
+  }
+
   // Feet one more pick in each slot would add to an ordinary trip. Looks at a few hundred trips and one depth for each bay.
   function extraFeet(P, at) {
     const { B } = P, feet = router(P), n = Math.min(P.trips.length, 240), sum = new Float64Array(B.nBays), rep = new Int32Array(B.nBays).fill(-1); for (let l = 0; l < P.nS; l++) if (rep[B.bayKey[l]] < 0) rep[B.bayKey[l]] = l;
@@ -566,6 +572,6 @@ const PRESLOT = (() => {
       lines: sum('lines'), work, rate: sum('lines') / Math.max(1e-9, work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
   }
 
-  return { TYPES, KINDS, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, abc, improve, after, simulate, access, extraFeet, zonesFor, useZones };
+  return { TYPES, KINDS, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, abc, byNumber, improve, after, simulate, access, extraFeet, zonesFor, useZones };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT;

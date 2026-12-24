@@ -156,3 +156,7 @@ test('with only an order file and few orders per item, the plan for an empty bui
   assert.ok(['usual', 'abc'].includes(a.lead)); assert.ok(k.plan.total < k.today.total, `${k.plan.total} against ${k.today.total}`);
   assert.equal(W.run({ ...job, lead: 'usual' }).lead, 'usual');   // told where to start, it doesn't try both
 });
+test('shelves in the order of the item numbers: everything has a legal place, in order, and it costs more than ABC', () => {
+  const d = SAMPLE.build('distributor', 7), B = E.building(E.slotsFromSettings(SAMPLE.setup('distributor').building), .5), P = E.problem(B, d.items, d.orders, { ...E.RULES }, 600), at = E.byNumber(P), used = at.filter(l => l >= 0), small = d.items.map((_, s) => s).sort((a, b) => +d.items[a].id - +d.items[b].id); let late = 0;
+  assert.equal(new Set(used).size, used.length); at.forEach((l, s) => { if (l >= 0) assert.ok(E.fits(P, s, l)); }); for (let k = 1; k < small.length; k++) if (at[small[k]] < at[small[k - 1]]) late++; assert.ok(late < small.length * .3, `${late} out of order`); assert.ok(E.judge(P, at).total > E.judge(P, E.abc(P).at).total);
+});
