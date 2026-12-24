@@ -111,8 +111,25 @@ const PRESLOT_WORKER = (() => {
     let closer = 0; if (from >= 0) for (const v of near) if (v < near[from]) closer++;
     return { item: s, best: best.sort((a, b) => a.sec - b.sec), no, mates, orders: mine, days: W.days.length, closer: from >= 0 ? closer / near.length : 1 };
   }
-  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf })[m.cmd](m);
-  return { run, plan, look, ask, where, busy, limitOf, outlook };
+  // How sure the savings are: seconds saved on every day on its own, and what is left of them when some of the items swap
+  // their sales with others, as they do over the months. The plans stay as they are.
+  const DAYS = 40, SWAPS = [.1, .2, .3, .5];
+  function sure({ at }) {
+    const { P, now, base, orders } = W, seen = new Set(W.check), list = W.days.slice(-DAYS), byDay = new Map(list.map(d => [d, []])); for (const o of orders) if (byDay.has(o.day)) byDay.get(o.day).push(o);
+    const both = (part, max) => { const one = (B, like) => E.useZones(E.problem(B, P.items, part, P.rules, max), null, like), b = one(W.B, P), a = now.B === W.B ? b : one(now.B, now.P); return [E.judge(a, base), E.judge(b, at)]; };
+    const days = list.map(day => { const [a, b] = both(byDay.get(day)); return { day, check: seen.has(day), lines: a.lines, today: a.total, plan: b.total }; });
+    const part = orders.filter(o => seen.has(o.day)), sold = [...P.lines.keys()].filter(s => P.lines[s] > 0), drift = SWAPS.map(share => {
+      let today = 0, plan = 0; for (const seed of [1, 2, 3]) {
+        const rnd = E.random(seed * 97), pick = sold.map(s => [rnd(), s]).sort((x, y) => x[0] - y[0]).slice(0, Math.round(sold.length * share)).map(x => x[1]), to = Int32Array.from(P.items.keys()); pick.forEach((s, i) => { to[s] = pick[(i + 1) % pick.length]; });
+        const [a, b] = both(part.map(o => ({ day: o.day, lines: o.lines.map(([s, q]) => [to[s], q]) })), MAX_TRIPS); today += a.total / 3; plan += b.total / 3; } return { share, saved: today - plan }; }), [a, b] = both(part, MAX_TRIPS);
+    return { days, drift, saved: a.total - b.total };
+  }
+  // The seconds for each line with which the starting plan runs at a given number of lines per picker hour.
+  function match({ rate }) {
+    const { Q } = W.now, { base } = W, at = pickSec => { const rules = { ...Q.rules, pickSec }; return E.judge({ ...Q, rules, waitK: .5 * (pickSec + 2 * rules.unitSec) }, base).rate; }; let lo = 0, hi = 600; if (at(lo) < rate) return { pickSec: null, most: at(lo) }; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(m) > rate) lo = m; else hi = m; } return { pickSec: Math.round(hi * 10) / 10 };
+  }
+  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, busy, limitOf, sure, match })[m.cmd](m);
+  return { run, plan, look, ask, where, busy, limitOf, sure, match, outlook };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT_WORKER;
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {

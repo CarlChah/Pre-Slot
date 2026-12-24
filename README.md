@@ -4,7 +4,7 @@
 
 Which slot should every item in a warehouse sit in, and which items are worth moving? Pre-Slot answers both from real orders. It runs the day on today's plan and on a better one, side by side, and lists the moves that pay for themselves, best first. Everything runs in the browser.
 
-![Riding along behind a picker on today's plan and on the new one, then the footsteps of the whole day building up on both](docs/preview.gif)
+![The story the page plays: today's floor, a ride along behind a picker, boxes flying to their new slots while the savings count up, and both plans racing through the same day](docs/preview.webp)
 
 ![Two floor plans of the same warehouse with pickers working the same orders, and the savings below](docs/screenshot.jpg)
 
@@ -18,6 +18,8 @@ Which slot should every item in a warehouse sit in, and which items are worth mo
 - **Place an item before it sells.** Say what a new product will sell like and how much of that, and it gets a slot like any other.
 - **Change the racks.** Pick aisles and give them pallet rack, double-deep, pallet flow, case rack, carton flow, shelving or bins. Today keeps its racks and the new plan gets yours, so you see what the change is worth, what the racks cost and when they pay back. What the racks add is also shown apart from the moves, because good moves alone can make any rack look worth its money. Or let the page look for the change that saves most.
 - **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run down before your eyes, and trucks refill them. In 3D you can ride along behind a picker, and a heat map shows where the footsteps go.
+- **Play the story.** One button turns the plan on the page into a one-minute film for a meeting: today's floor, a ride along with a picker, the boxes flying to their new slots while the savings count up, both plans racing through the same day, and the result. It is made from the plan itself, so it works with your own data. Space pauses it and the arrow keys change the scene.
+- **Ask how sure it is.** See the hours saved on every single day, with the days the plan had never seen in another color. Then see what is left of the savings if walking or refilling is faster than assumed, or if many items change places in the sales ranking. Put in the lines an hour your crew really picks, and the model matches it.
 - **Choose the building, crew, goal and rules.** Aisles, bays, levels and slots of every rack; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; product families kept together, for orders that go straight to a store shelf; hazmat kept in its zone; time standards and wages.
 - **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs.
 - **Learn it in a few minutes.** "Show me around" is a hands-on walk through the page. Each of the ten stops points at one control, says what it is for and lets you try it, up to loading your own files.
@@ -56,6 +58,8 @@ The optimizer tries single moves and swaps and always takes the one that saves t
 
 ### Good to know
 
+- Matching the page to your crew's real pace adds the missing seconds to every line on both plans, so it does not make the savings bigger.
+- The 3D view opens first on computers with a graphics card. On slower ones the page starts in 2D, and 3D is one click away.
 - The sample distributor is made up. Its time standards and costs are planning assumptions you can change, not quotes.
 - Rack prices per bay and refill times are planning assumptions too. You can change them under Rules and costs.
 - With your own data, the crew and the number of orders picked together start as guesses from your volumes. Set what you really use under Crew and demand.
@@ -74,7 +78,7 @@ node build.js    # writes index.html and the template
 npm test         # Node 20 or newer, no packages to install
 ```
 
-The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan.
+The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that the day-by-day savings add up to the total, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan.
 
 | File | What it holds |
 |---|---|
@@ -85,6 +89,7 @@ The tests check, among other things, that every listed move saves what it says, 
 | `src/data.js` | Turning files into items, orders and slots, with every problem listed |
 | `src/work.js` | Saving your work to a file and checking it on the way back |
 | `src/view2d.js`, `src/view3d.js` | The two live views |
+| `src/film.js`, `src/story.js` | Which box flies where and when, and the story made from it |
 | `src/racks.js` | Drawings of the rack types and of one bay from the front |
 | `src/app.js`, `src/upload.js`, `src/tour.js`, `src/page.html`, `src/style.css` | The page, its upload window and the walk-through |
 | `src/sample.js` | The sample distributor |
