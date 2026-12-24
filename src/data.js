@@ -178,6 +178,8 @@ const DATA = (() => {
     if (issues.length) return end(null);
     const quiet = flat ? (s, r, t, b) => { if (!/twice|No item ID|fee or a service/.test(t)) say(s, r, t, b); } : say, { items, index, fees } = readItems(I, quiet, flat ? [] : O); if (flat) say('Items', 0, 'There is no items sheet, so the items come from the order lines.'); if (kinds && items.length) say('Items', 0, `Item IDs are shared by several ${kinds === 'color' ? 'colors' : kinds === 'size' ? 'sizes' : 'colors and sizes'}, so each ${kinds} is an item of its own, such as ${items[0].id}.`);
     if (!items.length) { say('Items', 0, 'There are no usable rows.', true); return end(null); }
+    // On order lines a column called Name can be the customer. The name of an item stays the same on all its lines.
+    if (flat) for (const m of I) if (m.col.name != null) { const first = new Map(), odd = new Set(); for (const [, cell] of rowsOf(m)) { const i = index.get(text(cell('id'))), n = text(cell('name')); if (i == null || !n) continue; if (!first.has(i)) first.set(i, n); else if (first.get(i) !== n) odd.add(i); } if (odd.size > first.size * .2) for (const it of items) it.name = ''; }
     // A pick history names the slot on every line. Where an item was picked from several, the one used most in the last four weeks counts.
     if (O.some(m => m.col.slot != null) && !items.some(i => i.slot)) {
       const picks = [], uses = items.map(() => new Map()), names = new Set(); let last = ''; for (const m of O) if (m.col.slot != null) for (const [, cell] of rowsOf(m)) { const i = index.get(text(cell('id'))), at = text(cell('slot')); if (i == null || !at) continue; const d = m.col.date != null && M.dayOf(cell('date'), m.dates) || ''; if (d > last) last = d; names.add(at); picks.push([i, at, d]); }
@@ -208,6 +210,7 @@ const DATA = (() => {
       for (const i of shared) i.slot = ''; located = items.filter(i => i.slot).length;
     }
     // Zones only mean something when both sides use them.
+    if (items.every(i => i.zone && i.zone === items[0].zone && i.zone !== 'Hazmat') && !(slots && slots.some(s => s.zone))) for (const i of items) i.zone = '';   // a zone everything is in keeps nothing apart
     const mine = new Map(); for (const i of items) if (i.zone) mine.set(i.zone.toLowerCase(), (mine.get(i.zone.toLowerCase()) || 0) + 1);
     if (slots) { for (const s of slots) if (s.zone && !mine.has(s.zone.toLowerCase()) && !/haz|chill|cold|cool|froz|freez|cage|secur/i.test(s.zone)) s.zone = ''; const names = new Map(); for (const i of items) if (i.zone) names.set(i.zone.toLowerCase(), i.zone); for (const s of slots) if (s.zone) s.zone = names.get(s.zone.toLowerCase()) || s.zone; }
     const zones = new Set(slots ? slots.map(s => s.zone) : ['Hazmat']), lost = new Map(); for (const i of items) if (i.zone && !zones.has(i.zone)) { lost.set(i.zone, (lost.get(i.zone) || 0) + 1); i.zone = ''; } for (const [z, n] of lost) say('Items', 0, `No slot has the zone "${z}", so ${one(n, 'item')} with it can go anywhere.${slots ? '' : ' Add a Slots sheet with zones to keep it.'}`);
