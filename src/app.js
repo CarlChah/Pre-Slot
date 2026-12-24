@@ -7,7 +7,7 @@ const plural = (n, w, many) => `${fmt(n)} ${Math.abs(n) === 1 ? w : many || w + 
 const SPEEDS = ['#123a70', '#1b5db0', '#338ced', '#84b9f3', '#dcebfd'], REFILLS = ['#4a2410', '#8a3f17', '#e76624', '#f59a68', '#fcd3bb'], REACH = { good: '#00a888', stretch: '#d28e05', heavy: '#eb6263' }, DIM = '#33373c', ONE = '#6aabf1', TODAY = '#d28e05', PLAN = '#338ced';
 const START_CLOCK = 7 * 3600;
 
-const S = { data: null, sample: 'distributor', start: 'today', building: copy(E.BUILDING), racks: {}, aisles: new Set(), rules: copy(E.RULES), goal: 'balanced', growth: {}, volume: 100, saved: [], busy: null, crewN: 2, crewH: 4, locked: new Set(), manual: [], n: null, day: null,
+const S = { data: null, sample: 'distributor', start: 'today', building: copy(E.BUILDING), racks: {}, aisles: new Set(), rules: copy(E.RULES), goal: 'balanced', growth: {}, volume: 100, saved: [], busy: null, crewN: 2, crewH: 4, peak: { more: 100, weeks: 6 }, locked: new Set(), manual: [], n: null, day: null,
   show: 'both', dim: '2d', color: 'speed', tab: 'decide', t: 600, speed: 60, playing: true, plan: null, look: null, B: null, item: null, hover: null, placing: null, q: '', fam: '', base: null, added: [], next: null, done: [], proof: null };
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) S.playing = false;
 if (innerWidth < 700) S.show = 'plan';
@@ -418,14 +418,26 @@ async function loadBusy() {   // one short question at a time, so the page can s
   try {
     for (const i of [0, 1]) { if (stale()) return; b.most[i] = (await ask({ cmd: 'limitOf', at: plans[i], side: i })).orders; }
     for (const r of b.rows) for (const i of [0, 1]) { if (stale()) return; r[i] = await ask({ cmd: 'busy', at: plans[i], volume: r.v, side: i }); }
-    if (!stale()) { b.done = true; if (S.tab === 'busy') drawTab(); }
+    if (!stale()) { b.done = true; if (S.tab === 'busy' || deciding()) drawTab(); }
   } catch (e) { if (!stale()) S.busy = null; }
 }
+// The busiest weeks of the year, as the user describes them. No answer until the busy days are worked out, or with zones, which are made for one crew.
+const howBusy = more => more === 100 ? 'twice as busy' : `${more}% busier`;
+function peakOf() {
+  const b = S.busy, k = S.peak, r = b && b.done && !S.plan.zones && b.rows.find(r => Math.round(r.v * 100 - 100) === k.more); if (!r) return null; const needs = [r[0].need, r[1].need];
+  return { needs, orders: r[1].orders, most: r[0].most, t: CASE.temps({ crew: S.rules.pickers, needs, hours: S.rules.shiftHours, wage: S.rules.wage, days: k.weeks * S.rules.daysYear / 52 }) };
+}
+function peakPart() {
+  const k = peakOf(), more = S.peak.more; if (!k) return ''; const t = k.t, was = S.start === 'today' ? "today's slots" : 'the ABC plan', crew = S.rules.pickers, [a, n] = t ? t.extra : [];
+  const say = !t ? `A day of ${fmt(k.orders)} orders is too much for ${k.most} pickers in one shift. Plan a second shift for it.` : !a && !n ? `A crew of ${crew} finishes ${fmt(k.orders)} orders in the shift by itself, on both plans.` : t.fewer > 0 ? `${fmt(k.orders)} orders a day take ${n ? `${plural(n, 'temp')} instead of ${a}, on top of your crew of ${crew}` : `no temps instead of ${a}`}. That is ${t.fewer} fewer ${t.fewer === 1 ? 'person' : 'people'} to find and train, worth ${near100(t.cost)} over ${plural(S.peak.weeks, 'week')} at your labor cost. The yearly savings already hold part of that, so do not add the two.` : t.fewer < 0 ? `${fmt(k.orders)} orders a day take ${plural(n, 'temp')} on top of your crew of ${crew}, ${-t.fewer} more than with ${was}.` : `${fmt(k.orders)} orders a day take ${plural(n, 'temp')} on top of your crew of ${crew}, on both plans.`;
+  return `<h3 class="gap">Your busiest weeks</h3><p class="lead">${say}</p><div class="tools"><label class="field">Those days are <select id="peakMore">${VOLUMES.slice(1).map(v => Math.round(v * 100 - 100)).map(v => `<option value="${v}" ${v === more ? 'selected' : ''}>${howBusy(v)}</option>`).join('')}</select></label><label class="field">for <input type="number" id="peakWeeks" min="1" max="26" step="1" value="${S.peak.weeks}"> weeks</label></div>`;
+}
+$('#tab').addEventListener('change', e => { const id = e.target.id, v = Math.round(+e.target.value); if (id === 'peakMore') S.peak.more = v; else if (id === 'peakWeeks') { if (v >= 1 && v <= 26) S.peak.weeks = v; } else return; drawTab(); $('#' + id).focus(); });
 function busyPane() {
   if (!S.busy) loadBusy(); const b = S.busy; if (!b || !b.done) return '<h2>How busy can a day get?</h2><p class="lead">Running busier days on both plans…</p>';
   const [x, y] = b.most, crew = S.plan.zones ? S.plan.zones.n : S.rules.pickers, was = baseName() === 'Today' ? "today's slots" : 'the ABC plan', need = r => S.plan.zones ? clock(r.end) : r.need == null ? `over ${r.most}` : fmt(r.need), d = x ? (y - x) / x : 0;
   return `<div class="two even"><div><h2>${plural(crew, 'picker')} can finish ${fmt(y)} orders a day in the new plan</h2><p class="lead">With ${was} it is ${fmt(x)}${Math.abs(d) >= .005 ? `, so the plan ${d > 0 ? 'adds' : 'costs'} ${fmt(Math.abs(d) * 100)}% of capacity without adding people` : ''}. The shift is ${S.rules.shiftHours} hours.</p>${CHARTS.finish(b)}</div>
-    <div><h2>${S.plan.zones ? 'When the last order is picked' : 'Pickers needed to finish in the shift'}</h2><p class="lead">Busier days are filled with orders from the other check days.</p><table><tr><th>Day</th><th class="num">Orders</th><th class="num">${baseName()}</th><th class="num">New plan</th></tr>${b.rows.map(r => `<tr><td>${r.v === 1 ? esc(dayName(S.plan.check[S.plan.check.length - 1])) : `${fmt((r.v - 1) * 100)}% busier`}</td><td class="num">${fmt(r[0].orders)}</td><td class="num">${need(r[0])}</td><td class="num">${need(r[1])}</td></tr>`).join('')}</table>${S.plan.zones ? '<p class="hint" style="margin-top:10px">A zone plan is made for one crew size. Change the pickers under Crew and demand to plan for another.</p>' : ''}</div></div>`;
+    <div><h2>${S.plan.zones ? 'When the last order is picked' : 'Pickers needed to finish in the shift'}</h2><p class="lead">Busier days are filled with orders from the other check days.</p><table><tr><th>Day</th><th class="num">Orders</th><th class="num">${baseName()}</th><th class="num">New plan</th></tr>${b.rows.map(r => `<tr><td>${r.v === 1 ? esc(dayName(S.plan.check[S.plan.check.length - 1])) : `${fmt((r.v - 1) * 100)}% busier`}</td><td class="num">${fmt(r[0].orders)}</td><td class="num">${need(r[0])}</td><td class="num">${need(r[1])}</td></tr>`).join('')}</table>${S.plan.zones ? '<p class="hint" style="margin-top:10px">A zone plan is made for one crew size. Change the pickers under Crew and demand to plan for another.</p>' : ''}${peakPart()}</div></div>`;
 }
 // Is it true? Every day on its own, and what is left when our numbers are off or the sales change.
 async function loadSure(wait = 60) { const box = S.sure = { stamp: S.stamp }; await new Promise(r => setTimeout(r, wait)); if (S.sure !== box || S.stamp !== box.stamp || busy) { if (S.sure === box) S.sure = null; return; } try { const r = await ask({ cmd: 'sure', at: S.look.at }); if (S.sure === box) { Object.assign(box, r, { done: true }); if (S.tab === 'sure' || deciding()) drawTab(); } } catch (e) { if (S.sure === box) S.sure = null; } }
@@ -487,6 +499,7 @@ const tryGoals = () => tryAll('goals', Object.keys(E.GOALS).map(goal => ({ name:
 // One or two aisles given another kind of rack, everything else as it is. The aisle that changes is the one of its kind
 // with the least to pick, so the change disturbs as little as possible.
 function tryRacks() {
+  if (!S.look) return toast('One moment, the plan is still being worked out.');
   const was = kindsNow(), names = aislesOf().map(a => a[0]), busyness = S.look.today.aisleLines, list = [{ name: 'Same racks', set: { racks: {} } }], quiet = t => was.map((k, i) => [k, i]).filter(x => x[0] === t).sort((a, b) => busyness[a[1]] - busyness[b[1]]).map(x => names[x[1]]);
   for (const [t, n] of countOf(was)) for (const to of E.KINDS) { if (to === t || n < 2 && was.length < 4) continue; const a = quiet(t); list.push({ name: `${E.TYPES[t].short} to ${E.TYPES[to].short.toLowerCase()}`, set: { racks: { [a[0]]: to } } }); if (n > 3 && to !== 'bins') list.push({ name: `2 ${E.TYPES[t].short.toLowerCase()} to ${E.TYPES[to].short.toLowerCase()}`, set: { racks: { [a[0]]: to, [a[1]]: to } } }); }
   tryAll('rack changes', list, out => { const lost = Math.min(...out.map(c => c.out)), ok = out.filter(c => c.out <= lost), now = out.find(c => c.name === 'Same racks'); return [now, ...ok.filter(c => c !== now).sort((x, y) => x.m.labor - y.m.labor).slice(0, 4)]; });
@@ -506,7 +519,7 @@ function around(b, seen) {
 const YIELD = .1, shell = (b, rules) => { const slots = E.slotsFromSettings(b); return bayPrices(slots, rules) + YEARS * rules.rent * areaOf(E.building(slots, b.depot)); };
 async function tryBuildings() {
   enough = false; const seen = new Set(), done = new Set(), id = b => JSON.stringify(b), first = id(S.building), key = buildKey(S), data = S.data, same = () => S.data === data && buildKey(S) === key, fits = c => !c.out, until = performance.now() + 150e3; let from = S.building, all = [];
-  for (let round = 0; round < 8 && same() && !enough && performance.now() < until; round++) {
+  for (let round = 0; round < 8 && S.look && same() && !enough && performance.now() < until; round++) {
     done.add(id(from)); const top = cheapest(all), base = shell((top ? top.set : S).building, S.rules), most = base + YIELD * YEARS * S.look.plan.cost * S.rules.daysYear, list = around(from, seen).filter((x, i) => !round && !i || shell(x.set.building, S.rules) < most);
     if (list.length && !await tryAll('buildings', list, out => { all = [...all, ...out.filter(c => c && (fits(c) || id(c.set.building) === first))]; return [...all].sort((x, y) => (id(y.set.building) === first) - (id(x.set.building) === first) || roomy(y) - roomy(x) || five(x) - five(y)).slice(0, 5); }, all.length)) break;
     // On from the cheapest with room, then from the cheapest of all: one more level there can make the room.
@@ -556,10 +569,10 @@ async function hand(name, bytes, type) {   // true when the file is on its way
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true;
 }
 // Everything on the page in one file, and back.
-function saveWork() { const { n } = S; return hand(`pre-slot-work-${new Date().toISOString().slice(0, 10)}.json`, WORK.pack({ base: S.base, sample: S.sample, added: S.added, setup: { ...keep(S), n }, saved: S.saved, crew: { n: S.crewN, h: S.crewH }, done: S.done.map(({ back, ...d }) => d), proof: S.proof }), 'application/json'); }
+function saveWork() { const { n } = S; return hand(`pre-slot-work-${new Date().toISOString().slice(0, 10)}.json`, WORK.pack({ base: S.base, sample: S.sample, added: S.added, setup: { ...keep(S), n }, saved: S.saved, crew: { n: S.crewN, h: S.crewH, peak: S.peak }, done: S.done.map(({ back, ...d }) => d), proof: S.proof }), 'application/json'); }
 function openWork(text) {
   const w = WORK.open(text), { n, added, ...set } = w.setup; useData(w.base, w.sample); S.added = w.added; S.data = DATA.withNew(w.base, w.added);
-  Object.assign(S, set, { locked: new Set(set.locked), saved: w.plans, done: w.done, proof: w.proof, wantN: n, crewN: w.crew.n, crewH: w.crew.h }); if (!S.base.items.some(i => i.slot)) S.start = 'empty'; closePop(); drawSetup(); drawTabs(); toast(`Your work${w.day ? ` of ${written(w.day)}` : ''} is open again.`);
+  Object.assign(S, set, { locked: new Set(set.locked), saved: w.plans, done: w.done, proof: w.proof, wantN: n, crewN: w.crew.n, crewH: w.crew.h, peak: w.crew.peak }); if (!S.base.items.some(i => i.slot)) S.start = 'empty'; closePop(); drawSetup(); drawTabs(); toast(`Your work${w.day ? ` of ${written(w.day)}` : ''} is open again.`);
 }
 function savePlan() {
   const { plan: p, look: k } = S, v = savings(), nights = schedule(p.steps.slice(0, S.n)), I = S.data.items, hands = p.free ? [] : nights.list.flatMap((k, i) => { const list = p.steps.slice(i ? nights.list[i - 1].upTo : 0, k.upTo), who = []; CASE.share(list, S.crewN).lists.forEach((l, w) => l.forEach(j => { who[j.i] = w + 1; })); return who; }), id = l => l < 0 ? '' : p.slots[l].id, was = s => isNew(s) ? 'new item' : slotAt(0, s) ? slotAt(0, s).id : '', r2 = x => Math.round(x * 100) / 100, both = (n, a, b) => [n, r2(a), r2(b)];

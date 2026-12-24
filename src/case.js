@@ -18,6 +18,9 @@ const CASE = (() => {
     });
     return { lists, end: Math.max(0, ...free) };
   }
-  return { cash, share };
+  // The people a peak needs on top of the crew, today and with the plan, and what the difference costs over its days.
+  // needs: pickers to finish inside the shift, [today, plan]. Nothing to say when a day is too much for any crew.
+  function temps({ crew, needs, hours, wage, days }) { if (needs.some(n => n == null)) return null; const extra = needs.map(n => Math.max(0, n - crew)), fewer = extra[0] - extra[1]; return { extra, fewer, cost: fewer * hours * wage * days }; }
+  return { cash, share, temps };
 })();
 if (typeof module !== 'undefined') module.exports = CASE;

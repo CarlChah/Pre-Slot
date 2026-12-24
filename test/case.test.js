@@ -8,6 +8,10 @@ test('money goes out for the moves first and comes back day by day', () => {
   const racks = CASE.cash({ first: 10, already: 5, nights: [], days: 4 }); assert.deepEqual(racks.sum, [-10, -5, 0, 5, 10]); assert.equal(racks.even, 2);
 });
 
+test('a peak needs people on top of the crew, and only those are counted', () => {
+  const at = (crew, needs) => CASE.temps({ crew, needs, hours: 8, wage: 25, days: 30 }); assert.deepEqual(at(14, [25, 22]), { extra: [11, 8], fewer: 3, cost: 3 * 8 * 25 * 30 }); assert.deepEqual(at(24, [25, 22]), { extra: [1, 0], fewer: 1, cost: 6000 }); assert.deepEqual(at(30, [25, 22]), { extra: [0, 0], fewer: 0, cost: 0 }); assert.equal(at(5, [null, 60]), null);
+});
+
 test('everybody gets moves, nobody makes two at once, and a move waits for the slot it needs', () => {
   const steps = [{ from: 1, to: 2, swapTo: null, workMin: 10 }, { from: 2, to: 3, workMin: 4 }, { from: 7, to: 8, workMin: 5 }, { from: 9, to: 1, workMin: 6 }, { from: 11, to: 12, workMin: 9 }, { from: 13, to: 14, workMin: 3 }];
   for (const people of [1, 2, 3, 6]) {
