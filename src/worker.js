@@ -43,7 +43,7 @@ const PRESLOT_WORKER = (() => {
   function fullDays(days, orders) { const n = new Map(days.map(d => [d, 0])); for (const o of orders) n.set(o.day, n.get(o.day) + o.lines.length); const mid = [...n.values()].sort((a, b) => a - b)[days.length >> 1], full = days.filter(d => n.get(d) >= mid * .4); return full.length >= 4 ? full : days; }
   // racks is { aisle: kind } for the aisles that get another kind of rack. From today's slots only the new plan has them;
   // from an empty building both plans do.
-  function plan({ nightMin, data, building, racks, rules, start, growth, volume, locked, ms, prior, annealMs }, progress) {
+  function plan({ nightMin, data, building, racks, rules, start, growth, volume, locked, ms, prior, annealMs, lead }, progress) {
     const old = data.slots || E.slotsFromSettings(building), today = start === 'today', slots = racks && Object.keys(racks).length ? E.reRack(old, racks, building) : old, changed = today && slots.some((s, i) => s !== old[i]), B = E.building(slots, building.depot), orders = outlook(data.orders, data.items, growth, volume);
     const days = [...new Set(orders.map(o => o.day))].sort(), nCheck = days.length >= 4 ? Math.max(1, Math.min(3, Math.floor(days.length / 4))) : 0, unseen = new Set(fullDays(days, orders).slice(-nCheck || Infinity));
     const past = nCheck ? orders.filter(o => !unseen.has(o.day)) : orders, check = nCheck ? orders.filter(o => unseen.has(o.day)) : orders, problems = B => [E.problem(B, data.items, past, rules, MAX_TRIPS), E.problem(B, data.items, check, rules)];
@@ -58,13 +58,18 @@ const PRESLOT_WORKER = (() => {
     } else { base = E.abc(P).at; from = rules.method === 'zones' ? base : E.fill(P, 'abc'); each(base, (l, s) => { if (l < 0) unplaced.push(s); }); }
     if (!today || changed) { E.useZones(P, from); E.useZones(Q, null, P); }
     const free = !today, big = Math.max(1, Math.min(3, nI / 3500));   // large files get more time
-    const r = E.improve(P, from, { free, locked: lock, loose: new Set(out), prior, ms: ms || big * 9000, tries: 16, annealMs: free ? annealMs || big * 2500 : 0, progress });
+    const most = ms || big * 9000, mix = free ? annealMs || big * 2500 : 0, search = (at, ms, annealMs) => E.improve(P, at, { free, locked: lock, loose: new Set(out), prior, ms, tries: 16, annealMs, progress }); let first = from, spent = 0;
+    if (free && rules.method !== 'zones') {   // two starting points. With few orders per item it matters which, so both get a short try and the better one goes on. Someone who knows says which one leads
+      if (lead) first = lead === 'abc' ? base : from;
+      else { const tries = [['usual', from], ['abc', base]].map(([name, at]) => { const r = search(at, Math.min(most / 5, big * 1500), Math.min(mix / 5, big * 600)); return { name, ...r, total: E.judge(P, r.at).total }; }), won = tries[1].total < tries[0].total ? tries[1] : tries[0]; lead = won.name; first = won.at; spent = tries[0].ms + tries[1].ms; }
+    }
+    const r = search(first, most, Math.max(mix * .6, mix - big * 1200)); r.ms += spent;
     const steps = free ? [] : r.steps;
     W = { B, P, Q, now, orders, slots, base, from, steps, best: free ? r.at : null, days, check: [...new Set(check.map(o => o.day))], free };
     const jb = E.judge(now.Q, base); let curve = [];
     if (!free) { const N = steps.length, pts = new Set([0, N]); for (const k of [10, 25, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200]) if (k < N) pts.add(k); let work = 0, i = 0; for (const n of [...pts].sort((a, b) => a - b)) { for (; i < n; i++) work += steps[i].workMin; curve.push({ n, hours: work / 60, saved: jb.total - E.judge(Q, E.after(from, steps, n)).total }); } if (nightMin > 0) curve = joined(curve, nights({ nightMin }).points); }
     const perItem = data.items.map((_, s) => [P.lines[s], P.units[s]]), moveOut = out.reduce((a, s) => a + Math.max(rules.moveMin[base[s] >= 0 ? now.B.slots[base[s]].type : 'pallet'], from[s] >= 0 ? rules.moveMin[slots[from[s]].type] : 0), 0) / 60;
-    return { slots, base, from: free ? base : from, steps, out, moveOut, changed, old: changed ? old : null, curve, free, days, check: W.check, unseen: nCheck > 0, notes, unplaced, perItem, zones: P.zones, zones0: now.P.zones, ms: r.ms, finished: r.finished, kinds: B.kinds.length };
+    return { slots, base, from: free ? base : from, steps, out, moveOut, changed, old: changed ? old : null, curve, free, days, check: W.check, unseen: nCheck > 0, notes, unplaced, perItem, zones: P.zones, zones0: now.P.zones, ms: r.ms, lead, finished: r.finished, kinds: B.kinds.length };
   }
   // What the plan saves at the end of every night, and with a quarter of the moves. With very many nights it stops in time.
   function nights({ nightMin }) {

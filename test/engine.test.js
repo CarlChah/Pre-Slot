@@ -148,3 +148,11 @@ test('the ABC plan others are measured against is the best of its kinds, and sor
   }
   const empty = W.plan({ data: SAMPLE.build(), building: E.BUILDING, rules: rules(), start: 'empty', annealMs: 200 }); assert.ok(empty.free); assert.equal(W.run({ cmd: 'rank' }), null);
 });
+
+test('with only an order file and few orders per item, the plan for an empty building still beats ABC', () => {
+  const d = SAMPLE.build('distributor', 7); let n = 0;
+  const items = d.items.map(({ id }) => ({ id, name: id, family: 'All items', l: 14, w: 10, h: 8, wt: 9.1, perPallet: 0, zone: '', fragile: false, alike: '', slot: '', slot2: '' })), orders = d.orders.flatMap(o => o.lines.map(l => ({ day: o.day, lines: [l] }))).filter(() => n++ % 3 === 0);
+  const job = { cmd: 'plan', data: { items, orders, slots: null }, building: SAMPLE.setup('distributor').building, rules: { ...E.RULES }, start: 'empty', annealMs: 1000, ms: 4000 }, a = W.run(job), k = W.run({ cmd: 'look', n: 0 });
+  assert.ok(['usual', 'abc'].includes(a.lead)); assert.ok(k.plan.total < k.today.total, `${k.plan.total} against ${k.today.total}`);
+  assert.equal(W.run({ ...job, lead: 'usual' }).lead, 'usual');   // told where to start, it doesn't try both
+});
