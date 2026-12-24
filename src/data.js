@@ -71,14 +71,14 @@ const DATA = (() => {
     const at = new Map(list.map((x, i) => [x, i + 1])); return v => at.get(text(v)) || 0;
   }
   function readSlots(maps, items, index, opt, say) {
-    const raw = [], ids = finder(), used = new Set(items.flatMap(i => [i.slot, i.slot2]).filter(Boolean).map(loose)); let held = 0;
+    const raw = [], ids = finder(), blank = v => v == null || v === '' || v === 0 || v === -1, used = new Set(items.flatMap(i => [i.slot, i.slot2]).filter(Boolean).map(loose)); let held = 0;
     for (const m of maps) {
-      const zone = zoneReader(m), dim = M.DIM[m.dim] || 1, wt = M.WT[m.wt] || 1, size = v => { const x = number(v) * (M.unitOf(v, M.DIM) || dim); return x > 0 ? Math.round(x * 100) / 100 : 0; };
+      const start = raw.length, zone = zoneReader(m), dim = M.DIM[m.dim] || 1, wt = M.WT[m.wt] || 1, size = v => { const x = number(v) * (M.unitOf(v, M.DIM) || dim); return x > 0 ? Math.round(x * 100) / 100 : 0; };
       for (const [row, cell] of rowsOf(m)) {
-        const id = text(cell('id')), item = text(cell('item')); if (!id || ids.has(id)) { if (id && item) { const s = index.get(item); if (s != null && !items[s].slot) { items[s].slot = id; held++; } } else say('Slots', row, id ? 'The slot ID appears twice. The first row was used.' : 'No slot ID. The row was skipped.'); continue; }
+        const id = text(cell('id')), item = text(cell('item')), twin = id && ids.has(id) ? ids.get(id) : -1; if (!id || twin >= start) { if (id && item) { const s = index.get(item); if (s != null && !items[s].slot) { items[s].slot = id; held++; } } else say('Slots', row, id ? 'The slot ID appears twice. The first row was used.' : 'No slot ID. The row was skipped.'); continue; }
         if (item) { const s = index.get(item); if (s != null) { if (!items[s].slot) { items[s].slot = id; held++; } used.add(loose(id)); } }
-        const base = number(cell('base')) * dim, maxW = number(cell('maxW')) * wt; ids.set(id, raw.length);
-        raw.push({ id, row, kind: text(cell('type')), aisle: text(cell('aisle')), bay: cell('bay'), side: text(cell('side')), level: cell('level'), pos: cell('pos'), w: size(cell('w')), d: size(cell('d')), h: size(cell('h')), base: base >= 0 ? Math.round(base * 100) / 100 : -1, maxW: maxW > 0 ? Math.round(maxW * 100) / 100 : 0, zone: zone(cell('zone')) });
+        const base = number(cell('base')) * dim, maxW = number(cell('maxW')) * wt, slot = { id, row, kind: text(cell('type')), aisle: text(cell('aisle')), bay: cell('bay'), side: text(cell('side')), level: cell('level'), pos: cell('pos'), w: size(cell('w')), d: size(cell('d')), h: size(cell('h')), base: base >= 0 ? Math.round(base * 100) / 100 : -1, maxW: maxW > 0 ? Math.round(maxW * 100) / 100 : 0, zone: zone(cell('zone')) };
+        if (twin >= 0) { const e = raw[twin]; for (const k in slot) if (blank(e[k])) e[k] = slot[k]; } else { ids.set(id, raw.length); raw.push(slot); }   // what another sheet left open
       }
     }
     let list = raw.filter(s => used.has(loose(s.id)) || !RESERVE.test(s.kind)); if (list.length < raw.length) say('Slots', 0, `${one(raw.length - list.length, 'reserve, dock or staging location')} left out. Nothing is picked there.`);
@@ -112,7 +112,13 @@ const DATA = (() => {
   }
 
   /* ---------- orders ---------- */
-  function readOrders(maps, index, fees, say) {
+  // Many systems keep the date with the order and the items in another table. This finds the day of an order there.
+  function dayBook(heads) {
+    const book = finder(); for (const m of heads) for (const [, cell] of rowsOf(m)) { const id = text(cell('order')), d = id && M.dayOf(cell('date'), m.dates); if (d && !book.has(id)) book.set(id, d); }
+    return id => book.get(id);
+  }
+  function readOrders(maps, index, fees, say, heads = []) {
+    const dayOfOrder = heads.length ? dayBook(heads) : null; let looked = '', found = null;
     const orders = new Map(), days = new Map(), memo = new Map(), strange = new Set(), example = []; let lines = 0, rows = 0, noDate = 0, unknown = 0, many = 0;
     for (const m of maps) {
       const day = v => { if (!filled(v)) return null; let d = memo.get(v); if (d === undefined) memo.set(v, d = M.dayOf(v, m.dates)); return d; }, whole = m.col.qty == null, dated = m.col.date != null; let id = '', date = null; memo.clear();
@@ -121,7 +127,7 @@ const DATA = (() => {
         if (!item) continue; if (fees.get(item) != null) { say('Orders', row, 'This is a fee or a service, such as postage, not something to pick. The line was left out.'); continue; } rows++; const i = index.get(item);
         if (i == null) { unknown++; strange.add(item); if (example.length < 2) example.push(item); say('Orders', row, 'The item is not on the Items sheet. The line was skipped.'); continue; }
         const qty = whole ? 1 : number(cell('qty')); if (!(qty > 0)) { say('Orders', row, qty <= 0 ? 'The quantity is zero or negative, as on a return. The line was skipped.' : 'Quantity must be a number above 0. The line was skipped.'); continue; }
-        if (!id) { say('Orders', row, 'No order ID. The line was skipped.'); continue; } const at = date || ''; if (!at) noDate++;
+        if (!id) { say('Orders', row, 'No order ID. The line was skipped.'); continue; } if (dayOfOrder && !date && looked !== id) { looked = id; found = dayOfOrder(id); } const at = date || dayOfOrder && found || ''; if (!at) noDate++;
         const k = at + '|' + id; let o = orders.get(k); if (!o) orders.set(k, o = { id, day: at, lines: new Map() }); o.lines.set(i, (o.lines.get(i) || 0) + qty); lines++; if (qty >= 10) many++;
       }
     }
@@ -137,7 +143,7 @@ const DATA = (() => {
   // maps: one entry per sheet from match(), maybe corrected on the page. opt: { roles, flip } for location codes.
   // Returns { data, issues, summary }. data is null when something that is needed is missing.
   function build(maps, name = 'Your data', opt = {}) {
-    const issues = [], say = (sheet, row, text, bad) => issues.push({ sheet, row, text, bad }), of = k => maps.filter(m => m.kind === k); let I = of('Items'); const O = of('Orders'), S = of('Slots'), end = (data, summary) => { const out = grouped(issues); return { data: out.some(x => x.bad) ? null : data, issues: out, summary, maps, codes: opt.codes || null }; }; opt.codes = null;
+    const issues = [], say = (sheet, row, text, bad) => issues.push({ sheet, row, text, bad }), of = k => maps.filter(m => m.kind === k); let I = of('Items'); const all = of('Orders'), lined = all.some(m => m.col.id != null && m.col.order != null), S = of('Slots'); for (const m of maps) m.header = lined && m.kind === 'Orders' && m.col.id == null && m.col.order != null && m.col.date != null; const heads = all.filter(m => m.header), O = all.filter(m => !m.header).map(m => { m.dated = heads.length > 0 && m.col.date == null; return m; }), end = (data, summary) => { const out = grouped(issues); return { data: out.some(x => x.bad) ? null : data, issues: out, summary, maps, codes: opt.codes || null }; }; opt.codes = null;
     if (!O.length) say('Orders', 0, 'There is no sheet with orders. It needs an order ID and an item ID on every line.', true);
     let flat = false; if (!I.length && O.length) { I = O.map(m => M.also(m, 'Items')).filter(m => m.col.id != null); flat = true; }
     for (const [k, list] of [['Items', I], ['Orders', O], ['Slots', S]]) for (const m of list) for (const [key, title, need] of SHEETS[k].cols) if (need === 1 && m.col[key] == null) say(k, 0, `No column of "${m.name}" is matched to ${title}.`, true);
@@ -164,9 +170,9 @@ const DATA = (() => {
     if (slots) { for (const s of slots) if (s.zone && !mine.has(s.zone.toLowerCase()) && !/haz|chill|cold|cool|froz|freez|cage|secur/i.test(s.zone)) s.zone = ''; const names = new Map(); for (const i of items) if (i.zone) names.set(i.zone.toLowerCase(), i.zone); for (const s of slots) if (s.zone) s.zone = names.get(s.zone.toLowerCase()) || s.zone; }
     const zones = new Set(slots ? slots.map(s => s.zone) : ['Hazmat']), lost = new Map(); for (const i of items) if (i.zone && !zones.has(i.zone)) { lost.set(i.zone, (lost.get(i.zone) || 0) + 1); i.zone = ''; } for (const [z, n] of lost) say('Items', 0, `No slot has the zone "${z}", so ${one(n, 'item')} with it can go anywhere.${slots ? '' : ' Add a Slots sheet with zones to keep it.'}`);
     // Without sizes the quantities give a hint: hardly anyone picks ten full cases for one order line.
-    const found = [], R = readOrders(O, index, fees, (...x) => found.push(x)), typical = TYPICAL[opt.typical] ? opt.typical : R.many > R.lines * .1 ? 'small' : 'case', guessed = complete(items, flat ? (s, r, t, b) => say(s, 0, t, b) : say, TYPICAL[typical]), bare = items.every(i => i.guessed); for (const x of found) say(...x); for (const i of items) { delete i.row; i.name = i.name || i.id; i.family = i.family || 'All items'; }
+    const found = [], R = readOrders(O, index, fees, (...x) => found.push(x), heads), typical = TYPICAL[opt.typical] ? opt.typical : R.many > R.lines * .1 ? 'small' : 'case', guessed = complete(items, flat ? (s, r, t, b) => say(s, 0, t, b) : say, TYPICAL[typical]), bare = items.every(i => i.guessed); for (const x of found) say(...x); for (const i of items) { delete i.row; i.name = i.name || i.id; i.family = i.family || 'All items'; }
     if (R.unknown > R.rows * .5) { for (let k = issues.length - 1; k >= 0; k--) if (/not on the Items sheet\. The line/.test(issues[k].text)) issues.splice(k, 1); say('Orders', 0, `Only ${Math.round((1 - R.unknown / R.rows) * 100)}% of the order lines have an item from the Items sheet. An order line has "${R.example[0]}" and an item is "${items[0].id}". Check which columns hold the item ID.`, R.unknown > R.rows * .9); }
-    if (R.noDate === R.lines && R.lines) say('Orders', 0, 'There are no usable dates, so all lines count as one day.');
+    if (R.noDate === R.lines && R.lines) say('Orders', 0, heads.length ? `No order in "${heads[0].name}" has the same ID as an order line, so the dates are missing and all lines count as one day.` : 'There are no usable dates, so all lines count as one day.'); else if (heads.length && O.some(m => m.col.date == null)) say('Orders', 0, `The dates come from "${heads.map(m => m.name).join('" and "')}", by order ID.`);
     if (!R.orders.length && !issues.some(x => x.bad)) say('Orders', 0, 'No usable order lines are left after the checks.', true);
     const days = new Set(R.orders.map(o => o.day)).size; if (days < 4 && R.orders.length) say('Orders', 0, `Only ${one(days, 'day')} of orders. With four or more, the plan is also checked on days it has not seen.`);
     if (items.length > 12000 || (slots || []).length > 20000) say('Items', 0, 'This is a large file. The first plan can take up to a minute.');

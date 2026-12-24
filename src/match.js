@@ -59,7 +59,7 @@ const MATCH = (() => {
     w = w.flatMap(x => (SAME[x] ?? x).split(' ')).filter((x, i, a) => x && x !== a[i - 1]); return { words: w, key: w.join(' '), unit };
   }
   const ALONE = new Set(['item', 'order', 'product', 'slot', 'location', 'material', 'article', 'name', 'day', 'size', 'group', 'class', 'title', 'row', 'column', 'units', 'cases', 'pieces', 'capacity', 'shelf', 'place', 'delivery', 'bin', 'date', 'invoice', 'receipt']);   // too common to count inside a longer title
-  const NOT = { qty: /hand|avail|alloc|cancel|back|pallet|max|min|stock|reserv|remain/, date: /due|cancel|expir|birth|request/, id: /order|line|customer|parent|location|slot|qty|unit|ware|vendor|supplier/, l: /slot|lead|shelf/, wt: /limit|max|uom/, name: /customer|vendor|family|ship/, order: /type|line|date|qty|status|priority/, w: /ware/, h: /off/ };
+  const NOT = { qty: /hand|avail|alloc|cancel|back|pallet|max|min|stock|reserv|remain/, date: /due|cancel|expir|birth|request|limit|estimat|deadline/, id: /order|line|customer|parent|location|slot|qty|unit|ware|vendor|supplier/, l: /slot|lead|shelf/, wt: /limit|max|uom/, name: /customer|vendor|family|ship/, order: /type|line|date|qty|status|priority/, w: /ware/, h: /off/ };
   const known = new Map(); for (const kind in SHEETS) known.set(kind, all(kind).map(([key, name, , , , also]) => [key, [title(name), ...also.map(title)].map(t => t.key).filter((x, i, a) => a.indexOf(x) === i)]));
   function score(t, key, names) {
     if (!t.key) return 0; const i = names.indexOf(t.key); if (i >= 0) return 100 - i * .5; if (NOT[key] && NOT[key].test(t.key)) return 0; let best = 0;
@@ -70,7 +70,7 @@ const MATCH = (() => {
     const list = []; for (const [key, names] of known.get(kind)) titles.forEach((t, i) => { const v = score(t, key, names); if (v) list.push([v - i * .01, key, i]); });
     const col = {}, sure = {}, used = new Set(); for (const [v, key, i] of list.sort((a, b) => b[0] - a[0])) { if (key in col || used.has(i)) continue; col[key] = i; sure[key] = v > 90 || v > 50 && !list.some(([o, k, j]) => k === key && j !== i && o > v - 10 && o < 90); used.add(i); }   // sure when nothing else comes close
     let points = 0; for (const [key, , need] of all(kind)) points += key in col ? (sure[key] ? 1 : .6) * (need ? 3 : 1) : need && !(kind === 'Items' && /^[lwh]$/.test(key) && 'lwh' in col) ? -2.5 : 0;
-    const got = k => k in col, enough = kind === 'Items' ? got('id') && (got('l') || got('w') || got('h') || got('lwh') || got('wt') || got('slot')) : kind === 'Orders' ? got('id') && (got('order') || got('qty') || got('date')) : got('id') && (titles.length === 1 || got('type') || got('aisle') || got('bay') || got('level') || got('item'));
+    const got = k => k in col, enough = kind === 'Items' ? got('id') && (got('l') || got('w') || got('h') || got('lwh') || got('wt') || got('slot')) : kind === 'Orders' ? got('id') && (got('order') || got('qty') || got('date')) || got('order') && got('date') : got('id') && (titles.length === 1 || got('type') || got('aisle') || got('bay') || got('level') || got('item'));
     return { col, sure, points, enough };
   }
   const HINT = { Orders: /order|line|sale|demand|pick|ship|history|command|auftr|bestell|pedido/i, Slots: /slot|location|bin|locn|emplacement|lagerpl|ubicacion/i, Items: /item|sku|product|material|arti[ck]|master|produ[ik]t/i };

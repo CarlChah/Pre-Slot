@@ -96,3 +96,15 @@ test('the real orders in the page are whole', () => {
   const d = require('../src/shop.js').build(), days = [...new Set(d.orders.map(o => o.day))]; assert.equal(d.items.length, 2401); assert.equal(new Set(d.items.map(i => i.id)).size, 2401); assert.equal(d.orders.length, 783); assert.equal(days.length, 8); assert.equal(days[0], '2010-12-01');
   assert.ok(d.orders.every(o => o.lines.length && o.lines.every(([i, q]) => d.items[i] && q > 0 && Number.isInteger(q)))); assert.ok(!d.items.some(i => /postage|carriage|amazon fee/i.test(i.name)));
 });
+
+test('SAP tables as they come: ship dates, sizes, pick slots and the slot list in files of their own', () => {
+  const id = i => i.id.padStart(18, '0'), sheets = [
+    { name: 'LIPS', rows: [['VBELN', 'POSNR', 'MATNR', 'LFIMG', 'VRKME'], ...D0.orders.flatMap(o => o.lines.map(([i, q], k) => [o.id, k * 10 + 10, id(D0.items[i]), q, 'CS']))] },
+    { name: 'LIKP', rows: [['VBELN', 'LFART', 'WADAT_IST'], ...D0.orders.map(o => ['00' + o.id, 'LF', o.day.replace(/-/g, '')])] },
+    { name: 'MARM', rows: [['MATNR', 'MEINH', 'LAENG', 'BREIT', 'HOEHE', 'MEABM', 'BRGEW', 'GEWEI'], ...D0.items.map(i => [id(i), 'CS', i.l, i.w, i.h, 'IN', i.wt, 'LB'])] },
+    { name: 'MLGT', rows: [['MATNR', 'LGNUM', 'LGTYP', 'LGPLA'], ...D0.items.map(i => [id(i), '001', '', i.slot])] },
+    { name: 'LAGP', rows: [['LGNUM', 'LGTYP', 'LGPLA'], ...S0.map(s => ['001', s.type, s.id])] }];
+  for (const list of [sheets, [...sheets].reverse()]) { const r = D.check(list, 'SAP'); assert.ok(r.data, JSON.stringify(r.issues)); const m = r.summary; assert.deepEqual([m.items, m.orders, m.days, m.slots, m.located], [D0.items.length, D0.orders.length, new Set(D0.orders.map(o => o.day)).size, S0.length, D0.items.length]); assert.ok(!r.issues.some(x => /twice|Item ID/.test(x.text))); const type = new Map(S0.map(s => [s.id, s.type])); assert.ok(r.data.slots.every(s => s.type === type.get(s.id))); }
+  const odd = D.check([sheets[0], { name: 'LIKP', rows: [sheets[1].rows[0], ...sheets[1].rows.slice(1).map(r => ['X' + r[0], ...r.slice(1)])] }], 'SAP'); assert.equal(odd.summary.days, 1); assert.ok(odd.issues.some(x => /No order in "LIKP"/.test(x.text)));
+  const only = D.check([sheets[1]], 'SAP'); assert.equal(only.data, null); assert.ok(only.issues.some(x => x.bad));
+});
