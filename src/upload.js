@@ -8,7 +8,7 @@ Hello,
 
 I want to find out which products should move closer to packing. For that I need three exports, as Excel or CSV. Please leave the column names as they are in the system.
 
-1. Order lines of the last four weeks, one row per line: order number, item number, quantity picked, ship date.
+1. Order lines of the last four weeks, one row per line: order number, item number, quantity picked, its unit (each or case), ship date.
 2. Item list, one row per item, in the unit we pick: item number, name, product group, length, width, height, weight, hazmat or chilled, and the pick slot it has today.
 3. Pick slots, one row per slot: slot code and kind of rack. Also aisle, bay and level if the code does not show them.
 
@@ -17,9 +17,9 @@ If time is short, the order lines alone are enough to start.
 Please leave out customer names, addresses and prices. They are not needed.
 
 If we run SAP, these tables have it:
-- Order lines: LIPS (VBELN, MATNR, LFIMG)
+- Order lines: LIPS (VBELN, MATNR, LFIMG, VRKME)
 - Ship dates: LIKP (VBELN, WADAT_IST)
-- Item sizes: MARM (MATNR, MEINH, LAENG, BREIT, HOEHE, MEABM, BRGEW, GEWEI)
+- Item sizes: MARM (MATNR, MEINH, UMREZ, UMREN, LAENG, BREIT, HOEHE, MEABM, BRGEW, GEWEI)
 - Pick slot of each item: MLGT (MATNR, LGPLA)
 - All slots: LAGP (LGTYP, LGPLA)
 

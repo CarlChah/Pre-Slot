@@ -108,3 +108,16 @@ test('SAP tables as they come: ship dates, sizes, pick slots and the slot list i
   const odd = D.check([sheets[0], { name: 'LIKP', rows: [sheets[1].rows[0], ...sheets[1].rows.slice(1).map(r => ['X' + r[0], ...r.slice(1)])] }], 'SAP'); assert.equal(odd.summary.days, 1); assert.ok(odd.issues.some(x => /No order in "LIKP"/.test(x.text)));
   const only = D.check([sheets[1]], 'SAP'); assert.equal(only.data, null); assert.ok(only.issues.some(x => x.bad));
 });
+
+test('an item with a row for the each, the case and the pallet is taken in the unit its orders use', () => {
+  const master = rows => 'Item Number,UOM,Qty per UOM,Length,Width,Height,Weight\n' + rows.join('\n'), A = ['A,PLT,480,48,40,50,900', 'A,CS,12,16,12,10,24', 'A,EA,1,5,4,3,2'], B = ['B,CS,6,14,10,8,18', 'B,EA,1,6,4,4,3'], C = ['C,EA,1,9,9,9,4'];
+  const orders = 'Order ID,Item ID,Quantity,UOM\n1,A,2,CS\n2,A,1,CS\n3,A,24,EA\n4,B,5,EA\n5,B,1,CS\n6,B,2,EA\n7,C,3,EA\n';
+  for (const rows of [[...A, ...B, ...C], [...C, ...B, ...A].reverse(), [...A].reverse().concat(C, B)]) {
+    const r = D.check(csv({ items: master(rows), orders }), 'x'), get = id => r.data.items.findIndex(i => i.id === id), a = r.data.items[get('A')], b = r.data.items[get('B')], q = (o, id) => r.data.orders.find(x => x.id === o).lines.find(l => l[0] === get(id))[1];
+    assert.deepEqual([a.l, a.w, a.h, a.wt, a.perPallet], [16, 12, 10, 24, 40]); assert.deepEqual([b.l, b.wt, b.perPallet], [6, 3, 0]); assert.equal(r.data.items.length, 3); assert.deepEqual([q('1', 'A'), q('3', 'A'), q('4', 'B'), q('5', 'B'), q('7', 'C')], [2, 2, 5, 6, 3]);
+    assert.ok(!r.issues.some(x => /twice/.test(x.text))); assert.match(r.issues.find(x => /converted/.test(x.text)).text, /^2 lines/); assert.ok(!('worth' in a));
+  }
+  const bare = D.check(csv({ items: master([...A, ...B, ...C]), orders: 'Order ID,Item ID,Quantity\n1,A,2\n2,B,1\n' }), 'x'); assert.equal(bare.data.items[0].l, 5); assert.ok(bare.issues.some(x => /do not say which/.test(x.text)));
+  const named = D.check(csv({ items: 'Item Number,Description,UOM,Qty per UOM,Length,Width,Height,Weight\nA,Soup,EA,1,5,4,3,2\nA,,CS,12,16,12,10,24\n', orders: 'Order ID,Item ID,Quantity,UOM\n1,A,2,CS\n' }), 'x').data.items[0]; assert.deepEqual([named.name, named.l], ['Soup', 16]);
+  const same = D.check(csv({ items: master(['A,CS,12,16,12,10,24', 'A,CS,12,9,9,9,9']), orders: 'Order ID,Item ID,Quantity,UOM\n1,A,2,CS\n' }), 'x'); assert.equal(same.data.items[0].l, 16); assert.ok(same.issues.some(x => /twice/.test(x.text)));
+});
