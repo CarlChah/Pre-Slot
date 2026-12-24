@@ -2,7 +2,7 @@
 
 **[Open the live tool](https://carlchah.github.io/Pre-Slot/)**
 
-**Built for a warehouse whose pickers spend their shift walking, because the products no longer sit where today's orders need them.** Pre-Slot shows the manager which products to move first, tonight, what every move is worth, and when the work has paid for itself. For a building that has not opened yet, it says where everything goes.
+**Built for a warehouse whose pickers spend their shift walking, because the products no longer sit where today's orders need them.** Pre-Slot shows the manager which products to move first, tonight, what every move is worth, and when the work has paid for itself. For a building that has not opened yet, it says which size and which racks cost least, and where everything goes.
 
 It works from real orders, runs the day on today's slots and on better ones, side by side, and ends in a one-page brief the manager can take to the boss. Everything runs in the browser.
 
@@ -21,6 +21,7 @@ It works from real orders, runs the day on today's slots and on better ones, sid
 | What does it take, and when is it paid back? | Hours of work and money, once. A line shows how far ahead or behind you are on every working day of the first year |
 | What could go wrong? | What is left of the savings if sales change or our times are off, and what to do about it |
 | What happens next? | The steps, from the first night to the next season |
+| Not open yet: what should we build? | Racks, rent and labor of each building over five years, and the one that costs least with room for new items |
 
 ![The decision tab: the ways forward with cost, savings and payback, the first year day by day, the risks and the next steps](docs/decision.jpg)
 
@@ -28,11 +29,15 @@ One button turns this into a [one-page PDF brief](docs/sample-brief.pdf) for the
 
 The sample distributor is made up: 7 pickers, 1,200 items. There, doing nothing costs about $71 a working day. Moving 27 products tonight takes 2 people under 4 hours and wins back 30% of that. All 373 moves worth making cost about $2,500 once and save about $18,000 a year.
 
+If the same distributor were moving into a new building, the page would find one with 7 aisles instead of 11 that costs about $720,000 less over five years, most of it rent, and leaves 8% of its slots empty for new items.
+
+![Which building costs least: racks, rent and labor of three buildings over five years](docs/building.jpg)
+
 ## What you can do
 
 - **Re-slot a running warehouse.** Get a ranked move list. A slider shows what the first 10, 50 or 300 moves would save, what they cost and when they pay back. The list is cut into nights for the people and hours you have.
 - **Take tonight's moves to the floor.** Print a [move sheet](docs/sample-move-sheet.pdf) for each person: what to take, from where, where it goes, what happens to whatever is there now, and boxes to tick. The moves are shared out so that nobody waits long for a slot somebody else has to clear. The next day, mark the night as done and the plan carries on from there. The Excel file has the same changes as a list for your warehouse system.
-- **Pre-slot an empty one.** Place every item from scratch and compare the result with the usual ABC plan, where fast movers simply go nearest packing. The put-away list prints aisle by aisle.
+- **Pre-slot an empty one.** Place every item from scratch and compare the result with the usual ABC plan, where fast movers simply go nearest packing. One button looks for the building that costs least: it adds and takes away aisles, bays and levels, plans every one of them for your orders, and adds up racks, rent and labor over five years. The put-away list prints aisle by aisle.
 - **See where to store every item.** A searchable list gives each SKU its rack, aisle, bay, level and slot, with the reasons from your orders: how fast it sells, how heavy it is, what it is ordered with, and what the next best slot in every other kind of rack would cost. Download the whole list as Excel.
 - **Place an item before it sells.** Say what a new product will sell like and how much of that, and it gets a slot like any other.
 - **Change the racks.** Pick aisles and give them pallet rack, double-deep, pallet flow, case rack, carton flow, shelving or bins. Today keeps its racks and the new plan gets yours, so you see what the change is worth, what the racks cost and when they pay back. What the racks add is also shown apart from the moves, because good moves alone can make any rack look worth its money. Or let the page look for the change that saves most.
@@ -83,6 +88,7 @@ The optimizer tries single moves and swaps and always takes the one that saves t
 - Labor starts at $27 an hour, about the U.S. average for this work: [$18.27 pay for stockers and order fillers](https://www.bls.gov/oes/2023/May/oes537065.htm) (May 2023) plus benefits, which are [31.3% of the cost of labor](https://www.bls.gov/news.release/archives/ecec_12162026.pdf) in transportation and material moving. Put in your own.
 - Saved hours only become money as less overtime, fewer temps or more orders with the same crew. The brief says so too.
 - Rack prices per bay and refill times are planning assumptions too. You can change them under Rules and costs.
+- Rent, used only to compare new buildings, starts at $11 a square foot a year. That is about the average asked for U.S. industrial space in the third quarter of 2026, [$11.16 net](https://www.cbre.com/insights/figures/q3-2026-us-industrial-and-logistics-market-report). It counts the pick area alone, not reserve storage, docks or offices.
 - With your own data, the crew and the number of orders picked together start as guesses from your volumes. Set what you really use under Crew and demand.
 - An item can have one or two pick slots. The second is always next to the first, so the walk stays the same.
 - A new item's order lines are spread at random over the orders of the same days, because nobody knows yet what it will be bought with.
