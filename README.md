@@ -41,7 +41,7 @@ Three made-up companies are built in, so you can show the one closest to yours. 
 
 ![Did it work: the hours the moves saved on each of the five days since, against what was promised](docs/proof.jpg)
 
-If the distributor were moving into a new building, the page would find one with 7 aisles instead of 11 that costs about $720,000 less over five years, most of it rent, and leaves 8% of its slots empty for new items.
+If the distributor were moving into a new building, the page would find one of 24,800 square feet instead of 32,200 that costs about $700,000 less over five years, most of it rent. It holds more reserve pallets than the first one and still leaves 5% of its slots empty for new items.
 
 ![Which building costs least: racks, rent and labor of three buildings over five years](docs/building.jpg)
 
@@ -50,7 +50,7 @@ If the distributor were moving into a new building, the page would find one with
 **Decide**
 
 - **Re-slot a running warehouse.** A ranked move list, cut into nights for the people and hours you have. A slider shows what the first 10, 50 or 300 moves would save, cost and pay back.
-- **Plan an empty building.** Every item gets a place, compared with a careful ABC plan and with shelves in the order of the item numbers. If the plan and ABC come out less than 1% apart, the page says that either will do. One button looks for the building that costs least over five years, with or without a cross-aisle in the middle.
+- **Plan an empty building.** Every item gets a place, compared with a careful ABC plan and with shelves in the order of the item numbers. If the plan and ABC come out less than 1% apart, the page says that either will do. One button looks at several hundred buildings and plans the best few to find the one that costs least over five years: aisles, bays, levels, slots on a level, and a cross-aisle in the middle or not.
 - **Change the racks.** Pallet rack, double-deep, pallet flow, case rack, carton flow, shelving or bins, aisle by aisle. What new racks add is shown apart from the moves, because good moves alone can make any rack look worth its money.
 - **Plan for the peak.** How many orders the crew can finish in a shift, how many pickers a busier day needs, and what the temps cost with and without the moves.
 - **Ask how sure it is.** The hours saved on every single day, and what is left if sales change or the times are off. Put in the lines an hour your crew really picks, and the model matches it.
@@ -118,12 +118,13 @@ The page puts its own numbers next to published ones, for the made-up companies 
 - Labor starts at $27 an hour, about the U.S. average for this work: [$18.27 pay for stockers and order fillers](https://www.bls.gov/oes/2023/May/oes537065.htm) (May 2023) plus benefits, which are [31.3% of the cost of labor](https://www.bls.gov/news.release/archives/ecec_12162026.pdf) in transportation and material moving. Put in your own.
 - Saved hours only become money as less overtime, fewer temps or more orders with the same crew. The brief says so too.
 - Rack prices per bay and refill times are planning assumptions too. You can change them under Rules and costs.
-- Rent, used only to compare new buildings, starts at $11 a square foot a year. That is about the average asked for U.S. industrial space in the third quarter of 2026, [$11.16 net](https://www.cbre.com/insights/figures/q3-2026-us-industrial-and-logistics-market-report). It counts the pick area alone, not reserve storage, docks or offices.
+- Rent, used only to compare new buildings, starts at $11 a square foot a year. That is about the average asked for U.S. industrial space in the third quarter of 2026, [$11.16 net](https://www.cbre.com/insights/figures/q3-2026-us-industrial-and-logistics-market-report). It counts the pick area, not docks or offices.
+- Pallet racks hold reserve pallets above the pick slots, so a building with fewer of them needs that room elsewhere. The comparison counts it, at 12 square feet and a sixth of a rack bay for each pallet. How much stock there is starts at 28 days of sales, the [1.33 months](https://stockanalysis.com/news/us-business-inventories-october-2026/) U.S. businesses held in October 2026.
 - With your own data, the crew and the number of orders picked together start as guesses from your volumes. Set what you really use under Crew and demand.
 - An item can have one or two pick slots. The second is always next to the first, so the walk stays the same.
 - A new item's order lines are spread at random over the orders of the same days, because nobody knows yet what it will be bought with.
 - Keeping families together is a preference. An item may leave its family's aisle when staying would cost more than a few seconds for every pick.
-- Pickers walk a building with one front and one back cross-aisle, and a third one in the middle if you set it under Building. In the three made-up companies the middle one cuts labor by 3% to 5%, but takes 14 ft more floor. In a new building at $11 a square foot, the extra rent is more than it saves for the distributor and the online shop, and about the same for the grocer.
+- Pickers walk a building with one front and one back cross-aisle, and a third one in the middle if you set it under Building. In the three made-up companies the middle one cuts labor by 3% to 5%, but takes 14 ft more floor. At $11 a square foot, the building that costs least has one for the grocer, not for the distributor, and for the online shop it hardly matters.
 - Zones are cut once, around the plan you start from, and both plans use them. A zone plan is made for one crew size.
 
 </details>
