@@ -35,7 +35,7 @@ Three made-up companies are built in, so you can show the one closest to yours. 
 | Made-up company | Doing nothing costs | Tonight's moves | Every move that pays back |
 |---|---|---|---|
 | Household goods distributor, 7 pickers, 1,200 items | $71 a working day | 27 moves win back 30% | $2,500 once, saves $18,000 a year |
-| Online shop, 14 pickers, 4,000 orders a day | $302 a working day | 66 moves win back 24% | $7,700 once, saves $77,000 a year. The day's last order is picked 49 minutes earlier |
+| Online shop, 14 pickers, 4,000 orders a day | $302 a working day | 66 moves win back 24% | $7,700 once, saves $77,000 a year. The day's last order is picked 49 minutes earlier. When it gets twice as busy, 8 temps are enough instead of 11 |
 | Grocer that delivers to corner stores, 22 pickers | $254 a working day | 93 moves win back 57% | $5,200 once, saves $65,000 a year |
 
 ![Did it work: the hours the moves saved on each of the five days since, against what was promised](docs/proof.jpg)
@@ -57,7 +57,7 @@ If the distributor were moving into a new building, the page would find one with
 - **Play the story.** One button turns the plan on the page into a one-minute film for a meeting: what today's floor loses every working day, a ride along with a picker, tonight's moves and then the rest while the savings count up, both plans racing through the same day, and the result with the way to the decision. It is made from the plan itself, so it works with your own data. Space pauses it and the arrow keys change the scene.
 - **Ask how sure it is.** See the hours saved on every single day, with the days the plan had never seen in another color. Then see what is left of the savings if walking or refilling is faster than assumed, or if many items change places in the sales ranking. Its numbers stand next to published ones. Put in the lines an hour your crew really picks, and the model matches it.
 - **Choose the building, crew, goal and rules.** Aisles, bays, levels and slots of every rack; carts through the whole building, or zones with totes on a conveyor; routing; orders picked together; heavy items kept low; look-alikes kept apart; product families kept together, for orders that go straight to a store shelf; hazmat kept in its zone; time standards and wages.
-- **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs.
+- **Plan for busy days.** Try a season, a promotion or growth. See how many orders the crew can finish in a shift on each plan, and how many pickers a busier day needs. Say how busy your busiest weeks are and how long they last, and the page counts the temps you need on top of your crew, with and without the moves, and what the difference costs.
 - **Learn it in a few minutes.** "Show me around" is a hands-on walk through the page. Each of the eleven stops points at one control, says what it is for and lets you try it, up to loading your own files.
 - **Compare plans.** Save several and read them side by side, or let the page try all five goals, or buildings with a few aisles changed.
 - **Question the plan.** Click any slot to see why an item goes there, try it somewhere else, or lock it in place.
