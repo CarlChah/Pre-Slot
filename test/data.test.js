@@ -92,3 +92,7 @@ test('an order export straight from a shop system: invoices, postage lines, retu
 test('a fee on the item list gets no slot, and a real item with an odd name keeps its place', () => {
   const r = D.check(csv({ items: 'Item ID;Name;Length;Width;Height\nA1;Soup;12;8;6\nA2;Freight charge;;;\nA3;Shipping;14;10;8\n', orders: 'Order ID;Date;Item ID;Quantity\n1;2026-03-14;A1;2\n1;2026-03-14;A2;1\n1;2026-03-14;A3;1\n' }), 'x.csv'); assert.deepEqual(r.data.items.map(i => i.id), ['A1', 'A3']); assert.equal(r.summary.lines, 2); assert.equal(r.summary.typical, '');
 });
+test('the real orders in the page are whole', () => {
+  const d = require('../src/shop.js').build(), days = [...new Set(d.orders.map(o => o.day))]; assert.equal(d.items.length, 2401); assert.equal(new Set(d.items.map(i => i.id)).size, 2401); assert.equal(d.orders.length, 783); assert.equal(days.length, 8); assert.equal(days[0], '2010-12-01');
+  assert.ok(d.orders.every(o => o.lines.length && o.lines.every(([i, q]) => d.items[i] && q > 0 && Number.isInteger(q)))); assert.ok(!d.items.some(i => /postage|carriage|amazon fee/i.test(i.name)));
+});
