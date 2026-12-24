@@ -9,6 +9,10 @@ const DATA = (() => {
   const middle = (a, f) => { const s = [...a].sort((x, y) => f(x) - f(y)); return s[s.length >> 1]; };
   // Many rows with the same problem become one line.
   function grouped(issues) { const g = new Map(); for (const x of issues) { const k = [x.bad, x.sheet, x.text].join('|'), e = g.get(k); if (e) e.rows.push(x.row); else g.set(k, { bad: !!x.bad, sheet: x.sheet, text: x.text, rows: x.row ? [x.row] : [] }); } return [...g.values()].sort((a, b) => b.bad - a.bad); }
+  // Lines on an order that nobody picks from a slot, such as postage. Real exports are full of them.
+  const FEE = /^((dot ?com|express|standard|next day|free|flat rate|international) )?(postage|shipping|freight|carriage|delivery|handling)( (and|&|handling|packing|packaging|insurance|costs?|charges?|fees?))*$|^(post|discounts?|coupon|gift (card|voucher|certificate)s?|store credit|sales tax|tax|vat|tip|manual|surcharge|bank charges?|refund|rounding|write.?off|adjust(ments?)?|adjust bad debt|(.{1,24} )?fees?|\w{2,20}fee)$/i, isFee = o => FEE.test(o.name || o.id) || FEE.test(o.id);
+  // What an item measures when the files hold no sizes at all, by what is mostly picked.
+  const TYPICAL = { case: ['Full cases', 14, 10, 8], box: ['Boxes you can hold in one hand', 9, 6, 4], small: ['Small items', 6, 4, 2] };
   // The filled rows under the titles, each with a reader for its cells. Titles repeated on every printed page are passed over.
   function* rowsOf(m) {
     const { col, rows, titles } = m, idAt = col.id; for (let r = m.head + 1; r < rows.length; r++) { const row = rows[r]; if (!row || !row.some(filled)) continue; if (m.head >= 0 && idAt != null && titles[idAt] && text(row[idAt]) === titles[idAt]) continue; yield [r + 1, key => col[key] == null ? undefined : row[col[key]]]; }
@@ -34,17 +38,19 @@ const DATA = (() => {
         if (here.has(id)) say('Items', row, 'The item ID appears twice. The first row was used.'); here.add(id); const e = items[at]; for (const k in o) if (!/^(row|[lwh])$/.test(k) && !got(e[k])) e[k] = o[k]; if (!e.l && o.l) [e.l, e.w, e.h] = [o.l, o.w, o.h];
       }
     }
-    return { items, index };
+    // Fees and services need no slot. One that has a size or a slot is a real item with an odd name.
+    const fees = finder(), kept = items.filter(o => { if (o.l || o.wt || o.slot || !isFee(o)) return true; fees.set(o.id, o.name || o.id); say('Items', o.row, 'This is a fee or a service, not something to store. It was left out.'); return false; }); if (kept.length === items.length || !kept.length) return { items, index, fees: finder() };
+    const places = finder(); kept.forEach((o, i) => places.set(o.id, i)); return { items: kept, index: places, fees };
   }
   // Sizes and weights nobody entered come from the family, or from all items.
-  function complete(items, say) {
+  function complete(items, say, pick) {
     const vol = i => i.l * i.w * i.h, sized = items.filter(i => i.l), both = sized.filter(i => i.wt), fam = new Map(); for (const i of sized) { if (!fam.has(i.family)) fam.set(i.family, []); fam.get(i.family).push(i); }
-    const typical = sized.length ? middle(sized, vol) : { l: 14, w: 10, h: 8 }, dense = both.length ? middle(both, i => i.wt / vol(i)) : null, density = dense ? dense.wt / vol(dense) : 14 / 1728, memo = new Map(), rows = [[], []];
+    const typical = sized.length ? middle(sized, vol) : { l: pick[1], w: pick[2], h: pick[3] }, dense = both.length ? middle(both, i => i.wt / vol(i)) : null, density = dense ? dense.wt / vol(dense) : 14 / 1728, memo = new Map(), rows = [[], []];
     for (const i of items) {
       if (!i.l) { if (!memo.has(i.family)) { const f = fam.get(i.family); memo.set(i.family, f && f.length > 2 ? middle(f, vol) : typical); } const t = memo.get(i.family); [i.l, i.w, i.h] = [t.l, t.w, t.h]; i.guessed = true; rows[0].push(i.row); }
       if (!i.wt) { i.wt = Math.max(.1, Math.round(vol(i) * density * 10) / 10); rows[1].push(i.row); }
     }
-    if (!sized.length && items.length) say('Items', 0, 'There are no item sizes, so every item is taken as a 14 × 10 × 8 inch case. Walking and reach are still right. Refills and what fits where are only rough.');
+    if (!sized.length && items.length) say('Items', 0, `There are no item sizes, so every item is taken as ${pick.slice(1).join(' × ')} inches. Walking and reach are still right. Refills and what fits where are only rough.`);
     else for (const r of rows[0]) say('Items', r, 'Length, width or height is missing or just 1. The size of a typical item of the same family was used.');
     if (!both.length) { if (sized.length && items.length) say('Items', 0, 'There are no item weights, so they are estimated from the sizes. Check the heavy-item rule before you use it.'); } else for (const r of rows[1]) say('Items', r, 'Weight is missing. It was estimated from the size.');
     return rows[0].length;
@@ -106,24 +112,24 @@ const DATA = (() => {
   }
 
   /* ---------- orders ---------- */
-  function readOrders(maps, index, say) {
-    const orders = new Map(), days = new Map(), memo = new Map(), strange = new Set(), example = []; let lines = 0, rows = 0, noDate = 0, unknown = 0;
+  function readOrders(maps, index, fees, say) {
+    const orders = new Map(), days = new Map(), memo = new Map(), strange = new Set(), example = []; let lines = 0, rows = 0, noDate = 0, unknown = 0, many = 0;
     for (const m of maps) {
       const day = v => { if (!filled(v)) return null; let d = memo.get(v); if (d === undefined) memo.set(v, d = M.dayOf(v, m.dates)); return d; }, whole = m.col.qty == null, dated = m.col.date != null; let id = '', date = null; memo.clear();
       for (const [row, cell] of rowsOf(m)) {
         const item = text(cell('id')), named = text(cell('order')); if (named && named !== id) { id = named; date = null; } const d = dated ? day(cell('date')) : null; if (d) date = d;   // reports often write the order number and date on the first line only
-        if (!item) continue; rows++; const i = index.get(item);
+        if (!item) continue; if (fees.get(item) != null) { say('Orders', row, 'This is a fee or a service, such as postage, not something to pick. The line was left out.'); continue; } rows++; const i = index.get(item);
         if (i == null) { unknown++; strange.add(item); if (example.length < 2) example.push(item); say('Orders', row, 'The item is not on the Items sheet. The line was skipped.'); continue; }
         const qty = whole ? 1 : number(cell('qty')); if (!(qty > 0)) { say('Orders', row, qty <= 0 ? 'The quantity is zero or negative, as on a return. The line was skipped.' : 'Quantity must be a number above 0. The line was skipped.'); continue; }
         if (!id) { say('Orders', row, 'No order ID. The line was skipped.'); continue; } const at = date || ''; if (!at) noDate++;
-        const k = at + '|' + id; let o = orders.get(k); if (!o) orders.set(k, o = { id, day: at, lines: new Map() }); o.lines.set(i, (o.lines.get(i) || 0) + qty); lines++;
+        const k = at + '|' + id; let o = orders.get(k); if (!o) orders.set(k, o = { id, day: at, lines: new Map() }); o.lines.set(i, (o.lines.get(i) || 0) + qty); lines++; if (qty >= 10) many++;
       }
     }
     let list = [...orders.values()];
     if (noDate === lines) for (const o of list) o.day = 'All orders'; else if (noDate) { list = list.filter(o => o.day); say('Orders', 0, `${one(noDate, 'line has', 'lines have')} no usable date and were left out.`); lines -= noDate; }
     // A handful of lines dated months away from all the others is a typing mistake.
     if (noDate < lines) { for (const o of list) days.set(o.day, (days.get(o.day) || 0) + o.lines.size); const d = [...days.keys()].sort(), t = d.map(x => Date.parse(x) / 864e5), far = new Set(), mid = t[t.length >> 1]; let a = d.findIndex(x => x === d[t.length >> 1]), b = a; while (a > 0 && t[a] - t[a - 1] <= 60) a--; while (b < d.length - 1 && t[b + 1] - t[b] <= 60) b++; const off = d.filter((_, i) => i < a || i > b), n = off.reduce((s, x) => s + days.get(x), 0); if (mid && n && n < lines * .02) { off.forEach(x => far.add(x)); list = list.filter(o => !far.has(o.day)); lines -= n; say('Orders', 0, `${one(n, 'line is', 'lines are')} dated months away from the rest, such as ${off[0]}, and were left out.`); } }
-    return { orders: list.map(o => ({ ...o, lines: [...o.lines] })), lines, rows, noDate, unknown, strange, example };
+    return { orders: list.map(o => ({ ...o, lines: [...o.lines] })), lines, rows, noDate, unknown, many, strange, example };
   }
 
   /* ---------- all together ---------- */
@@ -136,7 +142,7 @@ const DATA = (() => {
     let flat = false; if (!I.length && O.length) { I = O.map(m => M.also(m, 'Items')).filter(m => m.col.id != null); flat = true; }
     for (const [k, list] of [['Items', I], ['Orders', O], ['Slots', S]]) for (const m of list) for (const [key, title, need] of SHEETS[k].cols) if (need === 1 && m.col[key] == null) say(k, 0, `No column of "${m.name}" is matched to ${title}.`, true);
     if (issues.length) return end(null);
-    const quiet = flat ? (s, r, t, b) => { if (!/twice|No item ID/.test(t)) say(s, r, t, b); } : say, { items, index } = readItems(I, quiet); if (flat) say('Items', 0, 'There is no items sheet, so the items come from the order lines.');
+    const quiet = flat ? (s, r, t, b) => { if (!/twice|No item ID|fee or a service/.test(t)) say(s, r, t, b); } : say, { items, index, fees } = readItems(I, quiet); if (flat) say('Items', 0, 'There is no items sheet, so the items come from the order lines.');
     if (!items.length) { say('Items', 0, 'There are no usable rows.', true); return end(null); }
     let slots = null; if (S.length) { slots = readSlots(S, items, index, opt, say).slots; if (!slots.length && !issues.some(x => x.bad)) say('Slots', 0, 'No usable slots were found.', true); }
     // Current slots without a slot list: they are the building on the page, or their codes say where they stand.
@@ -157,13 +163,14 @@ const DATA = (() => {
     const mine = new Map(); for (const i of items) if (i.zone) mine.set(i.zone.toLowerCase(), (mine.get(i.zone.toLowerCase()) || 0) + 1);
     if (slots) { for (const s of slots) if (s.zone && !mine.has(s.zone.toLowerCase()) && !/haz|chill|cold|cool|froz|freez|cage|secur/i.test(s.zone)) s.zone = ''; const names = new Map(); for (const i of items) if (i.zone) names.set(i.zone.toLowerCase(), i.zone); for (const s of slots) if (s.zone) s.zone = names.get(s.zone.toLowerCase()) || s.zone; }
     const zones = new Set(slots ? slots.map(s => s.zone) : ['Hazmat']), lost = new Map(); for (const i of items) if (i.zone && !zones.has(i.zone)) { lost.set(i.zone, (lost.get(i.zone) || 0) + 1); i.zone = ''; } for (const [z, n] of lost) say('Items', 0, `No slot has the zone "${z}", so ${one(n, 'item')} with it can go anywhere.${slots ? '' : ' Add a Slots sheet with zones to keep it.'}`);
-    const guessed = complete(items, flat ? (s, r, t, b) => say(s, 0, t, b) : say), R = readOrders(O, index, say); for (const i of items) { delete i.row; i.name = i.name || i.id; i.family = i.family || 'All items'; }
+    // Without sizes the quantities give a hint: hardly anyone picks ten full cases for one order line.
+    const found = [], R = readOrders(O, index, fees, (...x) => found.push(x)), typical = TYPICAL[opt.typical] ? opt.typical : R.many > R.lines * .1 ? 'small' : 'case', guessed = complete(items, flat ? (s, r, t, b) => say(s, 0, t, b) : say, TYPICAL[typical]), bare = items.every(i => i.guessed); for (const x of found) say(...x); for (const i of items) { delete i.row; i.name = i.name || i.id; i.family = i.family || 'All items'; }
     if (R.unknown > R.rows * .5) { for (let k = issues.length - 1; k >= 0; k--) if (/not on the Items sheet\. The line/.test(issues[k].text)) issues.splice(k, 1); say('Orders', 0, `Only ${Math.round((1 - R.unknown / R.rows) * 100)}% of the order lines have an item from the Items sheet. An order line has "${R.example[0]}" and an item is "${items[0].id}". Check which columns hold the item ID.`, R.unknown > R.rows * .9); }
     if (R.noDate === R.lines && R.lines) say('Orders', 0, 'There are no usable dates, so all lines count as one day.');
     if (!R.orders.length && !issues.some(x => x.bad)) say('Orders', 0, 'No usable order lines are left after the checks.', true);
     const days = new Set(R.orders.map(o => o.day)).size; if (days < 4 && R.orders.length) say('Orders', 0, `Only ${one(days, 'day')} of orders. With four or more, the plan is also checked on days it has not seen.`);
     if (items.length > 12000 || (slots || []).length > 20000) say('Items', 0, 'This is a large file. The first plan can take up to a minute.');
-    return end({ name: name.replace(/\.\w{2,5}$/, ''), items, orders: R.orders, slots }, { items: items.length, orders: R.orders.length, lines: R.lines, days, slots: slots ? slots.length : 0, located, guessed });
+    return end({ name: name.replace(/\.\w{2,5}$/, ''), items, orders: R.orders, slots }, { items: items.length, orders: R.orders.length, lines: R.lines, days, slots: slots ? slots.length : 0, located, guessed, typical: bare ? typical : '' });
   }
   const check = (sheets, name, opt) => build(match(sheets), name, opt);
   async function readFiles(files) {
@@ -210,6 +217,6 @@ const DATA = (() => {
     const days = [...new Set(base.orders.filter(dated).map(o => o.day))].sort(), more = new Set(orders.map(o => o.day)).size, room = Math.max(0, Math.max(days.length, 10) - more), keep = new Set(room ? days.slice(-room) : []);
     return { orders, merged: [...base.orders.filter(o => keep.has(o.day)), ...orders], left, strange: [...strange] };
   }
-  return { SHEETS, WORD, match, build, check, withNew, since, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
+  return { SHEETS, WORD, TYPICAL, match, build, check, withNew, since, readFiles, workbook, parseCsv: F.parseCsv, dayOf: M.dayOf, number };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
