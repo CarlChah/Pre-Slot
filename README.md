@@ -18,7 +18,7 @@ Why it pays: picking is often put at [55% of what a warehouse costs to run](http
 
 | The question | What the page answers |
 |---|---|
-| What does it cost to do nothing? | Dollars lost every working day and every year at today's slots |
+| What does it cost to do nothing? | Dollars lost every working day and every year at today's slots, and why: how many of the slots nearest packing hold items that hardly sell |
 | What could we do? | Tonight's moves only, the best quarter, every move that pays back, or new racks as well, next to each other |
 | Why not just sort by sales? | What a plain ABC re-slot of the whole building would cost and save, in the same table. For the made-up online shop it moves 2,995 items to save $68,600 a year. The plan moves 1,314 and saves $77,100, and its first night alone pays for itself in 6 working days |
 | What does it take, and when is it paid back? | Hours of work and money, once. A line shows how far ahead or behind you are on every working day of the first year |
