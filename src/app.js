@@ -586,6 +586,6 @@ $('#full').addEventListener('click', () => setFull(!document.body.classList.cont
 $('#play').addEventListener('click', () => { S.playing = !S.playing; if (S.playing && S.t >= endTime() - 1) S.t = 0; drawPlay(); });
 $('#time').addEventListener('input', e => { S.dragging = true; S.t = e.target.value / 1000 * endTime(); }); $('#time').addEventListener('change', () => { S.dragging = false; });
 
-window.PRESLOT_APP = { S, refresh, useData, views, story: () => story, brief: () => briefPages().bytes() };   // for tests
+window.PRESLOT_APP = { S, refresh, useData, views, story: () => story, brief: () => briefPages().bytes(), book: () => XLSX_MIN.write(caseSheets()) };   // for tests
 S.data = S.base = SAMPLE.build(); hire(); setShow(S.show); press('#dim', S.dim); drawPlay(); drawLegend(); drawSetup(); drawTabs(); views[0].resize(); preview(); if (innerWidth >= 700 && strong3d()) { setDim('3d'); S.auto = true; } requestAnimationFrame(frame); doPlan(false); working('Working out the plan…'); welcome();
 })();

@@ -26,7 +26,7 @@ It works from real orders, runs the day on today's slots and on better ones, sid
 
 ![The decision tab: the ways forward with cost, savings and payback, the first year day by day, the risks and the next steps](docs/decision.jpg)
 
-One button turns this into a [one-page PDF brief](docs/sample-brief.pdf) for the person who signs off. If new racks do not pay for themselves, the page says so and recommends the moves alone.
+One button turns this into a [one-page PDF brief](docs/sample-brief.pdf) for the person who signs off, another into a [business case in Excel](docs/sample-business-case.xlsx) for the person who checks the numbers. Every result in it is a formula, so finance can put in its own labor cost, working days, discount rate or the share of saved hours that really turns into money, and see the payback move. If new racks do not pay for themselves, the page says so and recommends the moves alone.
 
 Three made-up companies are built in, so you can show the one closest to yours. Pick one under Your data.
 
@@ -128,6 +128,7 @@ The tests check, among other things, that every listed move saves what it says, 
 | `src/view2d.js`, `src/view3d.js` | The two live views |
 | `src/film.js`, `src/story.js` | Which box flies where and when, and the story made from it |
 | `src/case.js`, `src/pdf.js` | The money day by day and who makes which move, and a small PDF writer |
+| `src/books.js` | The business case in Excel, with its formulas and the small calculator that checks them |
 | `src/decide.js`, `src/sheets.js`, `src/proof.js` | The decision with its brief, the sheets for the floor, and whether the moves worked |
 | `src/racks.js` | Drawings of the rack types and of one bay from the front |
 | `src/app.js`, `src/upload.js`, `src/tour.js`, `src/page.html`, `src/style.css` | The page, its upload window and the walk-through |
