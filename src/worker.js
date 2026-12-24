@@ -58,7 +58,7 @@ const PRESLOT_WORKER = (() => {
     } else { base = E.abc(P).at; from = rules.method === 'zones' ? base : E.fill(P, 'abc'); each(base, (l, s) => { if (l < 0) unplaced.push(s); }); }
     if (!today || changed) { E.useZones(P, from); E.useZones(Q, null, P); }
     const free = !today, big = Math.max(1, Math.min(3, nI / 3500));   // large files get more time
-    const most = ms || big * 9000, mix = free ? annealMs || big * 2500 : 0, told = !!lead, search = (at, ms, annealMs) => E.improve(P, at, { free, locked: lock, loose: new Set(out), prior, ms, tries: 16, annealMs, progress }); let first = from, spent = 0;
+    const most = ms || big * 9000, mix = free ? annealMs || big * 2500 : 0, told = !!lead, search = (at, ms, annealMs) => E.improve(P, at, { free, room: free ? Math.ceil(E.ROOM * B.slots.length) : 0, locked: lock, loose: new Set(out), prior, ms, tries: 16, annealMs, progress }); let first = from, spent = 0;
     if (free && rules.method !== 'zones') {   // two starting points. With few orders per item it matters which, so both get a short try and the better one goes on. Someone who knows says which one leads
       if (lead) first = lead === 'abc' ? base : from;
       else { const tries = [['usual', from], ['abc', base]].map(([name, at]) => { const r = search(at, Math.min(most / 5, big * 1500), Math.min(mix / 5, big * 600)); return { name, ...r, total: E.judge(P, r.at).total }; }), won = tries[1].total < tries[0].total ? tries[1] : tries[0]; lead = won.name; first = won.at; spent = tries[0].ms + tries[1].ms; }
@@ -82,7 +82,14 @@ const PRESLOT_WORKER = (() => {
     if (manual && manual.length) { const who = new Map(); at.forEach((l, s) => { if (l >= 0) who.set(l, s % P.nI); }); for (const [s, l] of manual) { const from = at[s], t = who.has(l) ? who.get(l) : -1; if (from === l || at[P.nI + s] >= 0 || (t >= 0 && at[P.nI + t] >= 0) || !E.fits(P, s, l) || (t >= 0 && !E.fits(P, t, from))) continue; at[s] = l; who.set(l, s); if (t >= 0) { at[t] = from; who.set(from, t); } else who.delete(from); applied.push([s, l]); } }
     const simDay = W.days.includes(day) ? day : W.check[W.check.length - 1];
     let D = Q, D0 = now.Q; if (!W.check.includes(simDay)) { if (!W.dayP || W.dayP.day !== simDay) { const list = W.orders.filter(o => o.day === simDay), one = (B, like) => E.useZones(E.problem(B, P.items, list, P.rules), null, like), P1 = one(W.B, P); W.dayP = { day: simDay, P: P1, P0: now.B === W.B ? P1 : one(now.B, now.P) }; } D = W.dayP.P; D0 = W.dayP.P0; }
-    return { at, applied, day: simDay, today: E.judge(now.Q, base), plan: E.judge(Q, at), simToday: E.simulate(D0, base, simDay), simPlan: E.simulate(D, at, simDay) };
+    return { at, applied, day: simDay, today: E.judge(now.Q, base), plan: E.judge(Q, at), simToday: E.simulate(D0, base, simDay), simPlan: E.simulate(D, at, simDay), apart: free ? apartOf(P, at) : 0 };
+  }
+  const apartOf = (P, at) => Math.max(0, E.reserve(P, at, P.rules.stockDays) - E.above(P.B.slots));   // reserve pallets that do not fit above the pick slots
+  // A quick look at many buildings, each filled the simple way and judged on a few hundred trips. Good enough to tell which are worth a plan.
+  let seen = null;
+  function rough({ data, list, rules, growth, volume }) {
+    const key = JSON.stringify([growth, volume]); if (!seen || seen.data !== data || seen.key !== key) seen = { data, key, orders: outlook(data.orders, data.items, growth, volume) };
+    return { list: list.map(b => { const slots = E.slotsFromSettings(b), B = E.building(slots, b.depot, b.cross), P = E.problem(B, data.items, seen.orders, rules, 300), at = E.fill(P, 'abc'); let lost = 0; for (let s = 0; s < P.nI; s++) if (at[s] < 0) lost++; return { cost: E.judge(E.useZones(P, at), at).cost, frame: E.bayPrices(slots, rules), area: E.areaOf(B), apart: apartOf(P, at), slots: slots.length, lost }; }) };
   }
   // What re-slotting the whole running building by sales would do instead: how many items move, for how many hours, and what it saves a day.
   function rank() {
@@ -154,14 +161,14 @@ const PRESLOT_WORKER = (() => {
   function match({ rate }) {
     const { Q } = W.now, { base } = W, at = pickSec => { const rules = { ...Q.rules, pickSec }; return E.judge({ ...Q, rules, waitK: .5 * (pickSec + 2 * rules.unitSec) }, base).rate; }; let lo = 0, hi = 600; if (at(lo) < rate) return { pickSec: null, most: at(lo) }; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(m) > rate) lo = m; else hi = m; } return { pickSec: Math.round(hi * 10) / 10 };
   }
-  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, ask, where, rank, busy, limitOf, sure, match, nights, proof })[m.cmd](m);
-  return { run, plan, look, ask, where, busy, limitOf, sure, match, nights, proof, joined, outlook };
+  const run = (m, progress) => m.cmd === 'plan' ? plan(m, progress) : ({ look, rough, ask, where, rank, busy, limitOf, sure, match, nights, proof })[m.cmd](m);
+  return { run, plan, look, rough, ask, where, busy, limitOf, sure, match, nights, proof, joined, outlook };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT_WORKER;
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   let kept = null;
   self.onmessage = e => {
-    const m = e.data; if (m.data) kept = m.data; else if (m.cmd === 'plan') m.data = kept;
+    const m = e.data; if (m.data) kept = m.data; else if (m.cmd === 'plan' || m.cmd === 'rough') m.data = kept;
     try { self.postMessage({ id: m.id, ok: true, ...PRESLOT_WORKER.run(m, steps => self.postMessage({ id: m.id, progress: steps })) }); }
     catch (err) { self.postMessage({ id: m.id, ok: false, error: err && err.message || String(err) }); }
   };

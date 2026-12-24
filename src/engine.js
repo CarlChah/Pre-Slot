@@ -11,6 +11,7 @@
    A plan is one list: at[item] is the item's slot and at[items + item] a second slot next to it, or -1 for none.
    Fit, weight, zone and lift-height limits are never broken. Lengths are feet unless a name says inches. */
 const PRESLOT = (() => {
+  const ROOM = 0.05, HIGH = 3;   // the share of its slots a new building keeps free for new items; how many pallets high pallet racks are
   const CROSS = 7, SPEED = 230 / 60, BELT = 1.5;   // half-width of a cross-aisle; walking and conveyor feet a second
 
   // Kinds of rack. Feet: aisle and depth of one rack, and rear, the restocking aisle behind it. Inches: base is the lowest
@@ -36,7 +37,7 @@ const PRESLOT = (() => {
     method: 'cart', passSec: 14, routing: 'short', ordersPerTrip: 4, pickers: 7, shiftHours: 8,
     goldenLow: 28, goldenHigh: 62, heavyLb: 35, heavyMaxIn: 62, keepHeavyLow: true, secondSlots: true, separateAlikes: true, heavyFirst: true, keepFamilies: false, familySec: 6,
     pickSec: 9, unitSec: 1.6, reachSec: 3, farReachSec: 6, tripSec: 90, refillMin: { pallet: 3, double: 4.4, lane: 2.2, deck: 2.2, flow: 1.6, shelf: 1.2, bins: .8 },
-    wage: 27, daysYear: 255, trucks: 3, moveMin: { pallet: 9, double: 13, lane: 14, deck: 7, flow: 7, shelf: 5, bins: 3 }, horizonDays: 90, movePay: 100, otherCost: 0, rent: 11,   // rent in dollars a square foot a year; moving stock is paid at this percentage of the wage; other costs are paid once, in dollars
+    wage: 27, daysYear: 255, trucks: 3, moveMin: { pallet: 9, double: 13, lane: 14, deck: 7, flow: 7, shelf: 5, bins: 3 }, horizonDays: 90, movePay: 100, otherCost: 0, rent: 11, stockDays: 28,   // rent in dollars a square foot a year; moving stock is paid at this percentage of the wage; other costs are paid once, in dollars
     bayCost: { pallet: 550, double: 1100, lane: 2600, deck: 800, flow: 1900, shelf: 320, bins: 480 },   // dollars for one 8 ft bay on one side of an aisle, installed
     weights: { walk: 1, reach: 1, refill: 1, wait: 1 },
   };
@@ -115,6 +116,16 @@ const PRESLOT = (() => {
     B.beside = slots.map(() => []); for (const list of along.values()) { list.sort((a, b) => B.y[a] - B.y[b]); for (let k = 1; k < list.length; k++) { const a = list[k - 1], b = list[k]; if (B.kind[a] === B.kind[b] && B.bayKey[b] - B.bayKey[a] <= 1 && (!mid || B.y[a] > B.midY === B.y[b] > B.midY)) { B.beside[a].push(b); B.beside[b].push(a); } } }
     return B;
   }
+
+  /* ---------- what a building costs, and the reserve it holds ---------- */
+  function bayPrices(slots, rules) { const bays = new Map(); let sum = 0; for (const q of slots) { const k = q.aisle + '|' + q.bay + '|' + q.side; if (!bays.has(k)) bays.set(k, { type: q.type, levels: new Set() }); bays.get(k).levels.add(q.level); } for (const { type, levels } of bays.values()) sum += rules.bayCost[type] * (TYPES[type].pallets ? 1 : levels.size / BUILDING.levels[type]); return sum; }
+  const areaOf = B => (B.width + 8) * (B.length + 2 * CROSS);
+  // Pallet racks also hold the reserve, above the slots that are picked from: two pallets side by side on every level up there, and twice that when they are two deep.
+  function above(slots) { const bays = new Map(); for (const q of slots) if (q.type === 'pallet' || q.type === 'double') { const k = q.aisle + '|' + q.bay + '|' + q.side; bays.set(k, [TYPES[q.type].pallets, Math.max(bays.has(k) ? bays.get(k)[1] : 0, q.level + 1)]); } let n = 0; for (const [deep, levels] of bays.values()) n += 2 * deep * Math.max(0, HIGH - levels); return n; }
+  // Pallets of stock that do not fit in the pick slots of a plan, with stock for this many days of sales.
+  function reserve(P, at, days) { let n = 0; for (let s = 0; s < P.nI; s++) { const left = P.units[s] * days - (at[s] < 0 ? 0 : P.cap[s][P.B.shape[at[s]]] * (at[P.nI + s] >= 0 ? 2 : 1)); if (left > 0) n += Math.ceil(left / onePallet(P.items[s])); } return n; }
+  // What one reserve pallet needs somewhere else, in racks of this kind with aisles like the ones here: square feet, and dollars of rack.
+  const place = (rules, type = 'pallet') => { const T = TYPES[type], n = 2 * T.pallets * HIGH; return { area: 8 * (T.depth + T.aisle / 2) / n, rack: rules.bayCost[type] / n }; };
 
   /* ---------- items ---------- */
   const onePallet = item => item.perPallet || Math.max(1, Math.floor(40 * 48 * 48 * 0.85 / (item.l * item.w * item.h)));
@@ -489,12 +500,13 @@ const PRESLOT = (() => {
       at[P.nI + s] = l; who[l] = s; held[l] = held[at[s]] = 1; drop(s); hope.delete(s);
       steps.push({ item: s, from: at[s], to: l, swap: t, swapTo: e, second: true, gain: g.walk + g.reach + g.refill + g.wait, walk: g.walk, reach: g.reach, refill: g.refill, wait: g.wait, score: g.walk + g.reach + g.refill + g.wait, workMin: g.min });
     }
-    const moved = new Set(), maxSteps = opts.maxSteps || Infinity; let dry = 0, evals = 0; wishAll();
+    const moved = new Set(), maxSteps = opts.maxSteps || Infinity; let dry = 0, evals = 0, spare = who.reduce((n, s) => n + (s < 0), 0) - (opts.room || 0); wishAll();   // spare: how many slots second slots may still take
     // Best first. A stored gain can be out of date, so the front runner is checked again before it is taken.
     while (steps.length < maxSteps && clock() - t0 < limit) {
       let top = -1, tv = -floor; for (let s = 0; s < P.nI; s++) if (gain[s] < tv) { tv = gain[s]; top = s; }
       let ws = -1, wv = -tv; for (const [s, v] of hope) if (v > wv && gain[s] >= -floor) { wv = v; ws = s; }   // an item finds its place before it spreads out
-      if (ws >= 0) { const [g, l, e] = widen(ws); if (g > -tv && g > wv * 0.9) { takeBeside(ws, l, e); continue; } if (g > floor && g < wv) hope.set(ws, g); else hope.delete(ws); continue; }
+      if (ws >= 0 && spare <= 0) { hope.clear(); continue; }
+      if (ws >= 0) { const [g, l, e] = widen(ws); if (g > -tv && g > wv * 0.9) { takeBeside(ws, l, e); spare--; continue; } if (g > floor && g < wv) hope.set(ws, g); else hope.delete(ws); continue; }
       if (top < 0) {
         wishAll();
         if (++dry > (opts.rounds || 1)) break;
@@ -603,6 +615,6 @@ const PRESLOT = (() => {
       lines: sum('lines'), work, rate: sum('lines') / Math.max(1e-9, work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
   }
 
-  return { TYPES, KINDS, BUILDING, RULES, GOALS, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, abc, byNumber, improve, after, simulate, access, extraFeet, zonesFor, useZones };
+  return { TYPES, KINDS, BUILDING, RULES, GOALS, ROOM, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, bayPrices, areaOf, above, reserve, place, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, abc, byNumber, improve, after, simulate, access, extraFeet, zonesFor, useZones };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT;

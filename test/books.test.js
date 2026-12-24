@@ -19,9 +19,9 @@ test('other numbers from the reader change the result, down to nothing saved at 
 });
 
 test('a new building: opening with ABC, and what each building costs', () => {
-  const s = BOOKS.opening({ ...base, ways: [{ name: 'This plan', labor: 40, fix: 0, share: 0, on: true }, { name: 'ABC, fixed after 3 months', labor: 50, fix: 100, share: 62 / 250 }, { name: 'ABC, and leave it', labor: 50, fix: 0, share: 1 }], builds: [{ name: 'Small', racks: 200000, area: 20000, labor: 41, empty: .1 }, { name: 'Large', racks: 300000, area: 30000, labor: 40, empty: .3, on: true }] });
+  const s = BOOKS.opening({ ...base, ways: [{ name: 'This plan', labor: 40, fix: 0, share: 0, on: true }, { name: 'ABC, fixed after 3 months', labor: 50, fix: 100, share: 62 / 250 }, { name: 'ABC, and leave it', labor: 50, fix: 0, share: 1 }], builds: [{ name: 'Small', racks: 200000, area: 20000, labor: 41, empty: .1, apart: 100, place: { area: 12, rack: 90 } }, { name: 'Large', racks: 300000, area: 30000, labor: 40, empty: .3, on: true }] });
   assert.deepEqual(row(s, 'Extra cost in the first year').slice(1), [0, 62 * 270 + 100 * 40.5, 67500]); assert.deepEqual(row(s, 'Extra cost in five years').slice(1), [0, 62 * 270 + 4050, 67500 * 5]);
-  const small = 200000 + 5 * (20000 * 11 + 41 * 27 * 250), large = 300000 + 5 * (30000 * 11 + 40 * 27 * 250); near(row(s, 'All of it, over the years you look at', 'Buildings')[1], small); near(row(s, 'More than the cheapest', 'Buildings')[2], large - small); assert.equal(row(s, 'More than the cheapest', 'Buildings')[1], 0);
+  const small = 200000 + 100 * 90 + 5 * ((20000 + 100 * 12) * 11 + 41 * 27 * 250), large = 300000 + 5 * (30000 * 11 + 40 * 27 * 250); near(row(s, 'All of it, over the years you look at', 'Buildings')[1], small); near(row(s, 'More than the cheapest', 'Buildings')[2], large - small); assert.equal(row(s, 'More than the cheapest', 'Buildings')[1], 0);
 });
 
 test('the file holds the formulas, their values and the chart, and odd text stays text', async () => {

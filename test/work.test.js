@@ -1,7 +1,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const E = require('../src/engine.js'), K = require('../src/work.js'), W = require('../src/worker.js'), D = require('../src/data.js'), SAMPLE = require('../src/sample.js');
 const { weights, ...rules } = E.RULES, setup = { start: 'today', goal: 'walk', building: { ...E.BUILDING, cross: 7 }, racks: { 3: 'lane' }, rules: { ...E.RULES, pickers: 9, keepFamilies: true }, growth: { Snacks: 40 }, volume: 120, locked: [4], manual: [[7, 200]], n: 60, added: 1 };
-const added = [{ item: { id: 'NEW-1', name: 'New', zone: '', h: 6, perPallet: 0 }, like: 2, pct: 80 }], plan = { name: 'A', note: 'x', goal: 'Lowest labor', set: setup, m: { year: -5, cost: 900, back: Infinity, labor: 40, rate: 88.5, walk: 31, refills: 12, golden: .5, wait: .2, spend: 9e5, area: 4e4, families: 2, frame: 81000, spare: .12, lines: 3100 } };
+const added = [{ item: { id: 'NEW-1', name: 'New', zone: '', h: 6, perPallet: 0 }, like: 2, pct: 80 }], plan = { name: 'A', note: 'x', goal: 'Lowest labor', set: setup, m: { year: -5, cost: 900, back: Infinity, labor: 40, rate: 88.5, walk: 31, refills: 12, golden: .5, wait: .2, spend: 9e5, area: 4e4, families: 2, frame: 81000, apart: 640, spare: .12, lines: 3100 } };
 
 test('saved work comes back as it was', () => {
   const base = SAMPLE.build(), w = K.open(K.pack({ base, sample: true, added, setup, saved: [plan], crew: { n: 3, h: 2.5 }, done: [{ n: 27, hours: 7.8, day: 21.1 }] })); assert.deepEqual(w.done, [{ n: 27, hours: 7.8, day: 21.1, h: null, lines: 0, was: [] }]);   // from before a night kept more

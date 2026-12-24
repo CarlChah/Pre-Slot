@@ -28,6 +28,16 @@ test('a cross-aisle saves walking in a long building, and no item is spread over
   const B = E.building(slots, .5, 8); B.beside.forEach((list, l) => list.forEach(m => assert.equal(B.y[l] > B.midY, B.y[m] > B.midY))); for (const odd of [0, 16, 99, -3, NaN, undefined]) assert.equal(E.building(slots, .5, odd).length, 128);
   const r = W.plan({ data: d, building: { ...E.BUILDING, cross: 8 }, rules: E.RULES, start: 'today', growth: {}, volume: 100, locked: [], ms: 1500 }); assert.ok(r.steps.length > 0 && !r.unplaced.length);
 });
+test('pallet racks hold reserve above the pick slots, and what does not fit is counted', () => {
+  const one = (type, levels = 1, bays = 1) => E.slotsFromSettings({ ...E.BUILDING, racks: [type], bays, hazmatBays: 0, levels: { ...E.BUILDING.levels, [type]: levels } }); assert.equal(E.above(one('pallet')), 8); assert.equal(E.above(one('pallet', 2)), 4); assert.equal(E.above(one('double', 1, 3)), 48); for (const t of ['lane', 'deck', 'flow', 'shelf', 'bins']) assert.equal(E.above(one(t)), 0);   // two sides, two pallets wide, two levels up
+  assert.deepEqual(E.place(E.RULES), { area: 12, rack: E.RULES.bayCost.pallet / 6 }); const { P } = tiny(4), at = E.fill(P, 'abc'); let was = 0; assert.equal(E.reserve(P, at, 0), 0); for (const days of [5, 28, 90]) { const n = E.reserve(P, at, days); assert.ok(n >= was); was = n; }
+  const s = P.lines.reduce((b, v, i) => v > P.lines[b] ? i : b, 0), held = P.cap[s][P.B.shape[at[s]]], none = Int32Array.from(at).fill(-1), only = Int32Array.from(none); only[s] = at[s]; assert.equal(E.reserve(P, none, 28) - E.reserve(P, only, 28), Math.ceil(P.units[s] * 28 / 40) - Math.ceil(Math.max(0, P.units[s] * 28 - held) / 40));
+});
+test('a quick look at a building agrees with its plan, and a new building keeps 5% of its slots free', () => {
+  const data = SAMPLE.build(), at = { data, rules: E.RULES, growth: {}, volume: 100 }, list = [E.BUILDING, { ...E.BUILDING, bays: 20 }, { ...E.BUILDING, racks: ['pallet', 'pallet', 'shelf', 'shelf', 'shelf', 'shelf', 'shelf'] }], r = W.rough({ ...at, list }).list; assert.equal(r[0].lost, 0); assert.ok(r[1].area > r[0].area && r[1].frame > r[0].frame && r[1].apart < r[0].apart); assert.ok(r[2].apart > r[0].apart);
+  const b = { ...E.BUILDING, racks: [...Array(6).fill('pallet'), 'shelf', 'shelf'], levels: { ...E.BUILDING.levels, shelf: 5 }, bays: 20 }, p = W.plan({ ...at, building: b, start: 'empty', locked: [], ms: 2500, annealMs: 500, lead: 'usual' }), look = W.look({ n: 0, manual: [] }), full = look.at.filter(l => l >= 0).length, q = W.rough({ ...at, list: [b] }).list[0];
+  assert.ok(full > data.items.length && full <= p.slots.length - Math.ceil(.05 * p.slots.length)); assert.ok(Math.abs(q.cost / look.plan.cost - 1) < .25); assert.ok(Math.abs(q.apart - look.apart) < .1 * q.apart);
+});
 test('the shortest-way rule is never longer than the simple rules', () => {
   const a = ['short', 's', 'return'].map(routing => { const { P } = tiny(5, { routing }), at = E.fill(P, 'abc'), feet = E.router(P); return P.trips.map(t => feet(t, at)); });
   a[0].forEach((v, i) => { assert.ok(v <= a[1][i] + .01); assert.ok(v <= a[2][i] + .01); });
