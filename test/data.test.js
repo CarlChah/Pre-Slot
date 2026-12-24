@@ -148,8 +148,10 @@ test('items that share a slot each get a part of it, and two digits can be the l
 test('top levels where nobody picks are reserve, unless the file says what they are', () => {
   const at = []; for (const a of 'ABCD') for (let b = 1; b <= 10; b++) for (const p of ['11', '12', '13', '21', '22', '23', '30', '40']) at.push(`${a}-${String(b).padStart(2, '0')}-${p}`);
   const low = at.filter(x => /[12].$/.test(x)), Orders = 'Order ID,Date,SKU,Quantity,Location\n' + Array.from({ length: 800 }, (_, i) => `${i},2026-01-${String(5 + i % 8).padStart(2, '0')},S${i % 200},1,${low[i % 200]}`).join('\n');
-  const r = D.check(csv({ Orders, Slots: 'Slot\n' + at.join('\n') }), 'x'); assert.equal(r.data.slots.length, 240); assert.ok(r.issues.some(x => /80 slots from level 3 up left out as reserve/.test(x.text))); assert.equal(r.summary.located, 200);
+  const r = D.check(csv({ Orders, Slots: 'Slot\n' + at.join('\n') }), 'x'); assert.equal(r.data.slots.length, 240); assert.ok(r.issues.some(x => /80 slots left out as reserve, because next to nothing is picked from level 3 up/.test(x.text))); assert.equal(r.summary.located, 200);
   const told = D.check(csv({ Orders, Slots: 'Slot,Type\n' + at.map(x => x + ',Shelf').join('\n') }), 'x'); assert.equal(told.data.slots.length, 320);
+  assert.equal(D.check(csv({ Orders, Slots: 'Slot\n' + at.join('\n') }), 'x', { spare: 'use' }).data.slots.length, 320);
+  const wide = at.concat(low.map(x => x.replace(/^[A-D]/, c => 'EFGH'['ABCD'.indexOf(c)]))), opt = {}, aisles = D.check(csv({ Orders: Orders, Slots: 'Slot\n' + wide.join('\n') }), 'x', opt); assert.equal(aisles.data.slots.length, 240); assert.equal(opt.idle.where, 'from level 3 up and in aisles E, F, G and H'); assert.equal(opt.idle.n, 320);
   const few = D.check(csv({ Orders: Orders + '\n900,2026-01-12,T1,1,A-01-30\n', Slots: 'Slot\n' + at.join('\n') }), 'x'); assert.equal(few.data.slots.length, 241); assert.equal(few.summary.located, 201);
 });
 test('one pick history is enough: today comes from the slots the lines were picked from', () => {
