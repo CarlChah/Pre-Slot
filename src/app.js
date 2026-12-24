@@ -413,7 +413,7 @@ function whyList(s, m) {
 $('#tab').addEventListener('click', e => {
   if (e.target.closest('[data-s-more]')) { F.more += 300; return drawTab(); } const l = e.target.closest('.link[data-s]'); if (l) { S.item = +l.dataset.s; drawCard(); return drawTab(); }
   const b = e.target.closest('[data-spot]'); if (!b) return; const s = S.item != null ? S.item : storeList()[0], k = b.dataset.spot; S.item = s;
-  if (k === 'see') { setDim('3d'); if (S.dim !== '3d') return; setShow('plan'); S.cam = ''; press('#cams', ''); views[1].see(1, S.at[1][s]); } if (k === 'place') { $('#card [data-a=place]') || drawCard(); const p = $('#card [data-a=place]'); if (p) p.click(); else toast('This item fills two slots, so it cannot be moved by hand.'); } if (k === 'lock') { drawCard(); $('#card [data-a=lock]').click(); return; }
+  if (k === 'see') { setDim('3d'); if (S.dim !== '3d') return; setShow('plan'); S.cam = ''; press('#cams', ''); views[1].see(1, S.at[1][s]); } if (k === 'place') { $('#card [data-a=place]') || drawCard(); const p = $('#card [data-a=place]'); if (p) p.click(); else toast('This item fills two slots, so it cannot be moved by hand.'); } if (k === 'lock') { drawCard(); const b = $('#card [data-a=lock]'); if (b) b.click(); else toast('One moment, the plan is still being worked out.'); return; }
   drawCard(); if (k === 'see') $('#card').hidden = true; stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 $('#tab').addEventListener('change', e => { if (e.target.id === 'fKind') F.kind = e.target.value; else if (e.target.id === 'fAisle') F.aisle = e.target.value; else if (e.target.id === 'fOnly') F.only = e.target.checked; else return; F.more = 200; const id = e.target.id; drawTab(); $('#' + id).focus(); });
