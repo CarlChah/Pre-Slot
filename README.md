@@ -31,7 +31,8 @@ The sample distributor is made up: 7 pickers, 1,200 items. There, doing nothing 
 ## What you can do
 
 - **Re-slot a running warehouse.** Get a ranked move list. A slider shows what the first 10, 50 or 300 moves would save, what they cost and when they pay back. The list is cut into nights for the people and hours you have.
-- **Pre-slot an empty one.** Place every item from scratch and compare the result with the usual ABC plan, where fast movers simply go nearest packing.
+- **Take tonight's moves to the floor.** Print a [move sheet](docs/sample-move-sheet.pdf) for each person: what to take, from where, where it goes, what happens to whatever is there now, and boxes to tick. The moves are shared out so that nobody waits long for a slot somebody else has to clear. The next day, mark the night as done and the plan carries on from there. The Excel file has the same changes as a list for your warehouse system.
+- **Pre-slot an empty one.** Place every item from scratch and compare the result with the usual ABC plan, where fast movers simply go nearest packing. The put-away list prints aisle by aisle.
 - **See where to store every item.** A searchable list gives each SKU its rack, aisle, bay, level and slot, with the reasons from your orders: how fast it sells, how heavy it is, what it is ordered with, and what the next best slot in every other kind of rack would cost. Download the whole list as Excel.
 - **Place an item before it sells.** Say what a new product will sell like and how much of that, and it gets a slot like any other.
 - **Change the racks.** Pick aisles and give them pallet rack, double-deep, pallet flow, case rack, carton flow, shelving or bins. Today keeps its racks and the new plan gets yours, so you see what the change is worth, what the racks cost and when they pay back. What the racks add is also shown apart from the moves, because good moves alone can make any rack look worth its money. Or let the page look for the change that saves most.
@@ -110,7 +111,8 @@ The tests check, among other things, that every listed move saves what it says, 
 | `src/work.js` | Saving your work to a file and checking it on the way back |
 | `src/view2d.js`, `src/view3d.js` | The two live views |
 | `src/film.js`, `src/story.js` | Which box flies where and when, and the story made from it |
-| `src/case.js`, `src/pdf.js`, `src/decide.js` | The money day by day, a small PDF writer, and the decision with its brief |
+| `src/case.js`, `src/pdf.js` | The money day by day and who makes which move, and a small PDF writer |
+| `src/decide.js`, `src/sheets.js` | The decision with its brief, and the sheets for the floor |
 | `src/racks.js` | Drawings of the rack types and of one bay from the front |
 | `src/app.js`, `src/upload.js`, `src/tour.js`, `src/page.html`, `src/style.css` | The page, its upload window and the walk-through |
 | `src/sample.js` | The sample distributor |
