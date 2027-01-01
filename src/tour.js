@@ -1,9 +1,9 @@
 /* "Show me around": a hands-on walk through the page. Every stop points at one control, says what it is for and asks for
    one small try. It works with whatever plan is on the page, also with people's own data. */
-let stopNo = -1, mark = {}, queued = null, hello = false, timer = 0, home = '2d';
+let stopNo = -1, mark = {}, queued = null, hello = false, timer = 0;
 const live = () => stopNo >= 0 || hello, wide = () => innerWidth >= 700, ring = document.createElement('div'); ring.className = 'ring'; ring.hidden = true; document.body.append(ring);
 const STOPS = [
-  { at: '#stage', mid: true, go() { setShow(wide() ? 'both' : 'plan'); setDim('2d'); setColor('speed'); setSpeed(60); play(600); },
+  { at: '#stage', mid: true, go() { setShow(wide() ? 'both' : 'plan'); setColor('speed'); setSpeed(60); play(600); },
     text: () => ['One building, two plans', `Every square is a slot, and the brighter it is, the more often it is picked. White dots are pickers, purple ones are refill trucks. ${S.show === 'both' ? `Both sides pick the same orders: ${S.start === 'today' ? "today's slots" : 'a simple ABC plan'} on the left, the new plan on the right.` : `This is the new plan. Tap "${baseName()}" above to see the same day before.`}`],
     task: () => `${wide() ? 'Click' : 'Tap'} any square to see which item is in it.`, did: () => S.item != null },
   { at: '#tiles', go() { S.item = null; drawCard(); }, text: () => ['What the new plan is worth', `Each tile gives the new plan in large and ${S.start === 'today' ? 'today' : 'the ABC plan'} below it. ${S.plan.unseen ? `The numbers come from ${plural(S.plan.check.length, 'day')} of orders that were not used to make the plan, so they are a fair test.` : 'With four or more days of orders, the plan is also tested on days it has not seen.'}`] },
@@ -17,9 +17,9 @@ const STOPS = [
     task: () => `${wide() ? 'Click' : 'Tap'} one or two aisles, then a kind of rack.`, did: () => JSON.stringify(S.racks) !== mark.racks },
   { at: '#setup', go() { mark.set = JSON.stringify([S.goal, S.rules, S.building, S.start, S.growth, S.volume]); }, text: () => ['Make it your operation', 'Building, goal, crew, demand, rules and costs are all here. After every change the plan is worked out again, in a few seconds.'],
     task: () => 'Open Goal and pick another one, or change the crew.', did: () => JSON.stringify([S.goal, S.rules, S.building, S.start, S.growth, S.volume]) !== mark.set },
-  { at: '#stage', mid: true, go() { setColor('speed'); setSpeed(60); setDim('3d'); setCam('ride'); play(5400); }, text: () => ['Walk the aisles', `You are behind ${S.show === 'both' ? 'one picker on each plan' : 'one picker'}. They walk, reach, and wait for each other while trucks refill the slots. For a meeting, Play the story at the top shows it all in about a minute.`],
-    task: () => 'Try the Aisle, Corner and Above cameras.', did: () => S.cam !== 'ride' || S.dim !== '3d' },
-  { at: '.panel', go() { unride(); setDim('2d'); setColor('speed'); setSpeed(60); setTab('busy'); }, text: () => ['Test it on a busy day', 'This runs busier and busier days on both plans. It finds the most orders the crew can finish in a shift, and the people a peak needs. The other tabs show labor, reach, refills and traffic, and how sure the savings are.'] },
+  { at: '#stage', mid: true, go() { setShow(wide() ? 'both' : 'plan'); setColor('steps'); setSpeed(180); play(600); }, text: () => ['See where the crew walks', `The aisles light up where people walk most. ${S.show === 'both' ? 'Less light on the right is walking the new plan saves. ' : ''}For a meeting, Play the story at the top shows it all in about a minute.`],
+    task: () => 'Pick something else under Color by, for example Reach.', did: () => S.color !== 'steps' },
+  { at: '.panel', go() { setColor('speed'); setSpeed(60); setTab('busy'); }, text: () => ['Test it on a busy day', 'This runs busier and busier days on both plans. It finds the most orders the crew can finish in a shift, and the people a peak needs. The other tabs show labor, reach, refills and traffic, and how sure the savings are.'] },
   { at: '#openUpload', inside: '#needs:not([hidden]) .needs', then: '#drop', go() { openUpload(); }, text: () => ['Use your own data', 'An order history is enough to start. If it says from which slot each line was picked, you see what to move first. An item list with sizes makes it exact. Drop the files as your system exports them, check how the columns were read, and press Use this data. If someone else has to export them, there is a request to copy and send. Nothing leaves your browser.'],
     task: () => 'Add a file, or get the template to see an example.', did: () => !!up && up.files.length > 0 || !S.sample },
   { at: '#savePlan', go() { if ($('#upload').open) $('#upload').close(); setTab('store'); scrollTo({ top: 0, behavior: 'smooth' }); }, text: () => ['Take it to the floor', 'The decision has move sheets to print, one for each person. When a night is done, say so under Moves, and the plan carries on from there. A week later, load the orders since, and the page says whether it worked. Download the plan gives you Excel lists of every slot, the moves night by night, and the changes your warehouse system needs. Compare plans, the last tab, keeps several setups side by side, and Save my work, under Your data, keeps everything for next time.'] },
@@ -48,9 +48,9 @@ function goTo(i) {
 }
 function endTour() {
   const toured = stopNo >= 0; stopNo = -1; queued = null; hello = false; if ($('#upload').open) $('#upload').close(); drawTour(); try { localStorage.setItem('pre-slot-seen', '1'); } catch (e) { /* private window */ } if (!toured) return;
-  unride(); setDim(home); setColor('speed'); setSpeed(60); if (S.plan && !S.plan.free && S.look && S.n !== S.plan.steps.length) { S.n = S.plan.steps.length; refresh(); } $('#openTour').focus({ preventScroll: true });
+  setColor('speed'); setSpeed(60); if (S.plan && !S.plan.free && S.look && S.n !== S.plan.steps.length) { S.n = S.plan.steps.length; refresh(); } $('#openTour').focus({ preventScroll: true });
 }
-function startTour() { hello = false; home = S.dim; goTo(0); const b = $('#tour .primary'); if (b) b.focus({ preventScroll: true }); }
+function startTour() { hello = false; goTo(0); const b = $('#tour .primary'); if (b) b.focus({ preventScroll: true }); }
 function welcome() { let seen = false; try { seen = !!localStorage.getItem('pre-slot-seen'); } catch (e) { /* private window */ } if (!seen) { hello = true; drawTour(); } }
 $('#openTour').addEventListener('click', startTour);
 $('#tour').addEventListener('click', e => {

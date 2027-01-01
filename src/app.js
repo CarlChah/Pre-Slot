@@ -8,7 +8,7 @@ const SPEEDS = ['#123a70', '#1b5db0', '#338ced', '#84b9f3', '#dcebfd'], REFILLS 
 const START_CLOCK = 7 * 3600;
 
 const S = { data: null, sample: 'distributor', size: null, start: 'today', building: copy(E.BUILDING), racks: {}, aisles: new Set(), rules: copy(E.RULES), goal: 'balanced', growth: {}, volume: 100, saved: [], busy: null, crewN: 2, crewH: 4, peak: { more: 100, weeks: 6 }, locked: new Set(), manual: [], n: null, day: null,
-  show: 'both', dim: '2d', color: 'speed', tab: 'decide', t: 600, speed: 60, playing: true, plan: null, look: null, B: null, item: null, hover: null, placing: null, q: '', fam: '', base: null, added: [], next: null, done: [], proof: null };
+  show: 'both', color: 'speed', tab: 'decide', t: 600, speed: 60, playing: true, plan: null, look: null, B: null, item: null, hover: null, placing: null, q: '', fam: '', base: null, added: [], next: null, done: [], proof: null };
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) S.playing = false;
 if (innerWidth < 700) S.show = 'plan';
 try { U.use(JSON.parse(localStorage.getItem('pre-slot-shown')) || {}); } catch (e) { /* the normal money and measures */ }
@@ -36,7 +36,7 @@ async function doPlan(keepMoves) {
 }
 // Puts a finished plan on the page.
 function adopt(p, n, look) {
-  S.plan = p; S.n = n; S.wantN = null; p.old = p.old || p.slots; S.slots = [p.old, p.slots]; S.B = floorOf(p.slots, S.building); S.Bs = [p.changed ? floorOf(p.old, S.building) : S.B, S.B]; S.B.aisles.forEach((a, i) => { a.fresh = p.changed && a.type !== S.Bs[0].aisles[i].type; }); S.out = new Set(p.out); S.lineRank = ranks(p.perItem.map(v => v[0])); S.placing = null; show(look); S.pre = null; views.forEach(v => v && v.setBuilding(S.Bs)); drawSetup(); drawDays(); drawAll(); if (S.wantStory) startStory();
+  S.plan = p; S.n = n; S.wantN = null; p.old = p.old || p.slots; S.slots = [p.old, p.slots]; S.B = floorOf(p.slots, S.building); S.Bs = [p.changed ? floorOf(p.old, S.building) : S.B, S.B]; S.B.aisles.forEach((a, i) => { a.fresh = p.changed && a.type !== S.Bs[0].aisles[i].type; }); S.out = new Set(p.out); S.lineRank = ranks(p.perItem.map(v => v[0])); S.placing = null; show(look); S.pre = null; view.setBuilding(S.Bs); drawSetup(); drawDays(); drawAll(); if (S.wantStory) startStory();
 }
 // An empty building can be searched for longer. A second helper does it while this plan stays in use, and its plan is
 // taken only when it needs less work on the check days.
@@ -67,7 +67,7 @@ const second = (at, s) => at[S.data.items.length + s], slotAt = (i, s) => S.at[i
   baseName = () => S.start === 'today' ? 'Today' : 'ABC plan';
 
 /* ---------- live view ---------- */
-const c2 = $('#c2'), c3 = $('#c3'), stage = $('#stage'), views = [VIEW2D.create(c2), null];
+const c2 = $('#c2'), stage = $('#stage'), view = VIEW2D.create(c2);
 function sides() {
   const { look, plan } = S; if (!look) return []; const mk = i => { const sim = i ? look.simPlan : look.simToday; let lo = 0, hi = sim.picks.length / 4; while (lo < hi) { const m = lo + hi >> 1; if (sim.picks[m * 4] <= S.t) lo = m + 1; else hi = m; } if (!sim.sum) { let c = 0; sim.sum = [0]; for (let k = 0; k < sim.picks.length / 4; k++) sim.sum.push(c += sim.picks[k * 4 + 2]); sim.hints = []; }
     return { i, key: i + '.' + S.stamp, zones: i ? plan.zones : plan.zones0, title: i ? 'New plan' : baseName(), color: i ? PLAN : TODAY, sim, hints: sim.hints, value: S.t >= sim.end ? `All ${fmt(sim.lines)} lines picked by ${clock(sim.end)}` : `${fmt(sim.sum[lo])} of ${fmt(sim.lines)} lines picked` }; };
@@ -98,7 +98,7 @@ const endTime = () => S.look ? Math.max(S.look.simToday.end, S.look.simPlan.end)
 function preview() {
   const { items, orders } = S.data, slots = S.data.slots || E.slotsFromSettings(S.building), B = floorOf(slots, S.building), id = new Map(slots.map((q, l) => [q.id, l])), who = new Int32Array(slots.length).fill(-1), n = new Float64Array(items.length); for (const o of orders) for (const [s] of o.lines) n[s]++;
   if (S.start === 'today') items.forEach((it, s) => { for (const k of [it.slot, it.slot2]) if (id.has(k) && who[id.get(k)] < 0) who[id.get(k)] = s; }); const rank = ranks([...n]), none = [], sim = { end: 1, paths: none, trucks: none, picks: none, belt: none, stock: none }, on = S.show === 'both' ? [0, 1] : [S.show === 'plan' ? 1 : 0];
-  S.pre = { color: (l, side) => side.i === 0 && who[l] >= 0 ? speedOf(who[l], rank) : DIM, sides: () => on.map(i => ({ i, key: 'pre' + i, title: i ? 'New plan' : baseName(), color: i ? PLAN : TODAY, sim, hints: [], value: i ? 'Being worked out' : `${plural(items.length, 'item')}` })) }; views.forEach(v => v && v.setBuilding([B, B]));
+  S.pre = { color: (l, side) => side.i === 0 && who[l] >= 0 ? speedOf(who[l], rank) : DIM, sides: () => on.map(i => ({ i, key: 'pre' + i, title: i ? 'New plan' : baseName(), color: i ? PLAN : TODAY, sim, hints: [], value: i ? 'Being worked out' : `${plural(items.length, 'item')}` })) }; view.setBuilding([B, B]);
   const wait = '<span class="wait"></span>'; $('#amount').innerHTML = `<div><b>${wait}</b><p>${wait}</p></div>`; $('#tiles').innerHTML = ['Saved a year', 'Labor a day', 'Lines per picker hour', 'Walking per line', 'Refills a day', 'Picks in easy reach'].map(t => `<div class="tile"><span>${t}</span><b>${wait}</b><small>${wait}</small></div>`).join(''); $('#tab').innerHTML = `<p class="lead">The list comes with the plan.</p>`; $('#foot').textContent = '';
 }
 let last = 0, visible = true; new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(stage);
@@ -107,26 +107,18 @@ function frame(now) {
   if (S.look && visible && !document.hidden) {
     if (S.playing && !S.dragging) { S.t += dt * S.speed; if (S.t >= endTime()) { S.t = endTime(); S.playing = false; drawPlay(); } }
     if (story) storyTick(dt); const m = story && story.play;
-    const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.draw(sides(), S.t, { key: S.color + (S.color === 'family' ? famNow() : '') + (S.placing ? 'p' + S.placing.item : '') + (m ? 'm' + story.stamp : ''), color: m ? (l => m.who[l] < 0 ? null : speedOf(m.who[l])) : slotColor, film: m && m.air.map(f => ({ a: f.a, b: f.b, f: (story.t - f.t0) / (f.t1 - f.t0), color: speedOf(f.item) })), steps: S.color === 'steps', top: S.color === 'steps' ? Math.max(...[S.look.simToday, S.look.simPlan].map((s, i) => VIEW2D.footsteps(S.Bs[i], s, s.steps ? s.steps.t : 0).top)) : 1, select: s => marks(s.i) });
-    if (S.auto && !story && S.dim === '3d' && v && v.stats().tired) { S.auto = false; setDim('2d'); }   // nobody asked for 3D, and this computer is too slow for it
-    if (S.dim === '3d') drawLabels(); const c = clock(S.t); if (c !== S.clock) { S.clock = c; $('#clock').textContent = c; } if (!S.dragging) { const v = String(Math.round(S.t / endTime() * 1000)), el = $('#time'); if (el.value !== v) el.value = v; }
-  } else if (S.pre && visible && !document.hidden) { const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.draw(S.pre.sides(), 0, { key: 'pre', color: S.pre.color }); if (S.dim === '3d') drawLabels(S.pre.sides()); }
+    view.draw(sides(), S.t, { key: S.color + (S.color === 'family' ? famNow() : '') + (S.placing ? 'p' + S.placing.item : '') + (m ? 'm' + story.stamp : ''), color: m ? (l => m.who[l] < 0 ? null : speedOf(m.who[l])) : slotColor, film: m && m.air.map(f => ({ a: f.a, b: f.b, f: (story.t - f.t0) / (f.t1 - f.t0), color: speedOf(f.item) })), follow: story && story.follow, room: story && story.room, steps: S.color === 'steps', top: S.color === 'steps' ? Math.max(...[S.look.simToday, S.look.simPlan].map((s, i) => VIEW2D.footsteps(S.Bs[i], s, s.steps ? s.steps.t : 0).top)) : 1, select: s => marks(s.i) });
+    const c = clock(S.t); if (c !== S.clock) { S.clock = c; $('#clock').textContent = c; } if (!S.dragging) { const v = String(Math.round(S.t / endTime() * 1000)), el = $('#time'); if (el.value !== v) el.value = v; }
+  } else if (S.pre && visible && !document.hidden) view.draw(S.pre.sides(), 0, { key: 'pre', color: S.pre.color });
   requestAnimationFrame(frame);
 }
-function drawLabels(v = sides()) { const el = $('#labels'), stack = v.length === 2 && innerWidth < 700, k = v.map(s => s.title + s.color).join() + stack; if (el.dataset.k === k) v.forEach((s, i) => { const e = el.children[i].lastElementChild; if (e.textContent !== s.value) e.textContent = s.value; }); else { el.dataset.k = k; el.className = stack ? 'stack' : ''; el.innerHTML = v.map(s => `<div><b><i style="background:${s.color}"></i>${s.title}</b><span>${s.value}</span></div>`).join(''); } }
 function marks(i) { const out = [], at = S.at[i]; if (S.item != null) for (const l of [at[S.item], second(at, S.item)]) if (l >= 0) out.push([l, '#ffffff']); if (S.hover && S.hover.item >= 0 && S.hover.item !== S.item && at[S.hover.item] >= 0) out.push([at[S.hover.item], '#ecebe8']); return out; }
-// 3D from the start, but only on a computer whose graphics card does the work.
-function strong3d() { try { return !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }) && !VIEW3D.soft(); } catch (e) { return false; } }
-function setDim(d) {
-  if (d === '3d' && !views[1]) { try { views[1] = VIEW3D.create(c3); if (S.Bs || S.pre) { c3.hidden = false; views[1].resize(); if (S.Bs) views[1].setBuilding(S.Bs); else preview(); } } catch (e) { toast('This browser cannot show 3D.'); return; } }
-  S.dim = d; if (d === '2d') unride(); else if (S.cam === 'ride') setCam('ride'); c2.hidden = d !== '2d'; c3.hidden = d !== '3d'; $('#cams').hidden = $('#labels').hidden = d !== '3d'; views[d === '3d' ? 1 : 0].resize(); press('#dim', d);
-}
-new ResizeObserver(() => { const v = views[S.dim === '3d' ? 1 : 0]; if (v) v.resize(); }).observe(stage);
+new ResizeObserver(() => view.resize()).observe(stage);
 const press = (id, v) => document.querySelectorAll(id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
 const drawPlay = () => { const b = $('#play'); b.innerHTML = S.playing ? '<svg viewBox="0 0 14 14"><path d="M2 1h3.5v12H2zM8.500 1H12v12H8.500z"/></svg>' : '<svg viewBox="0 0 14 14"><path d="M3 1l10 6-10 6z"/></svg>'; b.setAttribute('aria-label', S.playing ? 'Pause' : 'Play'); };
-function spot(e) { if (!S.look) return null; const r = stage.getBoundingClientRect(), v = views[S.dim === '3d' ? 1 : 0], on = S.show === 'both' ? [0, 1] : [S.show === 'plan' ? 1 : 0], p = v.pick(e.clientX - r.left, e.clientY - r.top, on); if (!p) return null; const i = on[p.side]; return { ...p, i, item: p.slot >= 0 ? S.who[i][p.slot] : -1, x: e.clientX - r.left, y: e.clientY - r.top }; }
+function spot(e) { if (!S.look) return null; const r = stage.getBoundingClientRect(), on = S.show === 'both' ? [0, 1] : [S.show === 'plan' ? 1 : 0], p = view.pick(e.clientX - r.left, e.clientY - r.top, on); if (!p) return null; const i = on[p.side]; return { ...p, i, item: p.slot >= 0 ? S.who[i][p.slot] : -1, x: e.clientX - r.left, y: e.clientY - r.top }; }
 stage.addEventListener('pointermove', e => {
-  if (e.target !== c2 && e.target !== c3 || e.pointerType === 'touch' || (S.dim === '3d' && e.buttons)) return hideTip(); const p = spot(e); S.hover = p; if (!p || p.slot < 0) return hideTip();
+  if (e.target !== c2 || e.pointerType === 'touch') return hideTip(); const p = spot(e); S.hover = p; if (!p || p.slot < 0) return hideTip();
   const q = S.slots[p.i][p.slot], tip = $('#tip'), s = p.item; tip.innerHTML = s < 0 ? `<b>Empty slot</b>${esc(q.id)} · ${E.TYPES[q.type].short}` : `<b>${esc(S.data.items[s].name)}</b>${esc(q.id)} · ${E.TYPES[q.type].short}<br>${fmt(S.plan.perItem[s][0], 1)} picks and ${fmt(S.facts[p.i][s].refill, 1)} refills a day`;
   tip.hidden = false; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(stage.clientWidth - w - 4, Math.max(4, p.x + 14)) + 'px'; tip.style.top = (p.y + h + 22 > stage.clientHeight ? p.y - h - 10 : p.y + 16) + 'px'; stage.style.cursor = 'pointer';
 });
@@ -134,7 +126,7 @@ const hideTip = () => { $('#tip').hidden = true; S.hover = null; stage.style.cur
 stage.addEventListener('pointerleave', hideTip);
 let down = null; stage.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
 stage.addEventListener('click', e => {
-  if (e.target !== c2 && e.target !== c3) return; if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const p = spot(e);
+  if (e.target !== c2) return; if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const p = spot(e);
   if (S.placing) { if (p && p.slot >= 0 && p.i === 1) { if (S.placing.ok[p.slot]) { S.manual.push([S.placing.item, p.slot]); S.placing = null; refresh(); } else toast('That item cannot go there: size, weight, zone or lift height rules it out, or the item there cannot swap.'); } return; }
   S.item = p && p.item >= 0 ? p.item : null; S.cardLeft = p && p.x > stage.clientWidth / 2; drawCard();
 });
@@ -408,7 +400,7 @@ function spotCard(s) {
     <div class="face">${RACKS.front(S.slots[1], S.at[1][s], [[S.at[1][s], PLAN], ...(two >= 0 ? [[two, PLAN]] : [])], l => S.who[1][l] < 0 ? `${S.slots[1][l].id}: empty` : `${S.slots[1][l].id}: ${S.data.items[S.who[1][l]].name}`)}
     <dl><dt>Slot</dt><dd>${esc(a.id)}${two >= 0 ? ` and ${esc(S.slots[1][two].id)}` : ''}</dd>${was ? `<dt>${isNew(s) ? 'Best free slot now' : 'Today in'}</dt><dd>${esc(old.id)}, ${kindOf(old).short.toLowerCase()}</dd>` : isNew(s) && S.start === 'today' ? '<dt>Today</dt><dd>free</dd>' : ''}<dt>Picks a day</dt><dd>${fmt(S.plan.perItem[s][0], 1)}</dd><dt>Units a day</dt><dd>${fmt(S.plan.perItem[s][1], 1)}, ${U.cube(cube(s))}</dd><dt>Slot holds</dt><dd>${fmt(f.cap)}${isFinite(daysOf(s)) ? `, ${fmt(Math.min(daysOf(s), 999), daysOf(s) < 10 ? 1 : 0)} days` : ''}</dd><dt>Refills a day</dt><dd>${fmt(f.refill, f.refill < .95 ? 2 : 1)}</dd><dt>Pick height</dt><dd>${U.inch(a.z)}, ${f.good ? 'easy' : a.z < S.rules.goldenLow ? 'bend' : 'stretch'}</dd></dl></div>
     <h3>Why there</h3>${more ? whyList(s, more) : `<p class="lead">${esc(reason(s))}.</p><p class="hint">Checking the other racks…</p>`}
-    <div class="acts"><button class="btn small" data-spot="see">See it in 3D</button><button class="btn small" data-spot="place">Try another slot</button>${S.plan.free ? '' : `<button class="btn small" data-spot="lock">${S.locked.has(s) ? 'Unlock' : 'Never move it'}</button>`}</div>`;
+    <div class="acts"><button class="btn small" data-spot="see">Show it on the floor</button><button class="btn small" data-spot="place">Try another slot</button>${S.plan.free ? '' : `<button class="btn small" data-spot="lock">${S.locked.has(s) ? 'Unlock' : 'Never move it'}</button>`}</div>`;
 }
 async function askSpot(s, key) { if (SPOT.has(key) || busy) return; SPOT.set(key, null); try { const r = await ask({ cmd: 'where', item: s, at: S.look.at }); if (SPOT.size > 400) SPOT.clear(); SPOT.set(key, r); if (S.tab === 'store' && key.startsWith(S.stamp + '|') && $('#spot')) { const now = S.item != null ? S.item : storeList()[0]; if (now === s && !F.form) $('#spot').innerHTML = spotCard(s); } } catch (e) { SPOT.delete(key); } }
 function whyList(s, m) {
@@ -423,7 +415,7 @@ function whyList(s, m) {
 $('#tab').addEventListener('click', e => {
   if (e.target.closest('[data-s-more]')) { F.more += 300; return drawTab(); } const l = e.target.closest('.link[data-s]'); if (l) { S.item = +l.dataset.s; drawCard(); return drawTab(); }
   const b = e.target.closest('[data-spot]'); if (!b) return; const s = S.item != null ? S.item : storeList()[0], k = b.dataset.spot; S.item = s;
-  if (k === 'see') { setDim('3d'); if (S.dim !== '3d') return; setShow('plan'); S.cam = ''; press('#cams', ''); views[1].see(1, S.at[1][s]); } if (k === 'place') { $('#card [data-a=place]') || drawCard(); const p = $('#card [data-a=place]'); if (p) p.click(); else toast('This item fills two slots, so it cannot be moved by hand.'); } if (k === 'lock') { drawCard(); const b = $('#card [data-a=lock]'); if (b) b.click(); else toast('One moment, the plan is still being worked out.'); return; }
+  if (k === 'see') setShow('plan'); if (k === 'place') { $('#card [data-a=place]') || drawCard(); const p = $('#card [data-a=place]'); if (p) p.click(); else toast('This item fills two slots, so it cannot be moved by hand.'); } if (k === 'lock') { drawCard(); const b = $('#card [data-a=lock]'); if (b) b.click(); else toast('One moment, the plan is still being worked out.'); return; }
   drawCard(); if (k === 'see') $('#card').hidden = true; stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 $('#tab').addEventListener('change', e => { if (e.target.id === 'fKind') F.kind = e.target.value; else if (e.target.id === 'fAisle') F.aisle = e.target.value; else if (e.target.id === 'fOnly') F.only = e.target.checked; else return; F.more = 200; const id = e.target.id; drawTab(); $('#' + id).focus(); });
@@ -623,18 +615,14 @@ function savePlan() {
 }
 $('#savePlan').addEventListener('click', () => { if (S.look) savePlan(); });
 
-/* ---------- cameras, and the tour ---------- */
-// Riding along is only pleasant at a walking pace, so it slows the clock and puts it back afterwards.
-let pace = 0;
-function setCam(v) { S.cam = v; press('#cams', v); if (views[1]) views[1].view(v); if (v === 'ride') { if (S.speed > 5) { pace = S.speed; setSpeed(5); } } else unride(); }
-function unride() { if (pace) { if (S.speed === 5) setSpeed(pace); pace = 0; } }
+/* ---------- the tour and the story ---------- */
 const setColor = c => { S.color = c; $('#color').value = c; drawLegend(); }, setSpeed = v => { S.speed = v; $('#speed').value = v; }, setTab = t => { S.tab = t; drawTabs(); drawTab(); }, play = t => { if (t != null) S.t = t; S.playing = true; drawPlay(); };
 /*@@TOUR@@*/
 /*@@STORY@@*/
 
 /* ---------- live view controls ---------- */
 const seg = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { press(id, b.dataset.v); f(b.dataset.v); } });
-const setShow = v => { S.show = v; press('#show', v); stage.classList.toggle('pair', v === 'both'); }; seg('#show', setShow); seg('#dim', d => { S.auto = false; setDim(d); }); seg('#cams', setCam); $('#cams button').setAttribute('aria-pressed', 'true');
+const setShow = v => { S.show = v; press('#show', v); stage.classList.toggle('pair', v === 'both'); }; seg('#show', setShow);
 $('#color').addEventListener('change', e => { S.color = e.target.value; drawLegend(); }); $('#legend').addEventListener('change', e => { if (e.target.id === 'fam') { S.fam = e.target.value; drawLegend(); $('#fam').focus(); } }); $('#speed').value = S.speed; $('#speed').addEventListener('change', e => { S.speed = +e.target.value; }); $('#day').addEventListener('change', e => { S.day = e.target.value; S.t = 600; refresh(); });
 // Full view: the floor, the slider and the results on the whole screen, for a meeting or a wall screen.
 function setFull(on) {
@@ -645,6 +633,6 @@ $('#full').addEventListener('click', () => setFull(!document.body.classList.cont
 $('#play').addEventListener('click', () => { S.playing = !S.playing; if (S.playing && S.t >= endTime() - 1) S.t = 0; drawPlay(); });
 $('#time').addEventListener('input', e => { S.dragging = true; S.t = e.target.value / 1000 * endTime(); }); $('#time').addEventListener('change', () => { S.dragging = false; });
 
-window.PRESLOT_APP = { S, refresh, useData, views, story: () => story, brief: () => briefPages().bytes(), book: () => XLSX_MIN.write(caseSheets()) };   // for tests
-S.data = S.base = SAMPLE.build(); hire(); setShow(S.show); press('#dim', S.dim); drawPlay(); drawLegend(); drawSetup(); drawTabs(); views[0].resize(); preview(); if (innerWidth >= 700 && strong3d()) { setDim('3d'); S.auto = true; } requestAnimationFrame(frame); doPlan(false); working('Working out the plan…'); welcome();
+window.PRESLOT_APP = { S, refresh, useData, view, story: () => story, brief: () => briefPages().bytes(), book: () => XLSX_MIN.write(caseSheets()) };   // for tests
+S.data = S.base = SAMPLE.build(); hire(); setShow(S.show); drawPlay(); drawLegend(); drawSetup(); drawTabs(); view.resize(); preview(); requestAnimationFrame(frame); doPlan(false); working('Working out the plan…'); welcome();
 })();

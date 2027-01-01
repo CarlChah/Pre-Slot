@@ -10,7 +10,7 @@ It works from real orders, runs the day on today's slots and on better ones, sid
 
 Why it pays: picking is often put at [55% of what a warehouse costs to run](https://pure.eur.nl/ws/portalfiles/portal/46713708/DesignandControl_2007.pdf), and walking at [55% of the picking](https://www2.isye.gatech.edu/~spyros/courses/IE6202/Fall-2002/Bartholdi-Hackman.pdf). A slotting system is usually a project of its own: the consultancy MWPVL put a typical one at [$75,000 to $100,000 and four to six months to start](https://mwpvl.com/MWPVL_International_-_Options_to_Improve_Productivity_at_Your_Piece_Pick_Distribution_Center.pdf) in 2016. This page gives a first answer from an order export the same day.
 
-![The story the page plays: what today's floor loses every working day, a ride along behind a picker, tonight's moves and the nights after while the savings count up, both plans racing through the same day, and the result](docs/preview.webp)
+![The story the page plays: what today's floor loses every working day, how far one picker walks in a few minutes, tonight's moves and the nights after while the savings count up, both plans racing through the same day, and the result](docs/preview.webp)
 
 ![Two floor plans of the same warehouse with pickers working the same orders, and the savings below](docs/screenshot.jpg)
 
@@ -65,7 +65,7 @@ If the distributor were moving into a new building, the page would find one of 2
 
 **Show**
 
-- **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run empty, trucks refill them, and you can ride along behind a picker.
+- **Watch it work.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run empty, trucks refill them, and Footsteps shows where people walk most.
 - **Play the story.** One button turns the plan on the page, also one from your own data, into a one-minute film for a meeting.
 - **Show me around.** A walk through the page in eleven stops, trying each control yourself.
 - **Use your own money and units.** Dollars, pounds, euros and 13 other currencies, feet and pounds or meters and kilograms: on the page, in the brief and in the Excel file. A file in centimeters switches by itself.
@@ -138,7 +138,6 @@ Those are real orders and real slots, but the hours are the model's, not a stopw
 <details><summary><b>Good to know: what is assumed, and what is left out</b></summary>
 
 - Matching the page to your crew's real pace adds the missing seconds to every line on both plans, so it does not make the savings bigger.
-- The 3D view opens first on computers with a graphics card. On others the page starts in 2D, and 3D is one click away. Where the page measures that 3D runs slowly, it lowers the sharpness while things move, and a paused picture is always sharp. Where it runs well, nothing is left out.
 - The three companies are made up. Their time standards and costs are planning assumptions you can change, not quotes.
 - Labor starts at $27 an hour, about the U.S. average for this work: [$18.27 pay for stockers and order fillers](https://www.bls.gov/oes/2023/May/oes537065.htm) (May 2023) plus benefits, which are [31.3% of the cost of labor](https://www.bls.gov/news.release/archives/ecec_12162026.pdf) in transportation and material moving. Put in your own.
 - In another currency the U.S. planning numbers are converted at the [average rate of November 2026](https://www.federalreserve.gov/releases/g5/current/) from the Federal Reserve. What you type in yourself is kept as typed.
@@ -165,7 +164,7 @@ npm test         # Node 20 or newer, no packages to install
 npm run test:browser   # needs the playwright package
 ```
 
-The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that only a slow computer gets a lighter 3D picture, that the day-by-day savings add up to the total, that the money in the brief adds up and its PDF opens in any reader, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan. On every change GitHub also opens the page in the engines of Chrome, Firefox and Safari and walks through it: every tab, 3D, the downloads, a file of one's own, saved work and a phone. The page was also checked with axe-core on desktop and phone, in every tab and menu: nothing against WCAG 2.1 A or AA was found.
+The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that the day-by-day savings add up to the total, that the money in the brief adds up and its PDF opens in any reader, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan. On every change GitHub also opens the page in the engines of Chrome, Firefox and Safari and walks through it: every tab, the story, the downloads, a file of one's own, saved work and a phone. The page was also checked with axe-core on desktop and phone, in every tab and menu: nothing against WCAG 2.1 A or AA was found.
 
 <details><summary><b>What is in each file</b></summary>
 
@@ -180,14 +179,13 @@ The tests check, among other things, that every listed move saves what it says, 
 | `tools/backtest.js` | Cuts the footwear warehouse's picks into before and after, for the back test |
 | `src/work.js` | Saving your work to a file and checking it on the way back |
 | `src/units.js` | Money and measures as the reader wants them |
-| `src/view2d.js`, `src/view3d.js` | The two live views |
-| `src/film.js`, `src/story.js` | Which box flies where and when, and the story made from it |
+| `src/view2d.js` | The live floor plan |
+| `src/film.js`, `src/story.js` | Which box moves where and when, and the story made from it |
 | `src/case.js`, `src/pdf.js` | The money day by day and who makes which move, and a small PDF writer |
 | `src/books.js` | The business case in Excel, with its formulas and the small calculator that checks them |
 | `src/decide.js`, `src/sheets.js`, `src/proof.js` | The decision with its brief, the sheets for the floor, and whether the moves worked |
 | `src/racks.js` | Drawings of the rack types and of one bay from the front |
 | `src/app.js`, `src/upload.js`, `src/tour.js`, `src/page.html`, `src/style.css` | The page, its upload window and the walk-through |
 | `src/sample.js` | The three made-up companies |
-| `vendor/three.min.js` | three.js (MIT), used for the 3D view |
 
 </details>

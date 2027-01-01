@@ -37,10 +37,10 @@ const VIEW2D = (() => {
     const FOOT = 21, BACK = 14;   // room for packing in front and the reserve behind
     function resize() { const r = canvas.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); key = ''; }
     function setBuilding(b) { pair = b; foot = b.map(footprint); cells = []; key = ''; }   // the building of the starting plan and of the new one; often the same
-    function layout(n) {
+    function layout(n, [top, bottom], head) {
       const wide = Math.max(...pair.map(b => b.width)), long = Math.max(...pair.map(b => b.length));   // one scale for both
-      const stack = W < 700 && n === 2, cols = stack ? 1 : n, rows = stack ? 2 : 1, gap = 14, w = (W - gap * (cols - 1)) / cols, h = (H - gap * (rows - 1)) / rows, head = 30;
-      frames = Array.from({ length: n }, (_, i) => { const bx = (i % cols) * (w + gap), by = (cols === 1 ? i : 0) * (h + gap), k = Math.min((w - 12) / (wide + 8), (h - head - 4) / (long + FOOT + BACK + 14)); return { bx, by, w, h, k, oy: by + head + (BACK + 7) * k + Math.max(0, (h - head - 4 - (long + FOOT + BACK + 14) * k) / 2) }; });
+      const stack = W < 700 && n === 2, cols = stack ? 1 : n, rows = stack ? 2 : 1, gap = 14, w = (W - gap * (cols - 1)) / cols, h = (H - top - bottom - gap * (rows - 1)) / rows;
+      frames = Array.from({ length: n }, (_, i) => { const bx = (i % cols) * (w + gap), by = top + (cols === 1 ? i : 0) * (h + gap), k = Math.min((w - 12) / (wide + 8), (h - head - 4) / (long + FOOT + BACK + 14)); return { bx, by, w, h, k, oy: by + head + (BACK + 7) * k + Math.max(0, (h - head - 4 - (long + FOOT + BACK + 14) * k) / 2) }; });
     }
     const X = (f, x) => f.ox + x * f.k, Y = (f, y) => f.oy + (f.B.length - y) * f.k;
     // Racks and slots only change with the plan or the coloring, so they are kept as a picture.
@@ -68,14 +68,19 @@ const VIEW2D = (() => {
     }
     // sides: [{ title, value, sim, at }]; color(slot, side) gives a fill or null for an empty slot; k says when to redraw the stills
     function draw(sides, t, o) {
-      if (!pair || !W) return; const nk = o.key + '|' + sides.map(s => s.key).join() + W + H;
-      if (nk !== key) { layout(sides.length); sides.forEach((s, i) => { const f = frames[i]; f.B = pair[s.i]; f.R = foot[s.i]; f.side = s.i; f.ox = f.bx + (f.w - f.B.width * f.k) / 2; }); sides.forEach((s, i) => still(s, frames[i], i, o.color)); key = nk; }
+      if (!pair || !W) return; const room = o.room || [0, 0], big = o.room ? 18 : 15, nk = [o.key, sides.map(s => s.key).join(), W, H, room].join('|');
+      if (nk !== key) { layout(sides.length, room, big * 2); sides.forEach((s, i) => { const f = frames[i]; f.B = pair[s.i]; f.R = foot[s.i]; f.side = s.i; f.ox = f.bx + (f.w - f.B.width * f.k) / 2; }); sides.forEach((s, i) => still(s, frames[i], i, o.color)); key = nk; }
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
       sides.forEach((s, i) => {
         const f = frames[i], { B, R } = f, sim = s.sim; g.drawImage(base[i], f.bx, f.by, f.w, f.h);
-        g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = s.color; g.beginPath(); g.arc(f.bx + 17, f.by + 17, 5, 0, 7); g.fill(); g.fillStyle = INK; g.font = '600 15px "IBM Plex Sans", sans-serif'; g.fillText(s.title, f.bx + 29, f.by + 17.5); g.textAlign = 'right'; g.font = '500 13px "IBM Plex Sans", sans-serif'; g.fillStyle = '#c4c3bf'; g.fillText(s.value, f.bx + f.w - 14, f.by + 17.5);
+        g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = s.color; g.beginPath(); g.arc(f.bx + 17, f.by + 17, 5, 0, 7); g.fill(); g.fillStyle = INK; g.font = `600 ${big}px "IBM Plex Sans", sans-serif`; g.fillText(s.title, f.bx + 29, f.by + 17.5); g.textAlign = 'right'; g.font = `500 ${big - 2}px "IBM Plex Sans", sans-serif`; g.fillStyle = '#c4c3bf'; if (!o.film) g.fillText(s.value, f.bx + f.w - 14, f.by + 17.5);
         if (o.steps) { const v = footsteps(B, sim, t).now, top = o.top; cells[s.i] = cells[s.i] || floorCells(B); cells[s.i].forEach(([cx, cy, cw, ch], c) => { if (v[c] < .5) return; g.fillStyle = heat(v[c] / top); g.fillRect(X(f, cx - cw / 2), Y(f, cy + ch / 2), cw * f.k + .4, ch * f.k + .4); }); }
-        if (o.select != null) for (const [l, col] of o.select(s)) { g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(X(f, R[l * 4]) - 2, Y(f, R[l * 4 + 1] + R[l * 4 + 3]) - 2, R[l * 4 + 2] * f.k + 4, R[l * 4 + 3] * f.k + 4); }
+        if (o.select != null) for (const [l, col] of o.select(s)) { g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(X(f, R[l * 4]) - 2, Y(f, R[l * 4 + 1] + R[l * 4 + 3]) - 2, R[l * 4 + 2] * f.k + 4, R[l * 4 + 3] * f.k + 4); if (col === '#ffffff') { g.beginPath(); g.arc(X(f, R[l * 4] + R[l * 4 + 2] / 2), Y(f, R[l * 4 + 1] + R[l * 4 + 3] / 2), 15, 0, 7); g.stroke(); } }   // a ring around the chosen item, because a slot can be tiny
+        if (o.film) {   // the moves of the story: boxes on their way, from packing when they are new in the building
+          const mid = (i, l) => [foot[i][l * 4] + foot[i][l * 4 + 2] / 2, foot[i][l * 4 + 1] + foot[i][l * 4 + 3] / 2], z = Math.max(7, f.k * 3.4);
+          for (const m of o.film) { const [x0, y0] = m.a ? mid(...m.a) : [B.depot.x, B.depot.y], [x1, y1] = mid(s.i, m.b), e = m.f < .5 ? 2 * m.f * m.f : 1 - (2 - 2 * m.f) ** 2 / 2, x = X(f, x0 + (x1 - x0) * e), y = Y(f, y0 + (y1 - y0) * e); g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(f, x0), Y(f, y0)); g.lineTo(x, y); g.stroke(); g.fillStyle = m.color; g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.beginPath(); g.roundRect(x - z / 2, y - z / 2, z, z, 2); g.fill(); g.stroke(); }
+          return;
+        }
         if (!sim || o.quiet) return;
         const r = Math.max(2.6, Math.min(6, f.k * 1.5)); s.hints = s.hints || [];
         // slots glow for a moment after a pick
@@ -84,10 +89,10 @@ const VIEW2D = (() => {
         if (sim.belt.length) { const w = Math.max(3, f.k * 1.7); g.fillStyle = '#d2ab78'; for (const x of totes(sim, t)) g.fillRect(X(f, x) - w / 2, Y(f, -9.8) - w / 2, w, w); }
         sim.trucks.forEach((p, j) => { const h = s.hints[100 + j] || (s.hints[100 + j] = {}), a = at(p, t, h); g.fillStyle = a.state === 3 ? '#55506e' : '#9887ef'; g.strokeStyle = '#0e0f11'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(X(f, a.x) - r * 1.1, Y(f, a.y) - r * 1.1, r * 2.2, r * 2.2, 2); g.fill(); g.stroke(); });
         sim.paths.forEach((p, j) => {
-          const h = s.hints[j] || (s.hints[j] = {}), a = at(p, t, h), x = X(f, a.x), y = Y(f, a.y);
-          if (a.state !== 3) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, y); for (let q = a.i; q >= 0 && p[q * 4] > t - 75; q--) g.lineTo(X(f, p[q * 4 + 1]), Y(f, p[q * 4 + 2])); g.stroke(); }
-          g.fillStyle = a.state === 2 ? '#dc3c3d' : '#ffffff'; g.strokeStyle = '#0e0f11'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
-        });
+          const h = s.hints[j] || (s.hints[j] = {}), a = at(p, t, h), x = X(f, a.x), y = Y(f, a.y), lead = o.follow && o.follow.who === j; g.globalAlpha = o.follow && !lead ? .3 : 1;
+          if (a.state !== 3) { g.strokeStyle = lead ? '#fbb315' : 'rgba(255,255,255,.5)'; g.lineWidth = lead ? 3 : 1.3; g.beginPath(); g.moveTo(x, y); for (let q = a.i; q >= 0 && p[q * 4] > (lead ? o.follow.t : t - 75); q--) g.lineTo(X(f, p[q * 4 + 1]), Y(f, p[q * 4 + 2])); g.stroke(); }
+          g.fillStyle = a.state === 2 ? '#dc3c3d' : '#ffffff'; g.strokeStyle = '#0e0f11'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, lead ? r * 1.7 : r, 0, 7); g.fill(); g.stroke();
+        }); g.globalAlpha = 1;
       });
     }
     function pick(px, py) {
