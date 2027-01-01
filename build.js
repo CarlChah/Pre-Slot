@@ -7,8 +7,10 @@ const put = (page, marker, text) => { if (page.split(marker).length !== 2) throw
 let page = read('src/page.html');
 page = put(page, '/*@@STYLE@@*/', '\n' + read('src/style.css'));
 page = put(page, '/*@@ENGINE@@*/', ['engine.js', 'worker.js'].map(part).join('\n'));   // also the worker's code
-page = put(page, '/*@@APP@@*/', ['sample.js', 'shop.js', 'xlsx.js', 'files.js', 'match.js', 'data.js', 'work.js', 'units.js', 'racks.js', 'film.js', 'pdf.js', 'case.js', 'books.js', 'view2d.js', 'app.js'].map(part).join('\n'));
+page = put(page, '/*@@THREE@@*/', read('vendor/three.min.js').trim());
+page = put(page, '/*@@APP@@*/', ['sample.js', 'shop.js', 'xlsx.js', 'files.js', 'match.js', 'data.js', 'work.js', 'units.js', 'racks.js', 'film.js', 'pdf.js', 'case.js', 'books.js', 'view2d.js', 'view3d.js', 'analyze.js', 'app.js'].map(part).join('\n'));
 page = put(page, '/*@@DECIDE@@*/', ['decide.js', 'sheets.js', 'proof.js'].map(part).join('\n'));
+page = put(page, '/*@@WIZARD@@*/', ['wizard.js', 'analytics.js'].map(part).join('\n'));
 page = put(page, '/*@@UPLOAD@@*/', part('upload.js'));
 page = put(page, '/*@@STORY@@*/', part('story.js'));
 page = put(page, '/*@@TOUR@@*/', part('tour.js'));   // shares the page's helpers

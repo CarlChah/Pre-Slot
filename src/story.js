@@ -14,7 +14,7 @@ function scenes() {
   const { today: a, plan: b } = S.look, p = S.plan, N = S.data.items.length, v = savings(), old = p.free ? 'the ABC plan' : 'today', out = [], add = s => out.push(s);
   const by = S.data.items.map((_, s) => s).sort((x, y) => p.perItem[y][0] - p.perItem[x][0]), top = by.slice(0, Math.max(1, Math.round(N / 10))).filter(s => slotAt(0, s)), all = p.perItem.reduce((x, r) => x + r[0], 0), share = top.reduce((x, s) => x + p.perItem[s][0], 0) / Math.max(1e-9, all), spots = new Set(top.map(s => slotAt(0, s).aisle)).size, aisles = S.Bs[0].aisles.length;
   add({ len: 9, go() { setShow('today'); setColor('speed'); S.t = 1800; S.speed = 20; S.playing = true; },
-    title: v.day >= 1 ? p.free ? `${fmt(N)} items need a place` : `This floor loses ${money(v.day)} every working day` : `${fmt(N)} items, ${fmt(S.slots[0].length)} slots`, text: `${v.day >= 1 && !p.free ? `${fmt(N)} items, and ${plural(p.steps.length, 'move')} to a better place would pay for ${p.steps.length === 1 ? 'itself' : 'themselves'}. ` : ''}The brighter a slot, the more often it is picked. The busiest ${plural(top.length, 'item')} bring ${pct(share)} of the picks. ${p.free ? 'A simple ABC plan puts them' : 'Today they sit'} in ${spots === aisles && aisles > 1 ? `all ${aisles}` : `${spots} of ${aisles}`} aisles.` });
+    title: v.day >= 1 ? p.free ? `${fmt(N)} items need a place` : `This floor loses ${money(v.day)} every working day` : `${fmt(N)} items, ${fmt(S.slots[0].length)} slots`, text: `${v.day >= 1 && !p.free ? `${fmt(N)} items, and ${plural(p.steps.length, 'move')} to a better place would pay for ${p.steps.length === 1 ? 'itself' : 'themselves'}. ` : ''}The darker a slot, the faster its product moves. The busiest ${plural(top.length, 'item')} bring ${pct(share)} of the picks. ${p.free ? 'A simple ABC plan puts them' : 'Today they sit'} in ${spots === aisles && aisles > 1 ? `all ${aisles}` : `${spots} of ${aisles}`} aisles.` });
   add({ len: 10, go() { setShow('today'); setColor('speed'); const r = longWalk(S.look.simToday, 600); S.t = r.t; S.speed = 60; S.playing = true; story.follow = { who: r.who, t: r.t }; },
     tick() { const { who, t } = story.follow; return [U.far(walked(S.look.simToday.paths[who], t, S.t)), `walked by one picker in ${plural(Math.max(1, Math.round((S.t - t) / 60)), 'minute')}`, true]; },
     title: `Walking is ${pct(a.sec.walk / a.pickSec)} of the picking time`, text: `${U.far(a.walkFeet / a.lines).replace(' ft', ' feet').replace(/ m$/, ' meters')} for every line. Together the crew walks ${miles(a.walkFeet)} a day. That is ${near100(yearly(a.sec.walk))} of labor a year.` });
@@ -42,9 +42,9 @@ function scenes() {
 }
 function startStory() {
   if (story) return; if (!S.look || busy) { S.wantStory = true; return toast('The story starts when the plan is ready.'); } S.wantStory = false; if (live()) endTour(); closePop();
-  const { show, color, t, speed, playing } = S; story = { keep: { show, color, t, speed, playing }, i: -1, t: 0, paused: false, focus: document.activeElement }; S.item = null; S.placing = null; drawCard(); hideTip();
+  const { show, dim, color, t, speed, playing } = S; story = { keep: { show, dim, color, t, speed, playing }, i: -1, t: 0, paused: false, focus: document.activeElement }; S.item = null; S.placing = null; drawCard(); hideTip();
   document.body.classList.add('story'); try { if (document.fullscreenEnabled) document.documentElement.requestFullscreen().then(() => { if (story) story.fs = true; }).catch(() => {}); } catch (e) { /* stays a full page */ }
-  story.list = scenes(); $('#story').hidden = false; $('#story .bars').innerHTML = story.list.map((_, i) => `<button data-i="${i}" aria-label="Scene ${i + 1}"><i></i></button>`).join(''); scene(0); $('#story [data-s=pause]').focus({ preventScroll: true });
+  setDim('2d'); if (S.page !== 'sim') { S.page = 'sim'; drawPage(); } story.list = scenes(); $('#story').hidden = false; $('#story .bars').innerHTML = story.list.map((_, i) => `<button data-i="${i}" aria-label="Scene ${i + 1}"><i></i></button>`).join(''); scene(0); $('#story [data-s=pause]').focus({ preventScroll: true });
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), rise = t => { const f = calm.matches ? 1 : 1 - (1 - Math.min(1, t / .7)) ** 3, el = $('#story .say'); el.style.opacity = f; el.style.transform = f < 1 ? `translateY(${16 * (1 - f)}px)` : ''; };   // the words come up
 function scene(i) {
@@ -59,7 +59,7 @@ function storyTick(dt) {
 }
 function endStory() {
   if (!story) return; const { keep, focus } = story; story = null; document.body.classList.remove('story'); $('#story').hidden = true; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* was a full page */ }
-  setShow(keep.show); setColor(keep.color); S.t = keep.t; S.speed = keep.speed; $('#speed').value = keep.speed; S.playing = keep.playing; drawPlay(); if (focus && focus.focus) focus.focus({ preventScroll: true });
+  setShow(keep.show); setColor(keep.color); S.t = keep.t; S.speed = keep.speed; $('#speed').value = keep.speed; S.playing = keep.playing; drawPlay(); setDim(keep.dim); if (focus && focus.focus) focus.focus({ preventScroll: true });
 }
 $('#openStory').addEventListener('click', startStory);
 $('#story').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) { if (!story.list[story.i].last) hold(!story.paused); return; } if (b.dataset.i) return scene(+b.dataset.i); const k = b.dataset.s; if (k === 'pause') hold(!story.paused); else if (k === 'again') scene(0); else { endStory(); if (k === 'data') openUpload(); else if (k === 'tour') startTour(); else if (k === 'sure' || k === 'decide') { setTab(k); $('.panel').scrollIntoView({ block: 'start' }); } } });
