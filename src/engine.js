@@ -35,12 +35,23 @@ const PRESLOT = (() => {
   };
   const RULES = {
     method: 'cart', passSec: 14, routing: 'short', ordersPerTrip: 4, pickers: 7, shiftHours: 8,
-    goldenLow: 28, goldenHigh: 62, heavyLb: 35, heavyMaxIn: 62, keepHeavyLow: true, secondSlots: true, separateAlikes: true, heavyFirst: true, keepFamilies: false, familySec: 6,
+    goldenLow: 28, goldenHigh: 62, heavyLb: 35, heavyMaxIn: 62, keepHeavyLow: true, secondSlots: true, separateAlikes: true, heavyFirst: true, keepFamilies: false, familySec: 6, fastBy: 'picks',
     pickSec: 9, unitSec: 1.6, reachSec: 3, farReachSec: 6, tripSec: 90, refillMin: { pallet: 3, double: 4.4, lane: 2.2, deck: 2.2, flow: 1.6, shelf: 1.2, bins: .8 },
     wage: 27, daysYear: 255, trucks: 3, moveMin: { pallet: 9, double: 13, lane: 14, deck: 7, flow: 7, shelf: 5, bins: 3 }, horizonDays: 90, movePay: 100, otherCost: 0, rent: 11, stockDays: 28,   // rent in dollars a square foot a year; moving stock is paid at this percentage of the wage; other costs are paid once, in dollars
     bayCost: { pallet: 550, double: 1100, lane: 2600, deck: 800, flow: 1900, shelf: 320, bins: 480 },   // dollars for one 8 ft bay on one side of an aisle, installed
     weights: { walk: 1, reach: 1, refill: 1, wait: 1 },
   };
+  // What makes a product fast. People who pick single pieces walk once for every line, whatever its size. Where cases and pallets
+  // leave the building, every unit or pallet has to be carried to the door as well. With units or pallets, the plan counts a trip
+  // between the slot and the door for each product's share of them, next to the walk of the real orders. It is a preference that
+  // steers the plan, and not counted as time.
+  const FAST = {
+    picks: { name: 'Times picked', one: 'picks', note: 'Every order line counts once, whatever its size. Best for single pieces and small orders.' },
+    units: { name: 'Units', one: 'units', note: 'Every unit or case that leaves counts. Best for case picking.' },
+    pallets: { name: 'Pallets', one: 'pallets', note: 'Units turned into pallets by size, so bulky sellers count most. Best for full cases and pallets.' },
+  }, CARRY = 1;
+  const palletOf = it => it.perPallet > 0 ? it.perPallet : Math.max(1, Math.min(Math.floor(2100 / Math.max(.01, it.wt)), Math.floor(40 * 48 * 50 * .82 / Math.max(.01, it.l * it.w * it.h))));   // how many fill a pallet
+  const movement = (by, it, lines, units) => by === 'units' ? units : by === 'pallets' ? units / palletOf(it) : lines;
   const GOALS = {
     balanced: { name: 'Lowest labor', note: 'Every second of work counts the same.', weights: { walk: 1, reach: 1, refill: 1, wait: 1 } },
     walk: { name: 'Least walking', note: 'Walking counts three times as much as the rest.', weights: { walk: 3, reach: 1, refill: 1, wait: 1 } },
@@ -173,6 +184,8 @@ const PRESLOT = (() => {
       }
     }
     P.totalLines = P.lines.reduce((a, b) => a + b, 0);
+    P.move = Float64Array.from(items, (it, s) => movement(rules.fastBy, it, P.lines[s], P.units[s])); P.carry = null;
+    if (rules.fastBy === 'units' || rules.fastBy === 'pallets') { const all = P.move.reduce((a, b) => a + b, 0) || 1; P.carry = P.move.map(v => CARRY * v / all * P.totalLines * .25); P.door = access(P); }
     P.cap = items.map(it => B.shapes.map(sh => capacity(it, sh)));
     P.groups = items.map(it => it.alike || ''); const fam = new Map(); P.family = Int32Array.from(items, it => { const f = it.family || ''; if (!fam.has(f)) fam.set(f, fam.size); return fam.get(f); }); P.nF = fam.size;
     P.heavy = Uint8Array.from(items, it => it.wt >= rules.heavyLb ? 1 : 0);
@@ -204,7 +217,7 @@ const PRESLOT = (() => {
   const refillSec = (P, s, l) => P.tRefill[s * P.nK + P.B.kind[l]];
   const spread = (P, at, s) => at.length > P.nI && at[P.nI + s] >= 0;   // a lane or shelf twice as wide is refilled half as often
   // Heavy items late in the trip end up on top of light ones: a small nudge, not counted as time.
-  const packNudge = (P, s, l) => P.rules.heavyFirst ? P.lines[s] * (P.heavy[s] ? 2 * P.along[l] : P.items[s].fragile ? 2 * (1 - P.along[l]) : 0) : 0;
+  const packNudge = (P, s, l) => (P.rules.heavyFirst ? P.lines[s] * (P.heavy[s] ? 2 * P.along[l] : P.items[s].fragile ? 2 * (1 - P.along[l]) : 0) : 0) + (P.carry ? P.carry[s] * P.door[l] : 0);
   function own(P, s, l) { const w = P.rules.weights; return w.reach * reachSec(P, s, l) + w.refill * refillSec(P, s, l) + packNudge(P, s, l); }
 
   /* ---------- routing ---------- */
@@ -358,7 +371,7 @@ const PRESLOT = (() => {
   function access(P) { const { B } = P, x0 = a => P.zones ? P.zones.x[P.zones.of[a]] : P.rules.method === 'zones' ? B.aisles[a].x : B.depot.x; return Float64Array.from({ length: P.nS }, (_, l) => (Math.abs(B.aisles[B.aisle[l]].x - x0(B.aisle[l])) * 0.7 + B.y[l]) / SPEED); }
   // Fill an empty building one item at a time. rule 'abc' is the spreadsheet way: fast movers nearest packing, wherever they fit.
   // rule 'smart' also weighs reach and refills, as the starting point for the optimizer.
-  function fill(P, rule, lines = P.lines) {
+  function fill(P, rule, lines = rule === 'abc' ? P.move : P.lines) {
     const at = new Int32Array(2 * P.nI).fill(-1), used = new Uint8Array(P.nS), near = access(P);
     const room = P.items.map((_, s) => { const shapes = P.cap[s]; let n = 0; for (let l = 0; l < P.nS; l++) if (shapes[P.B.shape[l]] > 0 && fits(P, s, l)) n++; return n; });
     // items with few places to go choose first, then by velocity
@@ -380,7 +393,7 @@ const PRESLOT = (() => {
   function abc(P, stay) {
     const { slots } = P.B, near = access(P), of = {}, first = {}; slots.forEach((s, l) => { (of[s.type] = of[s.type] || []).push(l); }); for (const t in of) of[t].sort((a, b) => near[a] + slots[a].level * .01 - near[b] - slots[b].level * .01);
     const every = [...near.keys()].sort((a, b) => near[a] + slots[a].level * .01 - near[b] - slots[b].level * .01), kinds = Object.keys(of).sort((a, b) => TYPES[b].slotD * TYPES[b].slotH - TYPES[a].slotD * TYPES[a].slotH), cap = P.items.map((_, s) => Object.fromEntries(kinds.map(t => { const l = of[t].find(l => fits(P, s, l)); return [t, l == null ? 0 : Math.max(1, P.cap[s][P.B.shape[l]])]; })));
-    const big = P.items.map((_, s) => P.units[s] / Math.max(1, ...Object.values(cap[s]))), left = Object.fromEntries(kinds.map(t => [t, of[t].length])), bySales = P.items.map((_, s) => s).sort((a, b) => P.lines[b] - P.lines[a] || a - b), byCube = [];
+    const big = P.items.map((_, s) => P.units[s] / Math.max(1, ...Object.values(cap[s]))), left = Object.fromEntries(kinds.map(t => [t, of[t].length])), bySales = P.items.map((_, s) => s).sort((a, b) => P.move[b] - P.move[a] || a - b), byCube = [];
     const order = P.items.map((_, s) => s).sort((a, b) => big[b] - big[a] || a - b), take = (s, t) => { byCube[s] = t; left[t]--; }; for (const s of order) { const can = kinds.filter(t => cap[s][t]); if (can.length === 1 && left[can[0]] > 0) take(s, can[0]); } for (const s of order) if (!byCube[s]) { const t = kinds.find(t => left[t] > 0 && cap[s][t]); if (t) take(s, t); }
     const sorted = kind => {
       const at = new Int32Array(2 * P.nI).fill(-1), used = new Uint8Array(P.nS), put = (s, list) => { for (const l of list) if (!used[l] && fits(P, s, l)) { at[s] = l; used[l] = 1; return; } };
@@ -621,6 +634,6 @@ const PRESLOT = (() => {
       lines: sum('lines'), work, rate: sum('lines') / Math.max(1e-9, work / 3600), trips: nTrips, shorts, refills: trucks.reduce((a, v) => a + v.n, 0), truckHours: trucks.reduce((a, v) => a + v.busy, 0) / 3600, truckEnd: Math.max(0, ...trucks.map(v => v.t)) };
   }
 
-  return { TYPES, KINDS, BUILDING, RULES, GOALS, ROOM, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, bayPrices, areaOf, above, reserve, place, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, abc, byNumber, improve, after, simulate, access, extraFeet, zonesFor, useZones };
+  return { TYPES, KINDS, BUILDING, RULES, GOALS, FAST, palletOf, movement, ROOM, CROSS, SPEED, random, slotsFromSettings, suggest, reRack, building, bayPrices, areaOf, above, reserve, place, capacity, perRefill, problem, fits, reachSec, refillSec, refills, router, route, judge, alikePairs, fill, abc, byNumber, improve, after, simulate, access, extraFeet, zonesFor, useZones };
 })();
 if (typeof module !== 'undefined') module.exports = PRESLOT;
