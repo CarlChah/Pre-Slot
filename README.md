@@ -10,8 +10,8 @@ Around half of the time spent picking in a warehouse is just walking. A lot of t
 
 ## How it works
 
-1. **Give it your orders.** One export with your pick history is enough to start, or you can use one of the sample companies.
-2. **See your floor.** You get a map of where everything sits and how often it gets picked. Ideally your fast movers are close to the door, and you'll see right away if they're not.
+1. **Set up your warehouse.** You start with your industry, because a fast mover in e-commerce isn't the same thing as in grocery. Then you go through your data, building, racks and crew. One export with your pick history is enough, or you can use one of the sample companies.
+2. **See your floor.** It's a heatmap, so the darker the spot, the faster that product moves. Ideally the dark spots are by the door, and you'll see right away if they're not. There's also a data analytics page with your ABC segments, your categories and what stands out in your orders.
 3. **Get the list of moves.** It starts with the ones that save the most, and splits them into what your team can get done in a night.
 4. **See if it pays off.** The same crew picks the same orders on today's slots and on the new ones, side by side. Then you get the cost, the savings and the payback.
 

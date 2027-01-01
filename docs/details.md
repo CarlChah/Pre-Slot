@@ -4,11 +4,40 @@ The short version is in the [README](../README.md). This page has everything els
 
 Why it pays: picking is often put at [55% of what a warehouse costs to run](https://pure.eur.nl/ws/portalfiles/portal/46713708/DesignandControl_2007.pdf), and walking at [55% of the picking](https://www2.isye.gatech.edu/~spyros/courses/IE6202/Fall-2002/Bartholdi-Hackman.pdf). A slotting system is usually a project of its own: the consultancy MWPVL put a typical one at [$75,000 to $100,000 and four to six months to start](https://mwpvl.com/MWPVL_International_-_Options_to_Improve_Productivity_at_Your_Piece_Pick_Distribution_Center.pdf) in 2016. This page gives a first answer from an order export the same day.
 
-![The story the page plays: what today's floor loses every working day, a ride along behind a picker, tonight's moves and the nights after while the savings count up, both plans racing through the same day, and the result](preview.webp)
+![The story the page plays: what today's floor loses every working day, how far one picker walks in a few minutes, tonight's moves and the nights after while the savings count up, both plans racing through the same day, and the result](preview.webp)
 
 ![Two floor plans of the same warehouse with pickers working the same orders, and the savings below](screenshot.jpg)
 
 ![The list of where to store every item, with the rack, aisle, bay and level of one item, the reasons, and the cost of the next best slots](store.jpg)
+
+## First the setup, then the answer
+
+Nothing is worked out until the setup is done, because a plan for the wrong kind of warehouse would mislead. The page goes through it step by step: industry, data, building, racks, strategy and people. The same choices stay at the top afterwards.
+
+![The strategy step: what counts as fast is chosen on the left, and today's floor on the right shows the fast movers darker](setup.jpg)
+
+**What counts as a fast mover depends on the industry**, so that comes first. It is a suggestion you can change under Strategy.
+
+| Industry | Fast means | Why |
+|---|---|---|
+| E-commerce | Times picked | Every order line is a walk, whatever its size |
+| Consumer goods | Units | A few products ship many units at a time |
+| Grocery retail | Pallets | Volume fills the trucks, so bulky sellers sit by the doors |
+
+Counting units or pallets pulls the products that carry the volume closer to the doors, even where a few seconds of picking would say otherwise. For the made-up grocer that costs about 7% of the saving that counting picks would bring. For the distributor it saves more.
+
+**The floor is a heatmap: the darker a slot, the faster its product moves.** Dark squares belong by the doors, and a line above the floor says how much of the volume is handled there, today and in the new plan. Color by also shows the kinds of rack, what moves, reach, refills, one category, or where people walk.
+
+## What the orders say
+
+The Data analytics page reads the same orders for the industry you chose. An online shop sees first how many orders are a single line and what is bought together. A grocer sees which products fill a pallet a day and what has to be stacked at the bottom.
+
+![Data analytics: what stands out and what to do about it, the ABC segments, and how steady each segment sells](analytics.jpg)
+
+- **ABC segments** by picks, units or pallets: A is the first 80%, B the next 15%, C the rest, with how many of each sit by the doors today and in the new plan.
+- **How steady they sell.** X varies by up to half of its average from day to day, Y by up to all of it, Z by more.
+- **Categories and how they move**, the lines in an order, the days of the week, pairs that share an order more often than chance, and products that rise or fall.
+- Every product with its segment, to search or to download in Excel.
 
 ## From problem to decision
 
@@ -27,17 +56,17 @@ Why it pays: picking is often put at [55% of what a warehouse costs to run](http
 
 One button turns this into a [one-page PDF brief](sample-brief.pdf) for the person who signs off, another into a [business case in Excel](sample-business-case.xlsx) for the person who checks the numbers. Every result in it is a formula, so finance can put in its own labor cost, working days, discount rate or the share of saved hours that really turns into money, and see the payback move. If new racks do not pay for themselves, the page says so and recommends the moves alone.
 
-Three made-up companies are built in, so you can show the one closest to yours. The page asks on the first visit, and they stay under Your data. No file at hand? Give your items, orders, lines and pickers there, and the page makes up a company of your size for a rough first answer.
+Three made-up companies are built in, so you can show the one closest to yours. Each comes with its industry. No file at hand? Give your items, orders, lines and pickers there, and the page makes up a company of your size for a rough first answer.
 
 | Made-up company | Doing nothing costs | Tonight's moves | Every move that pays back |
 |---|---|---|---|
-| Household goods distributor, 7 pickers, 1,200 items | $71 a working day | 27 moves win back 30% | $2,500 once, saves $18,000 a year |
+| Household goods distributor, 7 pickers, 1,200 items | $79 a working day | 26 moves win back 24% | $2,900 once, saves $20,000 a year |
 | Online shop, 14 pickers, 4,000 orders a day | $302 a working day | 66 moves win back 24% | $7,700 once, saves $77,000 a year. The day's last order is picked 49 minutes earlier. When it gets twice as busy, 8 temps are enough instead of 11 |
-| Grocer that delivers to corner stores, 22 pickers | $254 a working day | 93 moves win back 57% | $5,200 once, saves $65,000 a year |
+| Grocer that delivers to corner stores, 22 pickers | $237 a working day | 93 moves win back 53% | $5,600 once, saves $60,500 a year |
 
 ![Did it work: the hours the moves saved on each of the five days since, against what was promised](proof.jpg)
 
-If the distributor were moving into a new building, the page would find one of 24,800 square feet instead of 32,200 that costs about $700,000 less over five years, most of it rent. It holds more reserve pallets than the first one and still leaves 5% of its slots empty for new items.
+If the distributor were moving into a new building, the page would find one of 24,800 square feet instead of 32,200 that costs about $660,000 less over five years, most of it rent. It holds more reserve pallets than the first one and still leaves 5% of its slots empty for new items.
 
 ![Which building costs least: racks, rent and labor of three buildings over five years](building.jpg)
 
@@ -59,9 +88,9 @@ If the distributor were moving into a new building, the page would find one of 2
 
 **Show**
 
-- **Watch it work, in 2D or 3D.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run empty, trucks refill them, and you can ride along behind a picker.
+- **Watch it work.** The same crew picks the same orders on both plans. Pickers queue when two need one bay, slots run empty, trucks refill them, and the page opens on the floor plan. 3D is one click away, to see the racks you chose or to ride along behind a picker.
 - **Play the story.** One button turns the plan on the page, also one from your own data, into a one-minute film for a meeting.
-- **Show me around.** A walk through the page in eleven stops, trying each control yourself.
+- **Show me around.** A walk through the page in twelve stops, trying each control yourself.
 - **Use your own money and units.** Dollars, pounds, euros and 13 other currencies, feet and pounds or meters and kilograms: on the page, in the brief and in the Excel file. A file in centimeters switches by itself.
 - **Compare and keep.** Put plans side by side, let the page try all five goals, and save everything in one file.
 
@@ -103,7 +132,7 @@ The page puts its own numbers next to published ones, for the made-up companies 
 |---|---|---|---|---|
 | Lines a picker does an hour, today | 113 | 101 | 94 | [50 to 190](https://www.mwpvl.com/html/order_pick_technologies.html) with a handheld scanner, [75 to 110](https://mwpvl.com/MWPVL_International_-_Options_to_Improve_Productivity_at_Your_Piece_Pick_Distribution_Center.pdf) from a cart |
 | Picking time spent walking, today | 50% | 56% | 56% | [55%](https://www2.isye.gatech.edu/~spyros/courses/IE6202/Fall-2002/Bartholdi-Hackman.pdf) |
-| Walking saved by better slots | 10% | 22% | 11% | [8%](https://cris.unibo.it/bitstream/11585/740559/5/PP%20Warehousing%20process%20performance.pdf), [up to 15%](https://link.springer.com/content/pdf/10.1007/s10696-021-09423-w.pdf) and [24%](https://ctl.mit.edu/publications/minimizing-picker-travel-distance-through-inventory-slotting-optimization) in three studies of real warehouses |
+| Walking saved by better slots | 13% | 22% | 11% | [8%](https://cris.unibo.it/bitstream/11585/740559/5/PP%20Warehousing%20process%20performance.pdf), [up to 15%](https://link.springer.com/content/pdf/10.1007/s10696-021-09423-w.pdf) and [24%](https://ctl.mit.edu/publications/minimizing-picker-travel-distance-through-inventory-slotting-optimization) in three studies of real warehouses |
 
 **Tried on real orders.** The public data set [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) holds the invoices of a UK gift shop (Chen, D., 2012, UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Open them under Your data, or drop the [19,999 rows that Amazon hosts](https://sagemaker-sample-files.s3.amazonaws.com/datasets/tabular/online_retail/online_retail_II_20k.csv) on the page as they are: 783 orders for 2,401 products over 8 days, with returns and postage lines left out. The file has no sizes, so the page asks what the items are like. On two days the plan had not seen, it needs less labor than two other ways to fill the same new building:
 
@@ -132,7 +161,7 @@ Those are real orders and real slots, but the hours are the model's, not a stopw
 <details><summary><b>Good to know: what is assumed, and what is left out</b></summary>
 
 - Matching the page to your crew's real pace adds the missing seconds to every line on both plans, so it does not make the savings bigger.
-- The 3D view opens first on computers with a graphics card. On others the page starts in 2D, and 3D is one click away. Where the page measures that 3D runs slowly, it lowers the sharpness while things move, and a paused picture is always sharp. Where it runs well, nothing is left out.
+- The page opens in 2D on every computer. In 3D, where the page measures that 3D runs slowly, it lowers the sharpness while things move, and a paused picture is always sharp. Where it runs well, nothing is left out.
 - The three companies are made up. Their time standards and costs are planning assumptions you can change, not quotes.
 - Labor starts at $27 an hour, about the U.S. average for this work: [$18.27 pay for stockers and order fillers](https://www.bls.gov/oes/2023/May/oes537065.htm) (May 2023) plus benefits, which are [31.3% of the cost of labor](https://www.bls.gov/news.release/archives/ecec_12162026.pdf) in transportation and material moving. Put in your own.
 - In another currency the U.S. planning numbers are converted at the [average rate of November 2026](https://www.federalreserve.gov/releases/g5/current/) from the Federal Reserve. What you type in yourself is kept as typed.
@@ -144,7 +173,7 @@ Those are real orders and real slots, but the hours are the model's, not a stopw
 - An item can have one or two pick slots. The second is always next to the first, so the walk stays the same.
 - A new item's order lines are spread at random over the orders of the same days, because nobody knows yet what it will be bought with.
 - Keeping families together is a preference. An item may leave its family's aisle when staying would cost more than a few seconds for every pick.
-- Pickers walk a building with one front and one back cross-aisle, and a third one in the middle if you set it under Building. In the three made-up companies the middle one cuts labor by 3% to 5%, but takes 14 ft more floor. At $11 a square foot, the building that costs least has one for the grocer, not for the distributor, and for the online shop it hardly matters.
+- Pickers walk a building with one front and one back cross-aisle, and a third one in the middle if you set it under Building. In the three made-up companies, counting by picks, the middle one cuts labor by 3% to 5%, but takes 14 ft more floor. At $11 a square foot, the building that costs least has one for the grocer, not for the distributor, and for the online shop it hardly matters.
 - Zones are cut once, around the plan you start from, and both plans use them. A zone plan is made for one crew size.
 
 </details>
@@ -159,13 +188,15 @@ npm test         # Node 20 or newer, no packages to install
 npm run test:browser   # needs the playwright package
 ```
 
-The tests check, among other things, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that only a slow computer gets a lighter 3D picture, that the day-by-day savings add up to the total, that the money in the brief adds up and its PDF opens in any reader, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan. On every change GitHub also opens the page in the engines of Chrome, Firefox and Safari and walks through it: every tab, 3D, the downloads, a file of one's own, saved work and a phone. The page was also checked with axe-core on desktop and phone, in every tab and menu: nothing against WCAG 2.1 A or AA was found.
+The tests check, among other things, that the ABC segments add up and change with what counts as fast, that counting pallets brings the volume closer to the doors, that every listed move saves what it says, that no plan breaks a limit, that changing one aisle's racks leaves the others alone, that the cost given for another slot is what the plan would really change by, that no two pickers ever share a bay, that the simulated wait in zone picking matches the estimate, that the story ends in exactly the plan on the page, that only a slow computer gets a lighter 3D picture, that the day-by-day savings add up to the total, that the money in the brief adds up and its PDF opens in any reader, that odd setups still give a legal plan, and that the optimizer lands within 2% of the best answer on a case small enough to try every plan. On every change GitHub also opens the page in the engines of Chrome, Firefox and Safari and walks through it: every tab, 3D, the downloads, a file of one's own, saved work and a phone. The page was also checked with axe-core on desktop and phone, in every tab and menu: nothing against WCAG 2.1 A or AA was found.
 
 <details><summary><b>What is in each file</b></summary>
 
 | File | What it holds |
 |---|---|
 | `src/engine.js` | Building, fit rules, routing, the optimizer and the simulated day |
+| `src/analyze.js`, `src/analytics.js` | The industries and what the orders say about the products, and the page that shows it |
+| `src/wizard.js` | The setup steps, the color menu and the line that says what you are looking at |
 | `src/worker.js` | Runs the engine off the page's main thread |
 | `src/files.js`, `src/xlsx.js` | Reading and writing Excel and text files |
 | `src/match.js` | Recognizing columns, units, dates and location codes |

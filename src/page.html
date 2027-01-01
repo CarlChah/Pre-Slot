@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pre-Slot</title>
-<meta name="claude:search" content="Warehouse slotting optimizer and simulator. Choose the building, goal, crew and rules, then watch pickers work the same orders on today's slotting plan and an improved one, side by side in 2D or 3D. Shows what doing nothing costs, the ways forward, payback, risks and next steps, a one-page PDF brief for the boss, a ranked move list, and takes your own Excel or CSV data. Dark dashboard.">
-<meta name="description" content="For warehouses whose pickers walk too much. See which products to move first, what each move is worth and when it is paid back, and take a one-page brief to your boss.">
+<meta name="claude:search" content="Warehouse slotting optimizer and simulator. Choose the building, goal, crew and rules, then watch pickers work the same orders on today's slotting plan and an improved one, side by side. Shows what doing nothing costs, the ways forward, payback, risks and next steps, a one-page PDF brief, a ranked move list, and takes your own Excel or CSV data. Dark dashboard.">
+<meta name="description" content="For warehouses whose pickers walk too much. See which products to move first, what each move is worth and when it is paid back, and print a one-page brief.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -13,7 +13,9 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><h1>Pre-Slot</h1><p>For warehouses that walk too much: what to move first, and what it is worth</p></div>
+  <div class="brand"><h1>Pre-Slot</h1><p>Put every product in the right place, and see what it is worth</p></div>
+  <div class="seg" id="pages" role="group" aria-label="Page" hidden><button data-v="sim">Floor and business case</button><button data-v="data">Data analytics</button></div>
+  <button class="btn" id="openSetup">Change the setup</button>
   <button class="btn play" id="openStory"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1l10 6-10 6z"/></svg>Play the story</button>
   <button class="btn" id="openTour">Show me around</button>
   <button class="btn" id="openUpload">Use my data</button>
@@ -24,14 +26,21 @@
 <div class="pop" id="pop" role="dialog" hidden></div>
 
 <main>
+  <section class="wizard" id="wizard" aria-label="Setup" hidden>
+    <ol id="wizSteps"></ol>
+    <h2 id="wizTitle" tabindex="-1"></h2><p class="lead" id="wizText"></p>
+    <div id="wizBody"></div>
+    <div class="wiznav"><button class="btn" id="wizBack">Back</button><span id="wizHint" role="status"></span><button class="btn" id="wizSkip">Skip to the end</button><button class="btn primary" id="wizNext">Next</button></div>
+  </section>
   <section class="live" aria-label="Live view">
     <div class="bar">
       <div class="seg" id="show" role="group" aria-label="Plans shown"><button data-v="both">Side by side</button><button data-v="today">Today</button><button data-v="plan">New plan</button></div>
       <div class="seg" id="dim" role="group" aria-label="View"><button data-v="2d">2D</button><button data-v="3d">3D</button></div>
       <div class="seg" id="cams" role="group" aria-label="Camera" hidden><button data-v="corner">Corner</button><button data-v="ride">Ride along</button><button data-v="aisle">Aisle</button><button data-v="top">Above</button></div>
-      <label class="field">Color by <select id="color"><option value="speed">How often picked</option><option value="reach">Reach</option><option value="refill">Refills a day</option><option value="moves">What moves</option><option value="family">One family</option><option value="steps">Footsteps</option></select></label>
+      <button class="drop-btn" id="color" aria-haspopup="dialog" aria-expanded="false"><span>Color by</span><b></b></button>
       <div class="legend" id="legend"></div>
     </div>
+    <p class="look" id="look"></p>
     <div class="stage" id="stage">
       <canvas id="c2" tabindex="0" aria-label="Floor plan with every slot. The tab Where to store it lists the same slots."></canvas><canvas id="c3" aria-label="The same floor in 3D" hidden></canvas>
       <div id="labels" hidden></div><div class="tip" id="tip" hidden></div><aside class="card" id="card" hidden></aside>
@@ -52,6 +61,7 @@
     </div>
   </section>
 
+  <div id="analytics"></div>
   <section class="amount" id="amount" aria-label="How many moves"></section>
   <section class="tiles" id="tiles" aria-label="Results"></section>
   <section class="panel">
